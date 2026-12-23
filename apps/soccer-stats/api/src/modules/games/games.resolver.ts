@@ -74,6 +74,7 @@ export class GamesResolver {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     this.logger.log(`Updating game ${id} for user: ${user.id}`);
+    await this.gamesService.assertCanManageGame(id, user.id);
     const game = await this.gamesService.update(id, updateGameInput, user.id);
     try {
       await this.pubSub.publish('gameUpdated', { gameUpdated: game });
@@ -109,7 +110,7 @@ export class GamesResolver {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     this.logger.log(`Reopening game ${id} for user: ${user.id}`);
-    const game = await this.gamesService.reopenGame(id);
+    const game = await this.gamesService.reopenGame(id, user.id);
     try {
       await this.pubSub.publish('gameUpdated', { gameUpdated: game });
     } catch (error) {
@@ -131,10 +132,12 @@ export class GamesResolver {
   async updateGameTeam(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
     @Args('updateGameTeamInput') updateGameTeamInput: UpdateGameTeamInput,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     const gameTeam = await this.gamesService.updateGameTeam(
       gameTeamId,
       updateGameTeamInput,
+      user.id,
     );
     try {
       await this.pubSub.publish('gameTeamUpdated', {

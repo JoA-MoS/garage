@@ -56,6 +56,7 @@ describe('GamesService', () => {
     find: jest.fn(),
     findOne: jest.fn(),
     create: jest.fn(),
+    remove: jest.fn(),
     save: jest.fn(),
     createQueryBuilder: jest.fn(),
   };
@@ -1032,7 +1033,7 @@ describe('GamesService', () => {
     });
   });
 
-  describe('remove', () => {
+  describe('game permissions', () => {
     const member = (...roles: TeamRole[]) =>
       ({ roles: roles.map((role) => ({ role })) }) as TeamMember;
 
@@ -1081,6 +1082,38 @@ describe('GamesService', () => {
       mockGameRepository.findOne.mockResolvedValue(null);
 
       await expect(service.remove('game-1', 'user-1')).resolves.toBe(false);
+    });
+
+    it('refuses reopening and team settings to someone on neither team', async () => {
+      mockTeamMemberRepository.find.mockResolvedValue([]);
+      mockGameTeamRepository.findOne.mockResolvedValue({
+        id: 'game-team-1',
+        gameId: 'game-1',
+      });
+      mockGameTeamRepository.save.mockClear();
+      mockGameEventRepository.remove.mockClear();
+
+      await expect(service.reopenGame('game-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(
+        service.updateGameTeam('game-team-1', { formation: '2-2' }, 'user-1'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGameEventRepository.remove).not.toHaveBeenCalled();
+      expect(mockGameTeamRepository.save).not.toHaveBeenCalled();
+    });
+
+    it('lets a coach change team settings', async () => {
+      mockTeamMemberRepository.find.mockResolvedValue([member(TeamRole.COACH)]);
+      mockGameTeamRepository.findOne.mockResolvedValue({
+        id: 'game-team-1',
+        gameId: 'game-1',
+      });
+      mockGameTeamRepository.save.mockImplementation(async (gt) => gt);
+
+      await expect(
+        service.updateGameTeam('game-team-1', { formation: '2-2' }, 'user-1'),
+      ).resolves.toMatchObject({ formation: '2-2' });
     });
   });
 });

@@ -35,7 +35,7 @@ import { UpdateGameTeamInput } from './dto/update-game-team.input';
 import { GameTimingService } from './game-timing.service';
 
 /** Same roles that may import games from a team's calendar. */
-const GAME_DELETE_ROLES = [TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH];
+const GAME_MANAGE_ROLES = [TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH];
 
 @Injectable()
 export class GamesService {
@@ -434,9 +434,43 @@ export class GamesService {
   }
 
   /**
-   * Delete a game. The user must be an active coach, manager or owner of one
-   * of the teams playing in it.
+   * Refuse unless the user is an active coach, manager or owner of one of the
+   * teams playing in the game.
    */
+  async assertCanManageGame(gameId: string, userId: string): Promise<void> {
+    const game = await this.gameRepository.findOne({
+      where: { id: gameId },
+      relations: ['teams'],
+    });
+    if (!game) {
+      throw new NotFoundException(`Game with ID ${gameId} not found`);
+    }
+    await this.assertCanManageTeams(game.teams, userId);
+  }
+
+  private async assertCanManageTeams(
+    gameTeams: GameTeam[] | undefined,
+    userId: string,
+  ): Promise<void> {
+    const memberships = await this.teamMemberRepository.find({
+      where: {
+        userId,
+        teamId: In((gameTeams ?? []).map((t) => t.teamId)),
+        isActive: true,
+      },
+      relations: ['roles'],
+    });
+    const canManage = memberships.some((m) =>
+      m.roles?.some((r) => GAME_MANAGE_ROLES.includes(r.role)),
+    );
+    if (!canManage) {
+      throw new ForbiddenException(
+        "Only a coach, manager or owner of one of this game's teams can do this",
+      );
+    }
+  }
+
+  /** Delete a game. Checks that the user can manage it. */
   async remove(id: string, userId: string): Promise<boolean> {
     const game = await this.gameRepository.findOne({
       where: { id },
@@ -446,22 +480,7 @@ export class GamesService {
       return false;
     }
 
-    const memberships = await this.teamMemberRepository.find({
-      where: {
-        userId,
-        teamId: In((game.teams ?? []).map((t) => t.teamId)),
-        isActive: true,
-      },
-      relations: ['roles'],
-    });
-    const canDelete = memberships.some((m) =>
-      m.roles?.some((r) => GAME_DELETE_ROLES.includes(r.role)),
-    );
-    if (!canDelete) {
-      throw new ForbiddenException(
-        "Only a coach, manager or owner of one of this game's teams can delete it",
-      );
-    }
+    await this.assertCanManageTeams(game.teams, userId);
 
     const result = await this.gameRepository.delete(id);
     return (result.affected ?? 0) > 0;
@@ -478,6 +497,7 @@ export class GamesService {
   async updateGameTeam(
     gameTeamId: string,
     updateGameTeamInput: UpdateGameTeamInput,
+    userId: string,
   ): Promise<GameTeam> {
     const gameTeam = await this.gameTeamRepository.findOne({
       where: { id: gameTeamId },
@@ -486,6 +506,7 @@ export class GamesService {
     if (!gameTeam) {
       throw new NotFoundException(`GameTeam with ID ${gameTeamId} not found`);
     }
+    await this.assertCanManageGame(gameTeam.gameId, userId);
 
     // Update only provided fields
     if (updateGameTeamInput.formation !== undefined) {
@@ -1088,7 +1109,9 @@ export class GamesService {
    * @throws NotFoundException if game not found
    * @throws Error if game is not in COMPLETED status
    */
-  async reopenGame(id: string): Promise<Game> {
+  async reopenGame(id: string, userId: string): Promise<Game> {
+    await this.assertCanManageGame(id, userId);
+
     // Load game with format to determine final period
     const game = await this.gameRepository.findOne({
       where: { id },
