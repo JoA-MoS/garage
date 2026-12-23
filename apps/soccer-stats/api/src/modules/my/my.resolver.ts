@@ -135,11 +135,12 @@ export class MyResolver {
     const teamIds = await this.teamMembersService.findTeamIdsForUser(
       myData.userId,
     );
-    return this.gamesService.findByTeamIds(teamIds, [GameStatus.SCHEDULED], {
+    return this.gamesService.findByTeamIds(
+      teamIds,
+      'upcoming',
+      [GameStatus.SCHEDULED],
       limit,
-      orderBy: 'scheduledStart',
-      orderDirection: 'ASC',
-    });
+    );
   }
 
   @ResolveField(() => [Game], {
@@ -152,11 +153,12 @@ export class MyResolver {
     const teamIds = await this.teamMembersService.findTeamIdsForUser(
       myData.userId,
     );
-    return this.gamesService.findByTeamIds(teamIds, [GameStatus.COMPLETED], {
+    return this.gamesService.findByTeamIds(
+      teamIds,
+      'past',
+      [GameStatus.COMPLETED],
       limit,
-      orderBy: 'actualEnd',
-      orderDirection: 'DESC',
-    });
+    );
   }
 
   @ResolveField(() => [Game], {
@@ -166,18 +168,11 @@ export class MyResolver {
     const teamIds = await this.teamMembersService.findTeamIdsForUser(
       myData.userId,
     );
-    return this.gamesService.findByTeamIds(
-      teamIds,
-      [
-        GameStatus.FIRST_HALF,
-        GameStatus.HALFTIME,
-        GameStatus.SECOND_HALF,
-        GameStatus.IN_PROGRESS,
-      ],
-      {
-        orderBy: 'actualStart',
-        orderDirection: 'DESC',
-      },
-    );
+    return this.gamesService.findByTeamIds(teamIds, 'live', [
+      GameStatus.FIRST_HALF,
+      GameStatus.HALFTIME,
+      GameStatus.SECOND_HALF,
+      GameStatus.IN_PROGRESS,
+    ]);
   }
 }

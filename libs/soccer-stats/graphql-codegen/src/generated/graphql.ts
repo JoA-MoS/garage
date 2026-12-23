@@ -2061,6 +2061,7 @@ export type GetGamesQuery = {
     __typename?: 'Game';
     id: string;
     name?: string | null;
+    status: GameStatus;
     scheduledStart?: any | null;
     notes?: string | null;
     venue?: string | null;
@@ -3532,7 +3533,20 @@ export type GetTeamByIdQuery = {
         __typename?: 'Game';
         id: string;
         name?: string | null;
+        status: GameStatus;
         scheduledStart?: any | null;
+        createdAt: any;
+        teams?: Array<{
+          __typename?: 'GameTeam';
+          id: string;
+          teamType: string;
+          team: {
+            __typename?: 'Team';
+            id: string;
+            name: string;
+            shortName?: string | null;
+          };
+        }> | null;
       };
     }> | null;
   };
@@ -5626,6 +5640,7 @@ export const GetGamesDocument = {
               selections: [
                 { kind: 'Field', name: { kind: 'Name', value: 'id' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
                 {
                   kind: 'Field',
                   name: { kind: 'Name', value: 'scheduledStart' },
@@ -12516,7 +12531,56 @@ export const GetTeamByIdDocument = {
                             },
                             {
                               kind: 'Field',
+                              name: { kind: 'Name', value: 'status' },
+                            },
+                            {
+                              kind: 'Field',
                               name: { kind: 'Name', value: 'scheduledStart' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'createdAt' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'teams' },
+                              selectionSet: {
+                                kind: 'SelectionSet',
+                                selections: [
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'id' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'teamType' },
+                                  },
+                                  {
+                                    kind: 'Field',
+                                    name: { kind: 'Name', value: 'team' },
+                                    selectionSet: {
+                                      kind: 'SelectionSet',
+                                      selections: [
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'id' },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: { kind: 'Name', value: 'name' },
+                                        },
+                                        {
+                                          kind: 'Field',
+                                          name: {
+                                            kind: 'Name',
+                                            value: 'shortName',
+                                          },
+                                        },
+                                      ],
+                                    },
+                                  },
+                                ],
+                              },
                             },
                           ],
                         },

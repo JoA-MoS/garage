@@ -21,6 +21,7 @@ export const GET_GAMES = graphql(/* GraphQL */ `
     games {
       id
       name
+      status
       scheduledStart
       notes
       venue

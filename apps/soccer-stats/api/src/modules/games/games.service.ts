@@ -9,6 +9,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import type { PubSub } from 'graphql-subscriptions';
+import { groupGames, type GroupedGames } from '@garage/soccer-stats/utils';
 
 import { Game, GameStatus } from '../../entities/game.entity';
 import { Team } from '../../entities/team.entity';
@@ -469,21 +470,17 @@ export class GamesService {
   }
 
   /**
-   * Find games involving any of the given teams, filtered by status.
-   * Used for user-scoped game queries (upcoming, recent, live).
+   * Games involving any of the teams, for the `my` query's lists.
    *
-   * @param teamIds - Team IDs to find games for
-   * @param statuses - Game statuses to filter by
-   * @param options - Query options (limit, orderBy, orderDirection)
+   * Grouped and ordered by the same rules as the UI's game lists (see
+   * groupGames), so the dashboard and the lists agree. In particular,
+   * scheduled games that were never played don't count as upcoming.
    */
   async findByTeamIds(
     teamIds: string[],
+    group: keyof GroupedGames<Game>,
     statuses: GameStatus[],
-    options?: {
-      limit?: number;
-      orderBy?: 'scheduledStart' | 'actualEnd' | 'actualStart' | 'createdAt';
-      orderDirection?: 'ASC' | 'DESC';
-    },
+    limit?: number,
   ): Promise<Game[]> {
     if (teamIds.length === 0) {
       return [];
@@ -501,27 +498,27 @@ export class GamesService {
       return [];
     }
 
-    // Build query
-    const queryBuilder = this.gameRepository
-      .createQueryBuilder('game')
-      .leftJoinAndSelect('game.format', 'gameFormat')
-      .leftJoinAndSelect('game.teams', 'gameTeams')
-      .leftJoinAndSelect('gameTeams.team', 'team')
-      .where('game.id IN (:...gameIds)', { gameIds })
-      .andWhere('game.status IN (:...statuses)', { statuses });
+    // Order on the few columns that decide it, then load only those games.
+    const candidates = await this.gameRepository.find({
+      where: { id: In(gameIds), status: In(statuses) },
+      select: ['id', 'status', 'scheduledStart', 'createdAt'],
+    });
+    const orderedIds = groupGames(candidates)
+      [group].slice(0, limit ?? undefined)
+      .map((game) => game.id);
 
-    // Apply ordering
-    const orderBy = options?.orderBy ?? 'createdAt';
-    const orderDirection = options?.orderDirection ?? 'DESC';
-    queryBuilder.orderBy(`game.${orderBy}`, orderDirection, 'NULLS LAST');
-    queryBuilder.addOrderBy('game.createdAt', 'DESC');
-
-    // Apply limit
-    if (options?.limit) {
-      queryBuilder.take(options.limit);
+    if (orderedIds.length === 0) {
+      return [];
     }
 
-    return queryBuilder.getMany();
+    const games = await this.gameRepository.find({
+      where: { id: In(orderedIds) },
+      relations: ['format', 'teams', 'teams.team'],
+    });
+    const gamesById = new Map(games.map((game) => [game.id, game]));
+    return orderedIds
+      .map((id) => gamesById.get(id))
+      .filter((game): game is Game => game !== undefined);
   }
 
   /**
@@ -1098,14 +1095,28 @@ export class GamesService {
     });
 
     if (periodEndEvent) {
-      // Publish deletion event before deleting
-      await this.publishGameEvent(id, GameEventAction.DELETED, periodEndEvent);
+      // The children (SUBSTITUTION_OUT) go with it. remove() clears the ids
+      // on the entities it is given.
+      const deletedIds = [
+        periodEndEvent,
+        ...(periodEndEvent.childEvents ?? []),
+      ].map((e) => e.id);
 
       // Delete PERIOD_END - children (SUBSTITUTION_OUT) cascade automatically
       await this.gameEventRepository.remove(periodEndEvent);
 
+      // Other devices drop only the events they are given ids for
+      for (const deletedId of deletedIds) {
+        await this.publishGameEvent(
+          id,
+          GameEventAction.DELETED,
+          undefined,
+          deletedId,
+        );
+      }
+
       this.logger.log(
-        `Deleted PERIOD_END event ${periodEndEvent.id} (period ${finalPeriod}) and ${periodEndEvent.childEvents?.length ?? 0} child events for game ${id}`,
+        `Deleted PERIOD_END event ${deletedIds[0]} (period ${finalPeriod}) and ${deletedIds.length - 1} child events for game ${id}`,
       );
     }
 
@@ -1134,12 +1145,14 @@ export class GamesService {
   private async publishGameEvent(
     gameId: string,
     action: GameEventAction,
-    event: GameEvent,
+    event?: GameEvent,
+    deletedEventId?: string,
   ): Promise<void> {
     const payload: GameEventSubscriptionPayload = {
       action,
       gameId,
-      event: createSlimGameEventForSubscription(event),
+      event: event ? createSlimGameEventForSubscription(event) : undefined,
+      deletedEventId,
     };
 
     try {
@@ -1154,7 +1167,7 @@ export class GamesService {
       this.logger.error('Real-time game event notification failed', {
         action,
         error: error instanceof Error ? error.message : String(error),
-        eventId: event.id,
+        eventId: event?.id ?? deletedEventId,
         gameId,
       });
     }

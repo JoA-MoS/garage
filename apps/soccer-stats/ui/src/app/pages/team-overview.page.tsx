@@ -2,8 +2,10 @@ import { Link, useParams } from 'react-router';
 import { useQuery } from '@apollo/client/react';
 
 import { GetTeamByIdQuery } from '@garage/soccer-stats/graphql-codegen';
+import { getGameStatusLabel, groupGames } from '@garage/soccer-stats/utils';
 
 import { GET_TEAM_BY_ID } from '../services/teams-graphql.service';
+import { formatGameDateTime } from '../utils/game-team-display';
 
 function formatDate(value?: string | null) {
   if (!value) return 'Not set';
@@ -107,15 +109,13 @@ export const TeamOverviewPage = () => {
   const activePlayers = roster.filter((player) => player.teamMember.isActive);
   const games = team.games ?? [];
   const teamColor = team.homePrimaryColor || '#2563eb';
-  const upcomingGames = games
-    .filter((game) => game.game?.scheduledStart)
-    .slice()
-    .sort(
-      (a, b) =>
-        new Date(a.game?.scheduledStart ?? 0).getTime() -
-        new Date(b.game?.scheduledStart ?? 0).getTime(),
-    )
-    .slice(0, 3);
+  const grouped = groupGames(games.map((gameTeam) => gameTeam.game));
+  // Live games lead: they're what someone opening the team page is after.
+  const upcomingGames = [...grouped.live, ...grouped.upcoming].slice(0, 3);
+  const getGameTitle = (game: (typeof upcomingGames)[number]) => {
+    const opponent = game.teams?.find((gt) => gt.team.id !== teamId)?.team;
+    return game.name || (opponent ? `vs ${opponent.name}` : 'Game');
+  };
 
   const ownerName = team.owner
     ? `${team.owner.user.firstName ?? ''} ${team.owner.user.lastName ?? ''}`.trim() ||
@@ -292,18 +292,24 @@ export const TeamOverviewPage = () => {
         {upcomingGames.length > 0 ? (
           <div className="mt-4 grid gap-3 md:grid-cols-3">
             {upcomingGames.map((game) => (
-              <div key={game.id} className="rounded-xl bg-slate-50 p-4">
+              <Link
+                key={game.id}
+                to={`/games/${game.id}`}
+                className="rounded-xl bg-slate-50 p-4 transition hover:bg-blue-50"
+              >
                 <div className="text-sm font-semibold text-slate-950">
-                  {game.game?.name || 'Game'}
+                  {getGameTitle(game)}
                 </div>
                 <div className="mt-1 text-sm text-slate-500">
-                  {formatDate(game.game?.scheduledStart)}
+                  {game.status === 'SCHEDULED'
+                    ? formatGameDateTime(game.scheduledStart)
+                    : getGameStatusLabel(game.status)}
                 </div>
                 <div
                   className="mt-3 h-1.5 rounded-full"
                   style={{ backgroundColor: teamColor }}
                 />
-              </div>
+              </Link>
             ))}
           </div>
         ) : (
@@ -312,7 +318,7 @@ export const TeamOverviewPage = () => {
               ⚽
             </div>
             <h3 className="mt-3 font-semibold text-slate-950">
-              No games scheduled yet
+              No upcoming games
             </h3>
             <p className="mt-1 text-sm text-slate-500">
               Create a game when the schedule is ready.

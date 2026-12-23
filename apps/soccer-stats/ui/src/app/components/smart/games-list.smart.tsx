@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation } from '@apollo/client/react';
 
-import { GamesList } from '@garage/soccer-stats/ui-components';
+import { GamesList, type GameStatus } from '@garage/soccer-stats/ui-components';
+import { getGameStatusLabel, groupGames } from '@garage/soccer-stats/utils';
 
 import {
   findGameTeam,
@@ -61,20 +62,24 @@ export const GamesListSmart = ({
     const homeTeam = homeGameTeam?.team || { id: '', name: 'Unassigned' };
     const awayTeam = awayGameTeam?.team || { id: '', name: 'Unassigned' };
 
-    // Business logic: Extract scores
-    const homeScore = homeGameTeam?.finalScore ?? undefined;
-    const awayScore = awayGameTeam?.finalScore ?? undefined;
+    // Business logic: Extract scores (the API reports 0 before kickoff)
+    const status = (game.status || 'SCHEDULED') as GameStatus;
+    const hasScore = status !== 'SCHEDULED' && status !== 'CANCELLED';
+    const homeScore = hasScore
+      ? (homeGameTeam?.finalScore ?? undefined)
+      : undefined;
+    const awayScore = hasScore
+      ? (awayGameTeam?.finalScore ?? undefined)
+      : undefined;
 
     return {
       id: game.id,
       name: game.name,
       scheduledStart: game.scheduledStart,
+      createdAt: game.createdAt,
       venue: game.venue || undefined,
-      status: (game.status || 'SCHEDULED') as
-        | 'SCHEDULED'
-        | 'IN_PROGRESS'
-        | 'COMPLETED'
-        | 'CANCELLED',
+      status,
+      statusLabel: getGameStatusLabel(status),
       homeTeam: {
         id: homeTeam.id ?? '',
         name: getTeamDisplayName(homeGameTeam),
@@ -114,7 +119,7 @@ export const GamesListSmart = ({
 
   return (
     <GamesList
-      games={games}
+      games={groupGames(games)}
       loading={loading}
       error={error}
       onGameClick={handleGameClick}

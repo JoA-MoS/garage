@@ -14,8 +14,8 @@ export const NavigationPresentation = () => {
 
   const navigationItems = [
     { path: '/', label: 'Dashboard', icon: '🏠' },
+    { path: '/games', label: 'Games', icon: '📅' },
     { path: '/games/new', label: 'New Game', icon: '⚽' },
-    { path: '/history', label: 'History', icon: '📈' },
     { path: '/players', label: 'Players', icon: '👥' },
     { path: '/users', label: 'Users', icon: '👤' },
     { path: '/teams', label: 'Teams', icon: '🏆' },
@@ -26,6 +26,9 @@ export const NavigationPresentation = () => {
   const isActive = (path: string) => {
     if (path === '/') {
       return location.pathname === '/';
+    }
+    if (path === '/games' && location.pathname === '/games/new') {
+      return false; // Has its own item
     }
     return location.pathname.startsWith(path);
   };

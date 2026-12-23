@@ -1,5 +1,14 @@
 import { useId } from 'react';
 
+import { GameSections } from '@garage/soccer-stats/ui-components';
+import {
+  getGameStatusLabel,
+  groupGames,
+  isLiveGameStatus,
+} from '@garage/soccer-stats/utils';
+
+import { findGameTeam } from '../../utils/game-team-display';
+
 // =============================================================================
 // TYPES - Pure presentation types (no GraphQL dependencies)
 // =============================================================================
@@ -98,9 +107,14 @@ const EDITABLE_GAME_STATUS = 'SCHEDULED';
 
 function formatGameDate(value?: string | null) {
   if (!value) return 'Date not scheduled';
-  return new Date(value).toLocaleString(undefined, {
+  const date = new Date(value);
+  return date.toLocaleString(undefined, {
+    weekday: 'short',
     month: 'short',
     day: 'numeric',
+    // Past seasons are listed too, so say which year when it isn't this one.
+    year:
+      date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -160,21 +174,29 @@ export const TeamGamesPresentation = ({
     label: format.name,
   }));
 
-  const getGameStatus = (status: string) => {
+  const getStatusColor = (status: string) => {
+    if (isLiveGameStatus(status)) return 'bg-green-100 text-green-800';
     switch (status) {
-      case 'NOT_STARTED':
-        return { text: 'Scheduled', color: 'bg-blue-100 text-blue-800' };
-      case 'IN_PROGRESS':
-        return { text: 'Live', color: 'bg-green-100 text-green-800' };
-      case 'PAUSED':
-        return { text: 'Paused', color: 'bg-yellow-100 text-yellow-800' };
-      case 'FINISHED':
-        return { text: 'Finished', color: 'bg-slate-100 text-slate-800' };
+      case 'SCHEDULED':
+        return 'bg-blue-100 text-blue-800';
       case 'CANCELLED':
-        return { text: 'Cancelled', color: 'bg-red-100 text-red-800' };
+        return 'bg-red-100 text-red-800';
       default:
-        return { text: status, color: 'bg-slate-100 text-slate-800' };
+        return 'bg-slate-100 text-slate-800';
     }
+  };
+
+  const getActionLabel = (status: string) => {
+    if (isLiveGameStatus(status)) return 'Continue tracking';
+    return status === 'SCHEDULED' ? 'Start game' : 'View game';
+  };
+
+  /** Score as home – away, matching the game page; dashes until kickoff. */
+  const getScore = (game: GameInfo) => {
+    if (game.status === 'SCHEDULED' || game.status === 'CANCELLED') return '—';
+    const home = findGameTeam(game.teams, 'home')?.finalScore ?? 0;
+    const away = findGameTeam(game.teams, 'away')?.finalScore ?? 0;
+    return `${home} – ${away}`;
   };
 
   const getOpponentTeam = (game: GameInfo) => {
@@ -186,10 +208,10 @@ export const TeamGamesPresentation = ({
   };
 
   const scheduledGames = games.filter(
-    (game) => game.status === 'NOT_STARTED',
+    (game) => game.status === 'SCHEDULED',
   ).length;
   const completedGames = games.filter(
-    (game) => game.status === 'FINISHED',
+    (game) => game.status === 'COMPLETED',
   ).length;
 
   const deleteConfirmGame = games.find(
@@ -218,20 +240,20 @@ export const TeamGamesPresentation = ({
           </button>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-4">
+        <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="rounded-xl bg-slate-50 p-3 sm:p-4">
             <div className="text-2xl font-black text-slate-950">
               {games.length}
             </div>
             <div className="text-sm text-slate-500">total games</div>
           </div>
-          <div className="rounded-xl bg-blue-50 p-4">
+          <div className="rounded-xl bg-blue-50 p-3 sm:p-4">
             <div className="text-2xl font-black text-blue-900">
               {scheduledGames}
             </div>
             <div className="text-sm text-blue-700">scheduled</div>
           </div>
-          <div className="rounded-xl bg-emerald-50 p-4">
+          <div className="rounded-xl bg-emerald-50 p-3 sm:p-4">
             <div className="text-2xl font-black text-emerald-900">
               {completedGames}
             </div>
@@ -391,11 +413,12 @@ export const TeamGamesPresentation = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {games.map((game) => {
+        <GameSections
+          games={groupGames(games)}
+          gridClassName="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+          renderGame={(game) => {
             const opponent = getOpponentTeam(game);
             const isHome = isHomeTeam(game);
-            const statusInfo = getGameStatus(game.status);
 
             return (
               // Not a <button> because it hosts the nested delete button below;
@@ -442,9 +465,9 @@ export const TeamGamesPresentation = ({
 
                 <div className="mb-4 flex items-center justify-between gap-3 pr-16">
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusInfo.color}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${getStatusColor(game.status)}`}
                   >
-                    {statusInfo.text}
+                    {getGameStatusLabel(game.status)}
                   </span>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
                     {game.format?.name || 'Unknown Format'}
@@ -468,9 +491,9 @@ export const TeamGamesPresentation = ({
 
                 <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
                   <div className="rounded-xl bg-slate-50 p-3">
-                    <div className="text-slate-500">Score</div>
+                    <div className="text-slate-500">Score (home – away)</div>
                     <div className="mt-1 font-black text-slate-950">
-                      {game.currentTeamScore ?? '—'}
+                      {getScore(game)}
                     </div>
                   </div>
                   <div className="rounded-xl bg-slate-50 p-3">
@@ -482,12 +505,12 @@ export const TeamGamesPresentation = ({
                 </div>
 
                 <div className="mt-4 border-t border-slate-100 pt-4 text-sm font-semibold text-blue-700 group-hover:text-blue-900">
-                  {game.status === 'NOT_STARTED' ? 'Start Game' : 'View Game'} →
+                  {getActionLabel(game.status)} →
                 </div>
               </div>
             );
-          })}
-        </div>
+          }}
+        />
       )}
 
       {deleteConfirmGame && (
@@ -625,7 +648,9 @@ export const TeamGamesPresentation = ({
               </button>
               <button
                 onClick={onSubmitEditGame}
-                disabled={!editForm.gameFormatId || editForm.duration < 1 || editLoading}
+                disabled={
+                  !editForm.gameFormatId || editForm.duration < 1 || editLoading
+                }
                 className="min-h-[44px] rounded-xl bg-blue-600 px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {editLoading ? 'Saving...' : 'Save'}

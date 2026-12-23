@@ -972,4 +972,63 @@ describe('GamesService', () => {
       );
     });
   });
+
+  describe('findByTeamIds', () => {
+    const hoursFromNow = (hours: number) =>
+      new Date(Date.now() + hours * 60 * 60 * 1000);
+    const row = (id: string, status: GameStatus, start: number | null) => ({
+      id,
+      status,
+      scheduledStart: start === null ? null : hoursFromNow(start),
+      createdAt: hoursFromNow(-1000),
+    });
+
+    const setup = (rows: ReturnType<typeof row>[]) => {
+      mockGameTeamRepository.find.mockResolvedValue(
+        rows.map((r) => ({ gameId: r.id })),
+      );
+      mockGameRepository.find.mockReset();
+      mockGameRepository.find
+        .mockResolvedValueOnce(rows)
+        // The second query returns rows in no particular order
+        .mockImplementationOnce(async ({ where }) =>
+          rows.filter((r) => where.id.value.includes(r.id)),
+        );
+    };
+
+    it('returns the next games first, leaving out ones that were never played', async () => {
+      setup([
+        row('never-played', GameStatus.SCHEDULED, -200),
+        row('later', GameStatus.SCHEDULED, 100),
+        row('next', GameStatus.SCHEDULED, 2),
+        row('after-next', GameStatus.SCHEDULED, 50),
+      ]);
+
+      const games = await service.findByTeamIds(
+        ['team-1'],
+        'upcoming',
+        [GameStatus.SCHEDULED],
+        2,
+      );
+
+      expect(games.map((g) => g.id)).toEqual(['next', 'after-next']);
+    });
+
+    it('returns the most recent completed games first', async () => {
+      setup([
+        row('oldest', GameStatus.COMPLETED, -300),
+        row('newest', GameStatus.COMPLETED, -10),
+        row('middle', GameStatus.COMPLETED, -100),
+      ]);
+
+      const games = await service.findByTeamIds(
+        ['team-1'],
+        'past',
+        [GameStatus.COMPLETED],
+        2,
+      );
+
+      expect(games.map((g) => g.id)).toEqual(['newest', 'middle']);
+    });
+  });
 });

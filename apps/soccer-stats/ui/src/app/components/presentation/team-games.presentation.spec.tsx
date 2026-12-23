@@ -6,7 +6,7 @@ import { TeamGamesPresentation } from './team-games.presentation';
 const game = {
   id: 'game-1',
   name: 'vs Riverside FC',
-  status: 'NOT_STARTED',
+  status: 'SCHEDULED',
   scheduledStart: '2026-09-13T16:00:00.000Z',
   venue: 'Home Field',
   createdAt: '2026-09-01T00:00:00.000Z',
@@ -153,7 +153,7 @@ describe('TeamGamesPresentation delete game', () => {
 });
 
 const scheduledGame = { ...game, status: 'SCHEDULED' };
-const inProgressGame = { ...game, status: 'IN_PROGRESS' };
+const inProgressGame = { ...game, status: 'FIRST_HALF' };
 
 const gameFormats = [
   { id: 'format-1', name: '11v11', playersPerTeam: 11, durationMinutes: 90 },
@@ -264,5 +264,41 @@ describe('TeamGamesPresentation edit game format', () => {
     ).toBeTruthy();
     const saveButton = screen.getByText('Saving...').closest('button');
     expect(saveButton?.disabled).toBe(true);
+  });
+});
+
+describe('TeamGamesPresentation game list', () => {
+  const withStatus = (id: string, status: string, scores = [null, null]) => ({
+    ...game,
+    id,
+    status,
+    scheduledStart: null as unknown as string,
+    teams: game.teams.map((t, i) => ({ ...t, finalScore: scores[i] })),
+  });
+
+  it('counts statuses and leads with the live game', () => {
+    render(
+      <TeamGamesPresentation
+        {...baseProps}
+        games={[
+          withStatus('done', 'COMPLETED', [3, 1] as never),
+          withStatus('next', 'SCHEDULED'),
+          withStatus('live', 'SECOND_HALF', [2, 1] as never),
+        ]}
+      />,
+    );
+
+    const live = screen.getByRole('region', { name: 'Live games' });
+    expect(within(live).getByText('2nd half')).toBeTruthy();
+    expect(within(live).getByText('2 – 1')).toBeTruthy();
+    expect(within(live).getByText('Continue tracking →')).toBeTruthy();
+    const upcoming = screen.getByRole('region', { name: 'Upcoming games' });
+    expect(within(upcoming).getByText('Start game →')).toBeTruthy();
+    expect(screen.queryByText('3 – 1')).toBeNull();
+
+    const count = (label: string) =>
+      screen.getByText(label).previousElementSibling?.textContent;
+    expect(count('scheduled')).toBe('1');
+    expect(count('completed')).toBe('1');
   });
 });
