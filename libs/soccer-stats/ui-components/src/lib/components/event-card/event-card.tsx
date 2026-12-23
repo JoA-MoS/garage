@@ -273,38 +273,50 @@ export const EventCard = memo(function EventCard({
         return (
           <>
             <div className="font-semibold text-gray-900">
-              Substitution - {teamName}
+              {/* A player can also go on or off alone */}
+              {!playerInName
+                ? 'Player off'
+                : !playerOutName
+                  ? 'Player on'
+                  : 'Substitution'}{' '}
+              - {teamName}
             </div>
             <div className="flex items-center gap-2 text-sm text-gray-600">
-              <span className="inline-flex items-center gap-1">
-                <svg
-                  className="h-3 w-3 text-green-500"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                {playerInName}
-              </span>
-              <span className="text-gray-400">for</span>
-              <span className="inline-flex items-center gap-1">
-                <svg
-                  className="h-3 w-3 text-red-500"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M10 18a8 8 0 100-16 8 8 0 000 16zm.707-10.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L9.414 11H13a1 1 0 100-2H9.414l1.293-1.293z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                {playerOutName}
-              </span>
+              {playerInName && (
+                <span className="inline-flex items-center gap-1">
+                  <svg
+                    className="h-3 w-3 text-green-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  {playerInName}
+                </span>
+              )}
+              {playerInName && playerOutName && (
+                <span className="text-gray-400">for</span>
+              )}
+              {playerOutName && (
+                <span className="inline-flex items-center gap-1">
+                  <svg
+                    className="h-3 w-3 text-red-500"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm.707-10.293a1 1 0 00-1.414-1.414l-3 3a1 1 0 000 1.414l3 3a1 1 0 001.414-1.414L9.414 11H13a1 1 0 100-2H9.414l1.293-1.293z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                  {playerOutName}
+                </span>
+              )}
             </div>
           </>
         );

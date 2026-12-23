@@ -8,6 +8,7 @@ import {
 } from '../../../hooks/use-lineup';
 import { calculatePlayTime } from '../../../hooks/use-play-time';
 
+import { buildSecondHalfLineup } from './build-second-half-lineup';
 import { LineupPanelPresentation } from './lineup-panel.presentation';
 import {
   LineupPanelSmartProps,
@@ -222,6 +223,60 @@ export const LineupPanel = ({
     onQueuedPlayerIdsChange?.(queuedIds);
   }, [queue, onQueuedPlayerIdsChange]);
 
+  /**
+   * Puts a player in an open position. Before the game this edits their
+   * roster entry. At halftime it is queued with the other changes: a bench
+   * player's latest event then belongs to the first half, so editing it
+   * would rewrite that half instead of setting up the second.
+   */
+  const assignToPosition = useCallback(
+    async (
+      player: GqlRosterPlayer | TeamRosterPlayer,
+      source: 'onField' | 'bench' | 'roster',
+      position: string,
+    ) => {
+      if (gameStatus === 'HALFTIME') {
+        const id = `assignment-${Date.now()}-${Math.random()}`;
+        const item: QueuedLineupItem =
+          source === 'onField'
+            ? {
+                id,
+                type: 'position-change',
+                player: player as GqlRosterPlayer,
+                fromPosition: (player as GqlRosterPlayer).position ?? '',
+                toPosition: position,
+              }
+            : {
+                id,
+                type: 'assignment',
+                position,
+                player,
+                playerSource: source,
+              };
+        setQueue((prev) => [...prev, item]);
+        return;
+      }
+
+      // Bench and on-field players are already in the game roster
+      if (source !== 'roster' && 'gameEventId' in player) {
+        await updatePosition(player.gameEventId, position);
+        return;
+      }
+
+      const isTeamPlayer = 'oduserId' in player;
+      await addPlayerToGameRoster({
+        playerId:
+          (isTeamPlayer ? player.oduserId : player.playerId) || undefined,
+        externalPlayerName:
+          (isTeamPlayer ? undefined : player.externalPlayerName) || undefined,
+        externalPlayerNumber:
+          (isTeamPlayer ? undefined : player.externalPlayerNumber) || undefined,
+        position,
+      });
+    },
+    [gameStatus, addPlayerToGameRoster, updatePosition],
+  );
+
   // Handle external position selection (from field visualization click)
   useEffect(() => {
     if (!externalPositionSelection) return;
@@ -246,38 +301,7 @@ export const LineupPanel = ({
         playerSource: null,
       });
 
-      // Execute the assignment
-      const executeAssignment = async () => {
-        // If player is from bench or on-field, they're already in game roster
-        if (
-          (source === 'bench' || source === 'onField') &&
-          'gameEventId' in player &&
-          player.gameEventId
-        ) {
-          await updatePosition(player.gameEventId, position);
-        } else {
-          // Player is from team roster - add them to game roster
-          const playerId =
-            'oduserId' in player ? player.oduserId : player.playerId;
-          const externalPlayerName =
-            'externalPlayerName' in player
-              ? player.externalPlayerName
-              : undefined;
-          const externalPlayerNumber =
-            'externalPlayerNumber' in player
-              ? player.externalPlayerNumber
-              : undefined;
-
-          await addPlayerToGameRoster({
-            playerId: playerId || undefined,
-            externalPlayerName: externalPlayerName || undefined,
-            externalPlayerNumber: externalPlayerNumber || undefined,
-            position,
-          });
-        }
-      };
-
-      executeAssignment().catch((err) => {
+      assignToPosition(player, source, position).catch((err) => {
         console.error('[LineupPanel] Failed to assign player:', err);
         const message =
           err instanceof Error ? err.message : 'Failed to assign player';
@@ -298,8 +322,7 @@ export const LineupPanel = ({
     externalPositionSelection,
     onExternalPositionHandled,
     selection,
-    addPlayerToGameRoster,
-    updatePosition,
+    assignToPosition,
   ]);
 
   // Clear selection
@@ -347,34 +370,7 @@ export const LineupPanel = ({
         });
 
         try {
-          // If player is from bench or on-field, they're already in game roster
-          // Use updatePosition to change their position
-          if (
-            (source === 'bench' || source === 'onField') &&
-            'gameEventId' in player &&
-            player.gameEventId
-          ) {
-            await updatePosition(player.gameEventId, position);
-          } else {
-            // Player is from team roster - add them to game roster
-            const playerId =
-              'oduserId' in player ? player.oduserId : player.playerId;
-            const externalPlayerName =
-              'externalPlayerName' in player
-                ? player.externalPlayerName
-                : undefined;
-            const externalPlayerNumber =
-              'externalPlayerNumber' in player
-                ? player.externalPlayerNumber
-                : undefined;
-
-            await addPlayerToGameRoster({
-              playerId: playerId || undefined,
-              externalPlayerName: externalPlayerName || undefined,
-              externalPlayerNumber: externalPlayerNumber || undefined,
-              position,
-            });
-          }
+          await assignToPosition(player, source, position);
         } catch (err) {
           console.error('[LineupPanel] Failed to assign player:', err);
           const message =
@@ -408,7 +404,7 @@ export const LineupPanel = ({
         });
       }
     },
-    [selection, addPlayerToGameRoster, updatePosition],
+    [selection, assignToPosition],
   );
 
   // Handle player click
@@ -645,34 +641,7 @@ export const LineupPanel = ({
         });
 
         try {
-          // If player is from bench, they're already in game roster
-          // Use updatePosition to change their position
-          if (
-            source === 'bench' &&
-            'gameEventId' in player &&
-            player.gameEventId
-          ) {
-            await updatePosition(player.gameEventId, position);
-          } else {
-            // Player is from team roster - add them to game roster
-            const playerIdToAssign =
-              'oduserId' in player ? player.oduserId : player.playerId;
-            const externalPlayerName =
-              'externalPlayerName' in player
-                ? player.externalPlayerName
-                : undefined;
-            const externalPlayerNumber =
-              'externalPlayerNumber' in player
-                ? player.externalPlayerNumber
-                : undefined;
-
-            await addPlayerToGameRoster({
-              playerId: playerIdToAssign || undefined,
-              externalPlayerName: externalPlayerName || undefined,
-              externalPlayerNumber: externalPlayerNumber || undefined,
-              position,
-            });
-          }
+          await assignToPosition(player, source, position);
         } catch (err) {
           console.error('[LineupPanel] Failed to assign player:', err);
           const message =
@@ -681,7 +650,13 @@ export const LineupPanel = ({
         }
       }
     },
-    [selection, gameStatus, addPlayerToGameRoster, updatePosition],
+    [
+      selection,
+      gameStatus,
+      assignToPosition,
+      addPlayerToGameRoster,
+      updatePosition,
+    ],
   );
 
   // Handle external field player selection (from field visualization click at halftime)
@@ -730,95 +705,7 @@ export const LineupPanel = ({
     try {
       if (gameStatus === 'HALFTIME') {
         // At halftime, build complete lineup and use setSecondHalfLineup
-        // Use array (not Map) to preserve players at duplicate position codes
-        // (e.g., two CMs in a 3-4-1 formation)
-        const lineup = onField
-          .filter((p) => p.position)
-          .map((p) => ({
-            playerId: p.playerId || undefined,
-            externalPlayerName: p.externalPlayerName || undefined,
-            externalPlayerNumber: p.externalPlayerNumber || undefined,
-            position: p.position!,
-          }));
-
-        // Apply queued changes
-        const skippedItems: string[] = [];
-        queue.forEach((item) => {
-          if (item.type === 'assignment') {
-            const playerId =
-              'oduserId' in item.player
-                ? item.player.oduserId
-                : item.player.playerId;
-            const externalPlayerName =
-              'externalPlayerName' in item.player
-                ? item.player.externalPlayerName
-                : undefined;
-            const externalPlayerNumber =
-              'externalPlayerNumber' in item.player
-                ? item.player.externalPlayerNumber
-                : undefined;
-
-            const newEntry = {
-              playerId: playerId || undefined,
-              externalPlayerName: externalPlayerName || undefined,
-              externalPlayerNumber: externalPlayerNumber || undefined,
-              position: item.position,
-            };
-
-            // Replace first entry at this position (handles duplicate positions correctly)
-            const idx = lineup.findIndex((e) => e.position === item.position);
-            if (idx >= 0) {
-              lineup[idx] = newEntry;
-            } else {
-              lineup.push(newEntry);
-            }
-          } else if (item.type === 'position-change') {
-            const idx = lineup.findIndex(
-              (e) => e.position === item.fromPosition,
-            );
-            if (idx >= 0) {
-              lineup[idx] = {
-                ...lineup[idx],
-                position: item.toPosition,
-              };
-            } else {
-              skippedItems.push(
-                `Position change from ${item.fromPosition}: player not found`,
-              );
-            }
-          } else if (item.type === 'swap') {
-            const idx1 = lineup.findIndex(
-              (e) => e.position === item.player1Position,
-            );
-            const idx2 = lineup.findIndex(
-              (e) => e.position === item.player2Position,
-            );
-            if (idx1 >= 0 && idx2 >= 0) {
-              const tempPosition = lineup[idx1].position;
-              lineup[idx1] = {
-                ...lineup[idx1],
-                position: lineup[idx2].position,
-              };
-              lineup[idx2] = { ...lineup[idx2], position: tempPosition };
-            } else {
-              skippedItems.push(
-                `Swap at ${item.player1Position}/${item.player2Position}: player not found`,
-              );
-            }
-          } else if (item.type === 'removal') {
-            const idx = lineup.findIndex((e) => e.position === item.position);
-            if (idx >= 0) lineup.splice(idx, 1);
-          }
-        });
-
-        if (skippedItems.length > 0) {
-          console.warn(
-            '[LineupPanel] Some queued items could not be applied:',
-            skippedItems,
-          );
-        }
-
-        await setSecondHalfLineup(lineup);
+        await setSecondHalfLineup(buildSecondHalfLineup(onField, queue));
       } else {
         // Pre-game: process queue items sequentially, tracking progress
         let succeededCount = 0;

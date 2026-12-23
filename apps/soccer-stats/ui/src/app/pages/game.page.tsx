@@ -84,8 +84,20 @@ import {
   getNotificationPermission,
   notifyGameEvent,
 } from '../pwa/game-event-notifications';
+import {
+  compareMatchEventsLatestFirst,
+  linkEvents,
+} from '../utils/match-events';
 
 import { computeScore, GameHeader, StickyScoreBar } from './game';
+
+/** Events the server can delete. The rest (e.g. a half's start) show no button. */
+const DELETABLE_EVENT_TYPES: readonly EventCardType[] = [
+  'goal',
+  'substitution',
+  'position_swap',
+  'starter_entry',
+];
 
 // Fragment for writing GameEvent to cache
 // Must include all fields that GET_GAME_BY_ID query expects for proper cache merging
@@ -441,9 +453,14 @@ const GamePageContent = () => {
   // Timing events (PERIOD_START, etc.) are now published by GamesService via
   // GameEventChanged subscription, enabling real-time updates for all viewers.
   const [updateGame, { loading: updatingGame }] = useMutation(UPDATE_GAME);
-  const [reopenGame, { loading: reopeningGame }] = useMutation(REOPEN_GAME);
+  // Reopening deletes the final whistle and everyone coming off with it
+  const [reopenGame, { loading: reopeningGame }] = useMutation(REOPEN_GAME, {
+    onQueryUpdated: refetchAndPruneDeletedEvents,
+    refetchQueries: [{ query: GET_GAME_BY_ID, variables: { id: gameId } }],
+  });
 
   const [deleteGoal, { loading: deletingGoal }] = useMutation(DELETE_GOAL, {
+    onQueryUpdated: refetchAndPruneDeletedEvents,
     refetchQueries: () => {
       const queries: Array<{
         query: typeof GET_GAME_BY_ID | typeof GET_PLAYER_STATS;
@@ -688,6 +705,24 @@ const GamePageContent = () => {
     ReturnType<typeof setTimeout> | undefined
   >(undefined);
 
+  // Refetch the game for players[].stats (isOnField, play time, ...), which
+  // only the server computes
+  const refreshPlayerStatsSoon = useCallback(() => {
+    clearTimeout(rosterRefetchTimerRef.current);
+    rosterRefetchTimerRef.current = setTimeout(() => {
+      if (!gameId) return;
+      apolloClient
+        .query({
+          query: GET_GAME_BY_ID,
+          variables: { id: gameId },
+          fetchPolicy: 'network-only',
+        })
+        .catch((err) => {
+          console.warn('[GamePage] Player stats refresh failed:', err);
+        });
+    }, 150);
+  }, [apolloClient, gameId]);
+
   // Trigger score animation when score actually changes (not on subscription message)
   // This ensures animation is synchronized with the displayed score update
   useEffect(() => {
@@ -838,18 +873,7 @@ const GamePageContent = () => {
         'PERIOD_END',
       ];
       if (statsAffectingEvents.includes(event.eventType.name)) {
-        clearTimeout(rosterRefetchTimerRef.current);
-        rosterRefetchTimerRef.current = setTimeout(() => {
-          // Refetch game query to update players[].stats (server-computed field)
-          // This ensures the stats tab has fresh isOnField, totalSeconds, etc.
-          if (gameId) {
-            apolloClient.query({
-              query: GET_GAME_BY_ID,
-              variables: { id: gameId },
-              fetchPolicy: 'network-only',
-            });
-          }
-        }, 150);
+        refreshPlayerStatsSoon();
       }
 
       const eventTeam =
@@ -888,7 +912,7 @@ const GamePageContent = () => {
     },
     [
       apolloClient,
-      gameId,
+      refreshPlayerStatsSoon,
       homeTeamData,
       awayTeamData,
       homeScore,
@@ -908,8 +932,9 @@ const GamePageContent = () => {
       });
       // Garbage collect any orphaned references
       apolloClient.cache.gc();
+      refreshPlayerStatsSoon();
     },
-    [apolloClient],
+    [apolloClient, refreshPlayerStatsSoon],
   );
 
   const handleConflictDetected = useCallback(
@@ -973,9 +998,9 @@ const GamePageContent = () => {
       document: GameEventChangedDocument,
       variables: { gameId },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      updateQuery: (prev: any, { subscriptionData }: any) => {
+      updateQuery: (_prev: any, { subscriptionData }: any) => {
         const payload = subscriptionData.data?.gameEventChanged;
-        if (!payload) return prev;
+        if (!payload) return undefined;
 
         switch (payload.action) {
           case GameEventAction.Created:
@@ -1014,8 +1039,10 @@ const GamePageContent = () => {
             break;
         }
 
-        // Return prev unchanged - we handle cache updates manually via cache.modify
-        return prev;
+        // Return nothing: the handlers above have already updated the cache.
+        // Returning prev would make Apollo write that older snapshot back,
+        // which restores a deleted event.
+        return undefined;
       },
     });
 
@@ -1346,6 +1373,8 @@ const GamePageContent = () => {
             clearEvents: clearEventsOnReset,
           },
         },
+        onQueryUpdated: refetchAndPruneDeletedEvents,
+        refetchQueries: [{ query: GET_GAME_BY_ID, variables: { id: gameId } }],
       });
       setShowResetConfirm(false);
       setShowGameMenu(false);
@@ -2172,6 +2201,7 @@ const GamePageContent = () => {
                     assist?: {
                       playerId?: string | null;
                       externalPlayerName?: string | null;
+                      externalPlayerNumber?: string | null;
                       player?: PlayerInfo | null;
                     } | null;
                     // Substitution-specific
@@ -2218,10 +2248,6 @@ const GamePageContent = () => {
                   ) => {
                     if (!gameTeam?.events) return;
 
-                    // Track SUB_IN events we've already paired
-                    const processedSubIns = new Set<string>();
-                    // Track POSITION_SWAP events we've already paired
-                    const processedSwaps = new Set<string>();
                     // Track child events of period events (should not be shown separately)
                     const periodChildEventIds = new Set<string>();
 
@@ -2238,6 +2264,29 @@ const GamePageContent = () => {
                       }
                     });
 
+                    const eventsOfType = (name: string) =>
+                      (gameTeam.events ?? []).filter(
+                        (e) =>
+                          e.eventType?.name === name &&
+                          !periodChildEventIds.has(e.id),
+                      );
+                    const assistByGoal = linkEvents(
+                      eventsOfType('GOAL'),
+                      eventsOfType('ASSIST'),
+                    );
+                    const subInBySubOut = linkEvents(
+                      eventsOfType('SUBSTITUTION_OUT'),
+                      eventsOfType('SUBSTITUTION_IN'),
+                    );
+                    const pairedSubInIds = new Set(
+                      [...subInBySubOut.values()].map((e) => e.id),
+                    );
+                    const swaps = eventsOfType('POSITION_SWAP');
+                    const secondSwapByFirst = linkEvents(swaps, swaps);
+                    const secondSwapIds = new Set(
+                      [...secondSwapByFirst.values()].map((e) => e.id),
+                    );
+
                     gameTeam.events.forEach((event) => {
                       // Skip events that are children of period events
                       if (periodChildEventIds.has(event.id)) {
@@ -2245,15 +2294,12 @@ const GamePageContent = () => {
                       }
                       // Process GOAL events
                       if (event.eventType?.name === 'GOAL') {
-                        const assistEvent = gameTeam.events?.find(
-                          (e) =>
-                            e.eventType?.name === 'ASSIST' &&
-                            e.periodSecond === event.periodSecond,
-                        );
+                        const assistEvent = assistByGoal.get(event.id);
                         matchEvents.push({
                           id: event.id,
                           createdAt: event.createdAt,
                           eventType: 'goal',
+                          period: event.period,
                           periodSecond: event.periodSecond,
                           teamType,
                           teamName: gameTeam.team.name,
@@ -2268,30 +2314,23 @@ const GamePageContent = () => {
                                 playerId: assistEvent.playerId,
                                 externalPlayerName:
                                   assistEvent.externalPlayerName,
+                                externalPlayerNumber:
+                                  assistEvent.externalPlayerNumber,
                                 player: assistEvent.player,
                               }
                             : null,
                         });
                       }
 
-                      // Process SUBSTITUTION_OUT events (pair with SUBSTITUTION_IN at same time)
+                      // Process SUBSTITUTION_OUT events, with the SUBSTITUTION_IN they brought on
                       if (event.eventType?.name === 'SUBSTITUTION_OUT') {
-                        // Find matching SUBSTITUTION_IN at same time
-                        const subInEvent = gameTeam.events?.find(
-                          (e) =>
-                            e.eventType?.name === 'SUBSTITUTION_IN' &&
-                            e.periodSecond === event.periodSecond &&
-                            !processedSubIns.has(e.id),
-                        );
-
-                        if (subInEvent) {
-                          processedSubIns.add(subInEvent.id);
-                        }
+                        const subInEvent = subInBySubOut.get(event.id);
 
                         matchEvents.push({
                           id: event.id,
                           createdAt: event.createdAt,
                           eventType: 'substitution',
+                          period: event.period,
                           periodSecond: event.periodSecond,
                           teamType,
                           teamName: gameTeam.team.name,
@@ -2316,30 +2355,18 @@ const GamePageContent = () => {
                         });
                       }
 
-                      // Process POSITION_SWAP events (pair two swaps at same time)
+                      // Process POSITION_SWAP events (each swap is recorded as a pair)
                       if (
                         event.eventType?.name === 'POSITION_SWAP' &&
-                        !processedSwaps.has(event.id)
+                        !secondSwapIds.has(event.id)
                       ) {
-                        // Find the paired swap event at the same time
-                        const pairedSwap = gameTeam.events?.find(
-                          (e) =>
-                            e.eventType?.name === 'POSITION_SWAP' &&
-                            e.id !== event.id &&
-                            e.periodSecond === event.periodSecond &&
-                            !processedSwaps.has(e.id),
-                        );
-
-                        // Mark both as processed
-                        processedSwaps.add(event.id);
-                        if (pairedSwap) {
-                          processedSwaps.add(pairedSwap.id);
-                        }
+                        const pairedSwap = secondSwapByFirst.get(event.id);
 
                         matchEvents.push({
                           id: event.id,
                           createdAt: event.createdAt,
                           eventType: 'position_swap',
+                          period: event.period,
                           periodSecond: event.periodSecond,
                           teamType,
                           teamName: gameTeam.team.name,
@@ -2366,17 +2393,20 @@ const GamePageContent = () => {
                         });
                       }
 
-                      // Process SUBSTITUTION_IN events at second 0 (starters entering field)
-                      // These are not paired with SUBSTITUTION_OUT events
+                      // Process SUBSTITUTION_IN events with nobody going off: starters at
+                      // second 0, or a player added to an empty spot during play
                       if (
                         event.eventType?.name === 'SUBSTITUTION_IN' &&
-                        event.periodSecond === 0 &&
-                        !processedSubIns.has(event.id)
+                        !pairedSubInIds.has(event.id)
                       ) {
                         matchEvents.push({
                           id: event.id,
                           createdAt: event.createdAt,
-                          eventType: 'starter_entry',
+                          eventType:
+                            event.periodSecond === 0
+                              ? 'starter_entry'
+                              : 'substitution',
+                          period: event.period,
                           periodSecond: event.periodSecond,
                           teamType,
                           teamName: gameTeam.team.name,
@@ -2397,6 +2427,7 @@ const GamePageContent = () => {
                           id: event.id,
                           createdAt: event.createdAt,
                           eventType: 'formation_change',
+                          period: event.period,
                           periodSecond: event.periodSecond,
                           teamType,
                           teamName: gameTeam.team.name,
@@ -2474,12 +2505,7 @@ const GamePageContent = () => {
                   processTeamEvents(homeTeam, 'home', '#3B82F6');
                   processTeamEvents(awayTeam, 'away', '#EF4444');
 
-                  // Sort by createdAt (most recent first, substitutions before swaps in batch)
-                  matchEvents.sort(
-                    (a, b) =>
-                      new Date(b.createdAt).getTime() -
-                      new Date(a.createdAt).getTime(),
-                  );
+                  matchEvents.sort(compareMatchEventsLatestFirst);
 
                   // Helper to get player name from event data or team roster
                   const getPlayerName = (
@@ -2572,28 +2598,25 @@ const GamePageContent = () => {
                               )
                             : null;
 
-                        const playerInName =
-                          event.eventType === 'substitution' ||
-                          event.eventType === 'starter_entry'
-                            ? getPlayerName(
-                                event.playerIn?.playerId,
-                                event.playerIn?.externalPlayerName,
-                                event.playerIn?.externalPlayerNumber,
-                                event.playerIn?.player,
-                                team,
-                              )
-                            : undefined;
+                        const playerInName = event.playerIn
+                          ? getPlayerName(
+                              event.playerIn.playerId,
+                              event.playerIn.externalPlayerName,
+                              event.playerIn.externalPlayerNumber,
+                              event.playerIn.player,
+                              team,
+                            )
+                          : undefined;
 
-                        const playerOutName =
-                          event.eventType === 'substitution'
-                            ? getPlayerName(
-                                event.playerOut?.playerId,
-                                event.playerOut?.externalPlayerName,
-                                event.playerOut?.externalPlayerNumber,
-                                event.playerOut?.player,
-                                team,
-                              )
-                            : undefined;
+                        const playerOutName = event.playerOut
+                          ? getPlayerName(
+                              event.playerOut.playerId,
+                              event.playerOut.externalPlayerName,
+                              event.playerOut.externalPlayerNumber,
+                              event.playerOut.player,
+                              team,
+                            )
+                          : undefined;
 
                         const player1Name =
                           event.eventType === 'position_swap'
@@ -2637,9 +2660,10 @@ const GamePageContent = () => {
                             period={event.period}
                             childEvents={event.childEvents}
                             onDeleteClick={
-                              pendingEventIds.has(event.id)
-                                ? undefined
-                                : handleDeleteClick
+                              DELETABLE_EVENT_TYPES.includes(event.eventType) &&
+                              !pendingEventIds.has(event.id)
+                                ? handleDeleteClick
+                                : undefined
                             }
                             onEdit={
                               event.eventType === 'goal' &&
@@ -2661,6 +2685,9 @@ const GamePageContent = () => {
                                               playerId: event.assist.playerId,
                                               externalPlayerName:
                                                 event.assist.externalPlayerName,
+                                              externalPlayerNumber:
+                                                event.assist
+                                                  .externalPlayerNumber,
                                             }
                                           : null,
                                       },
@@ -2778,6 +2805,7 @@ const GamePageContent = () => {
           document.getElementById('panel-portal') &&
           createPortal(
             <LineupPanel
+              key={activeTeam}
               gameId={gameId!}
               gameTeamId={activeTeam === 'home' ? homeTeam.id : awayTeam.id}
               gameStatus={

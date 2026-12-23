@@ -21,7 +21,9 @@ function getPlayerDisplayName(
   if ('firstName' in player || 'lastName' in player) {
     const first = 'firstName' in player ? player.firstName : '';
     const last = 'lastName' in player ? player.lastName : '';
-    return `${first || ''} ${last || ''}`.trim() || 'Unknown';
+    const name = `${first || ''} ${last || ''}`.trim();
+    // Game roster players always have these fields, null for external players
+    if (name) return name;
   }
   if ('externalPlayerName' in player && player.externalPlayerName) {
     return player.externalPlayerName;
