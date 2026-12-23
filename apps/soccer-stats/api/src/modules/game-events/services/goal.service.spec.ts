@@ -198,3 +198,90 @@ describe('GoalService.recordGoal', () => {
     expect(receipts.applyOnce).not.toHaveBeenCalled();
   });
 });
+
+describe('GoalService.updateGoal', () => {
+  const setup = (goal: Partial<GameEvent>) => {
+    const repo = {
+      findOne: jest.fn().mockResolvedValue({
+        id: GOAL_ID,
+        gameId: GAME_ID,
+        period: '1',
+        periodSecond: 100,
+        eventType: { name: 'GOAL' },
+        childEvents: [],
+        ...goal,
+      }),
+      save: jest.fn((e) => Promise.resolve(e)),
+      create: jest.fn((e) => e),
+      remove: jest.fn(),
+    };
+    const service = new GoalService(
+      {
+        gameEventsRepository: repo,
+        getEventTypeByName: (name: string) => ({ id: `et-${name}`, name }),
+        publishGameEvent: jest.fn(),
+      } as unknown as EventCoreService,
+      {} as ActionReceiptService,
+    );
+    return { service, repo };
+  };
+
+  it('replaces an external scorer with a roster player, clearing with null', async () => {
+    const { service, repo } = setup({
+      externalPlayerName: '#9',
+      externalPlayerNumber: '9',
+    });
+
+    await service.updateGoal({ gameEventId: GOAL_ID, scorerId: SCORER_ID });
+
+    // null, not undefined: TypeORM leaves undefined columns unchanged
+    expect(repo.save.mock.calls[0][0]).toMatchObject({
+      playerId: SCORER_ID,
+      externalPlayerName: null,
+      externalPlayerNumber: null,
+    });
+  });
+
+  it('replaces a roster scorer with an external one', async () => {
+    const { service, repo } = setup({ playerId: SCORER_ID });
+
+    await service.updateGoal({
+      gameEventId: GOAL_ID,
+      externalScorerName: '#7',
+      externalScorerNumber: '7',
+    });
+
+    expect(repo.save.mock.calls[0][0]).toMatchObject({
+      playerId: null,
+      externalPlayerName: '#7',
+      externalPlayerNumber: '7',
+    });
+  });
+
+  it('moves the assist with the goal when only the time changes', async () => {
+    const assist = {
+      id: ASSIST_ID,
+      playerId: ASSISTER_ID,
+      period: '1',
+      periodSecond: 100,
+      eventType: { name: 'ASSIST' },
+    } as GameEvent;
+    const { service, repo } = setup({
+      playerId: SCORER_ID,
+      childEvents: [assist],
+    });
+
+    await service.updateGoal({
+      gameEventId: GOAL_ID,
+      period: '2',
+      periodSecond: 200,
+    });
+
+    expect(repo.save.mock.calls[1][0]).toMatchObject({
+      id: ASSIST_ID,
+      playerId: ASSISTER_ID,
+      period: '2',
+      periodSecond: 200,
+    });
+  });
+});

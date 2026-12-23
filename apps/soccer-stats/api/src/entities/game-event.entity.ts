@@ -30,6 +30,7 @@ export class GameEvent extends BaseEntity {
   @Column('uuid')
   eventTypeId: string;
 
+  // Clearing one of these three on save takes null; TypeORM ignores undefined.
   @Field(() => ID, { nullable: true })
   @Column('uuid', { nullable: true })
   playerId?: string;
@@ -102,9 +103,10 @@ export class GameEvent extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   description?: string;
 
+  // null, not undefined, is what clears it: TypeORM ignores undefined
   @Field(() => ID, { nullable: true })
   @Column('uuid', { nullable: true })
-  conflictId?: string;
+  conflictId?: string | null;
 
   // Note: metadata field is excluded from GraphQL schema to avoid type complexity
   @Column({ type: 'json', nullable: true })

@@ -263,6 +263,25 @@ describe('GameTimingService', () => {
       expect(timing.pausedAt).toEqual(pauseTime);
     });
 
+    it('ends a pause when the half ends, so the second half is not paused', async () => {
+      setupQueryBuilder([
+        createMockEvent('PERIOD_START', new Date('2024-01-01T10:00:00Z'), {
+          period: '1',
+        }),
+        createMockEvent('STOPPAGE_START', new Date('2024-01-01T10:40:00Z')),
+        createMockEvent('PERIOD_END', new Date('2024-01-01T10:45:00Z'), {
+          period: '1',
+        }),
+        createMockEvent('PERIOD_START', new Date('2024-01-01T11:00:00Z'), {
+          period: '2',
+        }),
+      ]);
+
+      const result = await service.getGameTiming('game-1');
+
+      expect(result.pausedAt).toBeUndefined();
+    });
+
     it('should clear pausedAt when STOPPAGE_END follows STOPPAGE_START', async () => {
       const startTime = new Date('2024-01-01T10:00:00Z');
       const pauseTime = new Date('2024-01-01T10:15:00Z');

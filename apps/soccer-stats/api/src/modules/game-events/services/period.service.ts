@@ -17,6 +17,7 @@ import { StartPeriodInput } from '../dto/start-period.input';
 import { EndPeriodInput } from '../dto/end-period.input';
 import { PeriodResult } from '../dto/period-result.output';
 import { GameEventAction } from '../dto/game-event-subscription.output';
+import { NON_TRACKED_FIELD_POSITION } from '../utils/field-position.util';
 
 import { EventCoreService } from './event-core.service';
 import { LineupService } from './lineup.service';
@@ -455,7 +456,11 @@ export class PeriodService {
     });
 
     if (secondHalfEvents.length > 0) {
+      // remove() clears the ids on the entities it is given
+      const { gameId } = secondHalfEvents[0];
+      const deletedIds = secondHalfEvents.map((e) => e.id);
       await this.gameEventsRepository.remove(secondHalfEvents);
+      await this.coreService.publishDeletedEvents(gameId, deletedIds);
     }
   }
 
@@ -607,7 +612,9 @@ export class PeriodService {
         playerId: subOut.playerId,
         externalPlayerName: subOut.externalPlayerName,
         externalPlayerNumber: subOut.externalPlayerNumber,
-        position: subOut.position, // Preserve their position from first half
+        // Preserve their position from first half. It is null when positions
+        // aren't tracked, which would leave the player on the bench.
+        position: subOut.position ?? NON_TRACKED_FIELD_POSITION,
         recordedByUserId,
         period: '2',
         periodSecond: secondHalfPeriodSeconds,
@@ -861,7 +868,9 @@ export class PeriodService {
           playerId: subOutEvent.playerId,
           externalPlayerName: subOutEvent.externalPlayerName,
           externalPlayerNumber: subOutEvent.externalPlayerNumber,
-          position: subOutEvent.position,
+          // Null when positions aren't tracked; a null position would bench
+          // the player for the next period.
+          position: subOutEvent.position ?? NON_TRACKED_FIELD_POSITION,
           recordedByUserId,
           period: nextPeriod,
           periodSecond: 0,

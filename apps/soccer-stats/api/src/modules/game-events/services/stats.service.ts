@@ -906,11 +906,11 @@ export class StatsService {
       teamAggMap.set(team.id, existing);
     }
 
-    // Sort game history newest first
-    gameHistory.sort((a, b) => {
-      if (!a.gameDate || !b.gameDate) return 0;
-      return new Date(b.gameDate).getTime() - new Date(a.gameDate).getTime();
-    });
+    // Sort game history newest first. Dates are ISO strings, which sort
+    // chronologically; undated games go last.
+    gameHistory.sort((a, b) =>
+      (b.gameDate ?? '').localeCompare(a.gameDate ?? ''),
+    );
 
     const teamStats: PlayerTeamStats[] = [...teamAggMap.values()].sort(
       (a, b) => b.gamesPlayed - a.gamesPlayed,

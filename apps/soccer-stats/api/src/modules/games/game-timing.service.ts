@@ -231,6 +231,8 @@ export class GameTimingService implements OnModuleInit {
 
       switch (eventTypeName) {
         case 'PERIOD_START':
+          // A pause never carries into the next period
+          lastStoppageStart = undefined;
           // PERIOD_START with period="1" indicates game start
           if (period === '1') {
             timing.actualStart = effectiveTime(event);
@@ -240,6 +242,8 @@ export class GameTimingService implements OnModuleInit {
           break;
 
         case 'PERIOD_END': {
+          // Ending a period while paused ends the pause with it
+          lastStoppageStart = undefined;
           if (period === '1') {
             timing.firstHalfEnd = effectiveTime(event);
           }
