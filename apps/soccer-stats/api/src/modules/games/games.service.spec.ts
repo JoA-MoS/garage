@@ -1,7 +1,7 @@
-import { Logger } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { Game, GameStatus } from '../../entities/game.entity';
 import { Team } from '../../entities/team.entity';
@@ -1029,6 +1029,58 @@ describe('GamesService', () => {
       );
 
       expect(games.map((g) => g.id)).toEqual(['newest', 'middle']);
+    });
+  });
+
+  describe('remove', () => {
+    const member = (...roles: TeamRole[]) =>
+      ({ roles: roles.map((role) => ({ role })) }) as TeamMember;
+
+    beforeEach(() => {
+      mockGameRepository.findOne.mockResolvedValue({
+        id: 'game-1',
+        teams: [{ teamId: 'team-home' }, { teamId: 'team-away' }],
+      });
+      mockGameRepository.delete.mockResolvedValue({ affected: 1 });
+    });
+
+    it.each([TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH])(
+      'lets a team %s delete the game',
+      async (role) => {
+        mockTeamMemberRepository.find.mockResolvedValue([member(role)]);
+
+        await expect(service.remove('game-1', 'user-1')).resolves.toBe(true);
+        expect(mockTeamMemberRepository.find).toHaveBeenCalledWith({
+          where: {
+            userId: 'user-1',
+            teamId: In(['team-home', 'team-away']),
+            isActive: true,
+          },
+          relations: ['roles'],
+        });
+        expect(mockGameRepository.delete).toHaveBeenCalledWith('game-1');
+      },
+    );
+
+    it.each([
+      ['someone on neither team', []],
+      [
+        'a player, guardian or fan',
+        [member(TeamRole.PLAYER, TeamRole.GUARDIAN), member(TeamRole.FAN)],
+      ],
+    ])('refuses %s', async (_name, memberships) => {
+      mockTeamMemberRepository.find.mockResolvedValue(memberships);
+
+      await expect(service.remove('game-1', 'user-1')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(mockGameRepository.delete).not.toHaveBeenCalled();
+    });
+
+    it('returns false when the game is already gone', async () => {
+      mockGameRepository.findOne.mockResolvedValue(null);
+
+      await expect(service.remove('game-1', 'user-1')).resolves.toBe(false);
     });
   });
 });

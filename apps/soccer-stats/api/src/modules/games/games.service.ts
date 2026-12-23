@@ -3,6 +3,7 @@ import {
   Logger,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   Inject,
   forwardRef,
 } from '@nestjs/common';
@@ -32,6 +33,9 @@ import { CreateGameInput } from './dto/create-game.input';
 import { UpdateGameInput } from './dto/update-game.input';
 import { UpdateGameTeamInput } from './dto/update-game-team.input';
 import { GameTimingService } from './game-timing.service';
+
+/** Same roles that may import games from a team's calendar. */
+const GAME_DELETE_ROLES = [TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH];
 
 @Injectable()
 export class GamesService {
@@ -429,7 +433,36 @@ export class GamesService {
     return this.findOne(id);
   }
 
-  async remove(id: string): Promise<boolean> {
+  /**
+   * Delete a game. The user must be an active coach, manager or owner of one
+   * of the teams playing in it.
+   */
+  async remove(id: string, userId: string): Promise<boolean> {
+    const game = await this.gameRepository.findOne({
+      where: { id },
+      relations: ['teams'],
+    });
+    if (!game) {
+      return false;
+    }
+
+    const memberships = await this.teamMemberRepository.find({
+      where: {
+        userId,
+        teamId: In((game.teams ?? []).map((t) => t.teamId)),
+        isActive: true,
+      },
+      relations: ['roles'],
+    });
+    const canDelete = memberships.some((m) =>
+      m.roles?.some((r) => GAME_DELETE_ROLES.includes(r.role)),
+    );
+    if (!canDelete) {
+      throw new ForbiddenException(
+        "Only a coach, manager or owner of one of this game's teams can delete it",
+      );
+    }
+
     const result = await this.gameRepository.delete(id);
     return (result.affected ?? 0) > 0;
   }

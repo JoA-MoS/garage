@@ -32,7 +32,6 @@ export class GamesResolver {
   ) {}
 
   @Query(() => [Game], { name: 'games' })
-  @Public() // Public endpoint - no auth required
   findAll() {
     return this.gamesService.findAll();
   }
@@ -93,8 +92,11 @@ export class GamesResolver {
   }
 
   @Mutation(() => Boolean)
-  removeGame(@Args('id', { type: () => ID }) id: string) {
-    return this.gamesService.remove(id);
+  removeGame(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.gamesService.remove(id, user.id);
   }
 
   @Mutation(() => Game, {

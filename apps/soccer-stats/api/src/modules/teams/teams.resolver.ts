@@ -3,18 +3,20 @@ import {
   Query,
   Mutation,
   Args,
+  Context,
   ID,
   Subscription,
   ResolveField,
   Parent,
 } from '@nestjs/graphql';
-import { Inject, UseGuards } from '@nestjs/common';
+import { Inject, UnauthorizedException, UseGuards } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 
 import { Team } from '../../entities/team.entity';
 import { TeamMember, TeamRole } from '../../entities/team-member.entity';
 import { TeamConfiguration } from '../../entities/team-configuration.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
+import { OptionalClerkAuthGuard } from '../auth/optional-clerk-auth.guard';
 import { TeamAccessGuard } from '../auth/team-access.guard';
 import { RequireTeamRole } from '../auth/require-team-role.decorator';
 import { CurrentUser } from '../auth/user.decorator';
@@ -39,31 +41,37 @@ export class TeamsResolver {
   ) {}
 
   @Query(() => [Team], { name: 'teams' })
+  @UseGuards(OptionalClerkAuthGuard)
   findAll() {
     return this.teamsService.findAll();
   }
 
   @Query(() => Team, { name: 'team' })
+  @UseGuards(OptionalClerkAuthGuard)
   findOne(@Args('id', { type: () => ID }) id: string) {
     return this.teamsService.findOne(id);
   }
 
   @Query(() => [Team], { name: 'teamsByName' })
+  @UseGuards(OptionalClerkAuthGuard)
   findByName(@Args('name') name: string) {
     return this.teamsService.findByName(name);
   }
 
   @Query(() => [Team], { name: 'managedTeams' })
+  @UseGuards(OptionalClerkAuthGuard)
   findManagedTeams() {
     return this.teamsService.findManagedTeams();
   }
 
   @Query(() => [Team], { name: 'unmanagedTeams' })
+  @UseGuards(OptionalClerkAuthGuard)
   findUnmanagedTeams() {
     return this.teamsService.findUnmanagedTeams();
   }
 
   @Query(() => [Team], { name: 'teamsByManagedStatus' })
+  @UseGuards(OptionalClerkAuthGuard)
   findByManagedStatus(@Args('isManaged') isManaged: boolean) {
     return this.teamsService.findByManagedStatus(isManaged);
   }
@@ -86,8 +94,19 @@ export class TeamsResolver {
     return this.teamsService.getPlayersWithJersey(team.id);
   }
 
+  /**
+   * Teams can be read without signing in, but their games can't. Checked here
+   * rather than with a guard because guards don't run on field resolvers, and
+   * a team can be reached from many queries.
+   */
   @ResolveField(() => [GameTeam])
-  games(@Parent() team: Team): Promise<GameTeam[]> {
+  games(
+    @Parent() team: Team,
+    @Context('req') req?: { user?: AuthenticatedUser } | null,
+  ): Promise<GameTeam[]> {
+    if (!req?.user) {
+      throw new UnauthorizedException("Sign in to see a team's games");
+    }
     return this.teamsService.getGameTeams(team.id);
   }
 
