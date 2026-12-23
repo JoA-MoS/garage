@@ -6,7 +6,7 @@ import {
   Inject,
   Logger,
 } from '@nestjs/common';
-import { In, IsNull } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 
 import { GameEvent } from '../../../entities/game-event.entity';
 import { Game, GameStatus } from '../../../entities/game.entity';
@@ -118,9 +118,20 @@ export class PeriodService {
       }),
     );
 
-    // Single batch insert instead of N individual inserts
-    const savedSubInEvents =
-      await this.gameEventsRepository.save(subInEventsToCreate);
+    // 7. Replace any lineup set earlier (the coach may be changing their mind).
+    // One transaction, so a failure leaves the earlier lineup in place.
+    const { savedSubInEvents, deletedIds } =
+      await this.gameEventsRepository.manager.transaction(async (manager) => {
+        const events = manager.getRepository(GameEvent);
+        return {
+          deletedIds: await this.clearSecondHalfLineup(
+            events,
+            input.gameTeamId,
+          ),
+          savedSubInEvents: await events.save(subInEventsToCreate),
+        };
+      });
+    await this.coreService.publishDeletedEvents(game.id, deletedIds);
     substitutionEvents.push(...savedSubInEvents);
 
     // 7. Load relations for period event
@@ -370,13 +381,9 @@ export class PeriodService {
     // 5. Get SUBSTITUTION_IN event type
     const subInType = this.coreService.getEventTypeByName('SUBSTITUTION_IN');
 
-    // 6. Clear any existing second half SUB_IN events
-    // (in case coach is changing their mind about the lineup)
-    await this.clearSecondHalfLineup(input.gameTeamId);
-
     const allEvents: GameEvent[] = [];
 
-    // 7. Create SUBSTITUTION_IN events for each player in the new lineup
+    // 6. Create SUBSTITUTION_IN events for each player in the new lineup
     // Uses period-relative time (period 2 starts at 0 seconds)
     // Note: SUB_OUT events were created automatically when game transitioned to HALFTIME
     // Batch create all SUB_IN events for second half lineup
@@ -395,9 +402,20 @@ export class PeriodService {
       }),
     );
 
-    // Single batch insert instead of N individual inserts
-    const savedSubInEvents =
-      await this.gameEventsRepository.save(subInEventsToCreate);
+    // 7. Replace any lineup set earlier (the coach may be changing their mind).
+    // One transaction, so a failure leaves the earlier lineup in place.
+    const { savedSubInEvents, deletedIds } =
+      await this.gameEventsRepository.manager.transaction(async (manager) => {
+        const events = manager.getRepository(GameEvent);
+        return {
+          deletedIds: await this.clearSecondHalfLineup(
+            events,
+            input.gameTeamId,
+          ),
+          savedSubInEvents: await events.save(subInEventsToCreate),
+        };
+      });
+    await this.coreService.publishDeletedEvents(game.id, deletedIds);
     allEvents.push(...savedSubInEvents);
 
     // 8. Load relations for all created events
@@ -442,26 +460,25 @@ export class PeriodService {
    * converted to additional SUB_INs by createSubInEventsFromRosterStarters
    * when the second half starts.
    */
-  private async clearSecondHalfLineup(gameTeamId: string): Promise<void> {
+  private async clearSecondHalfLineup(
+    events: Repository<GameEvent>,
+    gameTeamId: string,
+  ): Promise<string[]> {
     const subInType = this.coreService.getEventTypeByName('SUBSTITUTION_IN');
     const gameRosterType = this.coreService.getEventTypeByName('GAME_ROSTER');
 
     // Find and delete existing SUB_IN and GAME_ROSTER events in period 2
     // Keep events from period 1 (first half)
-    const secondHalfEvents = await this.gameEventsRepository.find({
+    const secondHalfEvents = await events.find({
       where: [
         { gameTeamId, eventTypeId: subInType.id, period: '2' },
         { gameTeamId, eventTypeId: gameRosterType.id, period: '2' },
       ],
     });
-
-    if (secondHalfEvents.length > 0) {
-      // remove() clears the ids on the entities it is given
-      const { gameId } = secondHalfEvents[0];
-      const deletedIds = secondHalfEvents.map((e) => e.id);
-      await this.gameEventsRepository.remove(secondHalfEvents);
-      await this.coreService.publishDeletedEvents(gameId, deletedIds);
-    }
+    // remove() clears the ids on the entities it is given
+    const deletedIds = secondHalfEvents.map((e) => e.id);
+    await events.remove(secondHalfEvents);
+    return deletedIds;
   }
 
   /**

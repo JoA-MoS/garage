@@ -47,17 +47,22 @@ describe('PeriodService.setSecondHalfLineup', () => {
     const previous = [{ id: 'old-sub-in', gameId: 'g-1' }];
     const find = jest.fn().mockResolvedValueOnce(previous);
     find.mockResolvedValueOnce([{ id: 'new-sub-in' }]);
+    const gameEventsRepository = {
+      find,
+      create: (event: Partial<GameEvent>) => event,
+      save: jest.fn().mockResolvedValue([{ id: 'new-sub-in' }]),
+      // As TypeORM does
+      remove: jest.fn(async (events: Partial<GameEvent>[]) =>
+        events.forEach((e) => delete e.id),
+      ),
+      manager: {
+        transaction: (run: (manager: object) => unknown) =>
+          run({ getRepository: () => gameEventsRepository }),
+      },
+    };
     const service = new PeriodService(
       {
-        gameEventsRepository: {
-          find,
-          create: (event: Partial<GameEvent>) => event,
-          save: jest.fn().mockResolvedValue([{ id: 'new-sub-in' }]),
-          // As TypeORM does
-          remove: jest.fn(async (events: Partial<GameEvent>[]) =>
-            events.forEach((e) => delete e.id),
-          ),
-        },
+        gameEventsRepository,
         gameTeamsRepository: {
           findOne: jest.fn().mockResolvedValue({
             id: 'gt-1',
