@@ -18,6 +18,7 @@ import { AuthenticatedUser } from '../auth/authenticated-user.type';
 import { DataLoadersService, GraphQLContext } from '../dataloaders';
 
 import { GameEventsService } from './game-events.service';
+import { GameManagerGuard } from './game-manager.guard';
 import { SubstitutePlayerInput } from './dto/substitute-player.input';
 import { RecordGoalInput } from './dto/record-goal.input';
 import { UpdateGoalInput } from './dto/update-goal.input';
@@ -43,7 +44,7 @@ import { SecondHalfLineupResult } from './dto/set-second-half-lineup.output';
 import { PeriodResult } from './dto/period-result.output';
 
 @Resolver(() => GameEvent)
-@UseGuards(ClerkAuthGuard)
+@UseGuards(ClerkAuthGuard, GameManagerGuard)
 export class GameEventsResolver {
   constructor(
     private readonly gameEventsService: GameEventsService,

@@ -13,6 +13,7 @@ import { GamesModule } from '../games/games.module';
 import { DataLoadersModule } from '../dataloaders';
 
 import { GameEventsService } from './game-events.service';
+import { GameManagerGuard } from './game-manager.guard';
 import { GameEventsResolver } from './game-events.resolver';
 import { GameEventFieldsResolver } from './game-event-fields.resolver';
 import { LineupPlayerResolver } from './lineup-player.resolver';
@@ -55,6 +56,7 @@ import {
     EventManagementService,
     // Facade service (public API)
     GameEventsService,
+    GameManagerGuard,
     // GraphQL resolvers
     GameEventsResolver,
     GameEventFieldsResolver,
