@@ -224,6 +224,118 @@ export class TeamMembersService {
   }
 
   // ============================================================
+  // Permission Checks
+  // ============================================================
+
+  /**
+   * Refuse unless the user is an active owner or manager of the team. When
+   * `granting` OWNER or MANAGER, they must be an owner.
+   */
+  async assertCanManageMembers(
+    userId: string,
+    teamId: string,
+    granting?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findMembership(userId, teamId);
+    const roles = membership?.isActive
+      ? (membership.roles ?? []).map((r) => r.role)
+      : [];
+
+    if (roles.includes(TeamRole.OWNER)) {
+      return;
+    }
+    if (!roles.includes(TeamRole.MANAGER)) {
+      throw new ForbiddenException(
+        "Only the team's owner or a manager can change its members",
+      );
+    }
+    if (granting === TeamRole.OWNER || granting === TeamRole.MANAGER) {
+      throw new ForbiddenException(
+        "Only the team's owner can make someone an owner or manager",
+      );
+    }
+  }
+
+  /**
+   * As assertCanManageMembership, for taking away a `role`, or the whole
+   * membership without one. Only the owner can do that to a manager, except
+   * that managers can step down themselves. Nobody can do it to the owner:
+   * removeRoleFromMember and removeMember refuse.
+   */
+  async assertCanRemoveFromMembership(
+    userId: string,
+    membershipId: string,
+    role?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findOne(membershipId);
+    if (!membership) {
+      throw new NotFoundException(
+        `Team membership with ID ${membershipId} not found`,
+      );
+    }
+    await this.assertCanManageMembers(userId, membership.teamId);
+
+    const losesManager =
+      (!role || role === TeamRole.MANAGER) &&
+      membership.roles?.some((r) => r.role === TeamRole.MANAGER);
+    if (
+      losesManager &&
+      membership.userId !== userId &&
+      !(await this.hasRole(userId, membership.teamId, TeamRole.OWNER))
+    ) {
+      throw new ForbiddenException(
+        "Only the team's owner can remove a manager",
+      );
+    }
+  }
+
+  /** As assertCanManageMembers, for the team a membership belongs to. */
+  async assertCanManageMembership(
+    userId: string,
+    membershipId: string,
+    granting?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findOne(membershipId);
+    if (!membership) {
+      throw new NotFoundException(
+        `Team membership with ID ${membershipId} not found`,
+      );
+    }
+    await this.assertCanManageMembers(userId, membership.teamId, granting);
+  }
+
+  /**
+   * Refuse to add someone who is already on a team, unless the user shares one
+   * with them. Adding a person shows their contact details, so otherwise a
+   * coach could look up an opponent's player by adding them.
+   */
+  async assertCanAddPerson(userId: string, personId: string): Promise<void> {
+    const [mine, theirs] = await Promise.all([
+      this.findTeamIdsForUser(userId),
+      this.findTeamIdsForUser(personId),
+    ]);
+    if (theirs.length > 0 && !theirs.some((id) => mine.includes(id))) {
+      throw new ForbiddenException(
+        'This person is on a team you are not part of',
+      );
+    }
+  }
+
+  /** Teams where the user is active and has one of the roles. */
+  async findTeamIdsWithRole(
+    userId: string,
+    roles: TeamRole[],
+  ): Promise<string[]> {
+    const memberships = await this.teamMemberRepository.find({
+      where: { userId, isActive: true },
+      relations: ['roles'],
+    });
+    return memberships
+      .filter((m) => m.roles?.some((r) => roles.includes(r.role)))
+      .map((m) => m.teamId);
+  }
+
+  // ============================================================
   // Membership Management
   // ============================================================
 

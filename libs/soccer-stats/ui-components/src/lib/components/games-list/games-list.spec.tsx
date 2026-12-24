@@ -9,13 +9,14 @@ const game: GamePresentationData = {
   scheduledStart: '2026-09-13T16:00:00.000Z',
   venue: 'Camp Nou',
   status: 'SCHEDULED',
+  statusLabel: 'Scheduled',
   homeTeam: { id: 'h1', name: 'Barcelona FC' },
   awayTeam: { id: 'a1', name: 'Atletico Madrid' },
   gameFormatName: '11v11 Full Game',
 };
 
 const baseProps = {
-  games: [game],
+  games: { live: [], upcoming: [game], past: [] },
   deleteConfirmGameId: null,
   deleteLoading: false,
   deleteError: null,

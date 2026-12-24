@@ -265,7 +265,7 @@ export class TeamStatsService {
 
     const scorerName = `COALESCE(
       CASE WHEN goal."playerId" IS NOT NULL
-        THEN COALESCE(TRIM(CONCAT(goal_user."firstName", ' ', goal_user."lastName")), goal_user.email)
+        THEN COALESCE(NULLIF(TRIM(CONCAT(goal_user."firstName", ' ', goal_user."lastName")), ''), goal_user.email)
         ELSE goal."externalPlayerName"
       END,
       'Unknown Scorer'
@@ -273,7 +273,7 @@ export class TeamStatsService {
 
     const assisterName = `COALESCE(
       CASE WHEN assist."playerId" IS NOT NULL
-        THEN COALESCE(TRIM(CONCAT(assist_user."firstName", ' ', assist_user."lastName")), assist_user.email)
+        THEN COALESCE(NULLIF(TRIM(CONCAT(assist_user."firstName", ' ', assist_user."lastName")), ''), assist_user.email)
         ELSE assist."externalPlayerName"
       END,
       'Unknown Assister'
@@ -434,7 +434,7 @@ export class TeamStatsService {
       .addSelect(
         `CASE
           WHEN ge."playerId" IS NOT NULL
-            THEN COALESCE(TRIM(CONCAT(u."firstName", ' ', u."lastName")), u.email)
+            THEN COALESCE(NULLIF(TRIM(CONCAT(u."firstName", ' ', u."lastName")), ''), u.email)
           ELSE NULL
         END`,
         'playerName',

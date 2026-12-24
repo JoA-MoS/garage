@@ -431,12 +431,10 @@ export class EventManagementService {
     // Position swaps come in pairs - find both
     let swap1: GameEvent | null = null;
     let swap2: GameEvent | null = null;
-    let swap1EventId: string | undefined;
 
     if (gameEvent.parentEventId) {
       // This is the child swap, find the parent
       swap2 = gameEvent;
-      swap1EventId = gameEvent.parentEventId;
       swap1 = await this.gameEventsRepository.findOne({
         where: { id: gameEvent.parentEventId },
         relations: ['eventType'],
@@ -444,12 +442,14 @@ export class EventManagementService {
     } else {
       // This is the parent swap, find the child
       swap1 = gameEvent;
-      swap1EventId = gameEvent.id;
       swap2 = await this.gameEventsRepository.findOne({
         where: { parentEventId: gameEvent.id },
         relations: ['eventType'],
       });
     }
+
+    // remove() clears the ids on the entities it is given
+    const deletedIds = [swap2, swap1].flatMap((e) => (e ? [e.id] : []));
 
     // Delete both events (child first due to foreign key)
     if (swap2) {
@@ -459,13 +459,7 @@ export class EventManagementService {
       await this.gameEventsRepository.remove(swap1);
     }
 
-    // Publish deletion event
-    await this.coreService.publishGameEvent(
-      gameId,
-      GameEventAction.DELETED,
-      undefined,
-      swap1EventId,
-    );
+    await this.coreService.publishDeletedEvents(gameId, deletedIds);
 
     return true;
   }
@@ -547,6 +541,8 @@ export class EventManagementService {
           return 'Position swap';
         case 'POSITION_CHANGE':
           return 'Position change';
+        case 'GAME_ROSTER':
+          return 'In the lineup for the next half';
         default:
           return eventTypeName;
       }
@@ -572,9 +568,21 @@ export class EventManagementService {
       });
     };
 
+    // The other half of a substitution or swap is the same action, not a
+    // dependent: deleting either half already deletes both.
+    const isOtherHalf = (child: GameEvent): boolean => {
+      const source = sourceEvent.eventType.name;
+      const childType = child.eventType.name;
+      return (
+        (source === 'SUBSTITUTION_OUT' && childType === 'SUBSTITUTION_IN') ||
+        (source === 'POSITION_SWAP' && childType === 'POSITION_SWAP')
+      );
+    };
+
     // 1. Add child events (e.g., assists for goals)
     if (sourceEvent.childEvents?.length > 0) {
       for (const child of sourceEvent.childEvents) {
+        if (isOtherHalf(child)) continue;
         await addDependentEvent(child);
       }
     }
@@ -617,8 +625,9 @@ export class EventManagementService {
         if (pairedSwap.externalPlayerName)
           externalPlayerNames.push(pairedSwap.externalPlayerName);
       }
-    } else {
-      // For other events (GOAL, etc.), just use the event's player
+    } else if (sourceEvent.eventType.name !== 'GOAL') {
+      // Nothing the scorer does later depends on the goal, so a goal only
+      // takes its assist (a child event) with it.
       if (sourceEvent.playerId) playerIds.push(sourceEvent.playerId);
       if (sourceEvent.externalPlayerName)
         externalPlayerNames.push(sourceEvent.externalPlayerName);
@@ -706,7 +715,9 @@ export class EventManagementService {
     if (count > 0) {
       const hasAssists = dependentEvents.some((e) => e.eventType === 'ASSIST');
 
-      if (hasAssists) {
+      if (sourceEvent.eventType.name === 'GOAL') {
+        warningMessage = 'The assist on this goal will also be deleted.';
+      } else if (hasAssists) {
         const assistCount = dependentEvents.filter(
           (e) => e.eventType === 'ASSIST',
         ).length;
@@ -794,6 +805,15 @@ export class EventManagementService {
       } else if (depEventType === 'ASSIST') {
         // Delete just the assist - the goal remains but without an assist record
         await this.gameEventsRepository.delete(dep.id);
+        await this.coreService.publishDeletedEvents(depEvent.gameId, [dep.id]);
+        deletedIds.add(dep.id);
+      } else if (
+        depEventType === 'POSITION_CHANGE' ||
+        depEventType === 'GAME_ROSTER'
+      ) {
+        // Left behind, these would keep the player on the field
+        await this.gameEventsRepository.delete(dep.id);
+        await this.coreService.publishDeletedEvents(depEvent.gameId, [dep.id]);
         deletedIds.add(dep.id);
       }
     }
@@ -849,7 +869,7 @@ export class EventManagementService {
       for (const event of conflictingEvents) {
         await this.gameEventsRepository.update(
           { id: event.id },
-          { conflictId: undefined },
+          { conflictId: null },
         );
       }
 
@@ -867,17 +887,21 @@ export class EventManagementService {
           await this.goalService.deleteGoal(event.id);
         } else {
           // For other event types, delete directly
+          const deletedIds = [event, ...(event.childEvents ?? [])].map(
+            (e) => e.id,
+          );
           if (event.childEvents?.length > 0) {
             await this.gameEventsRepository.remove(event.childEvents);
           }
           await this.gameEventsRepository.remove(event);
+          await this.coreService.publishDeletedEvents(gameId, deletedIds);
         }
       }
 
       // Clear conflictId from the selected event
       await this.gameEventsRepository.update(
         { id: selectedEventId },
-        { conflictId: undefined },
+        { conflictId: null },
       );
     }
 

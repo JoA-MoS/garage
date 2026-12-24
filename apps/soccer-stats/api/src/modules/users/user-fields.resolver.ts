@@ -3,6 +3,11 @@ import { Resolver, ResolveField, Parent, Context } from '@nestjs/graphql';
 import { User } from '../../entities/user.entity';
 import { Team } from '../../entities/team.entity';
 import { TeamMember } from '../../entities/team-member.entity';
+import {
+  canSeeUser,
+  visibleMemberships,
+  visibleTeams,
+} from '../auth/team-visibility';
 import { GraphQLContext } from '../dataloaders';
 
 /**
@@ -29,12 +34,11 @@ export class UserFieldsResolver {
     @Parent() user: User,
     @Context() context: GraphQLContext,
   ): Promise<TeamMember[]> {
-    // If teamMemberships was already loaded, return it
-    if (user.teamMemberships !== undefined) {
-      return user.teamMemberships;
-    }
-    // Use DataLoader to batch the query
-    return context.loaders.teamMembersByUserIdLoader.load(user.id);
+    // Use the DataLoader to batch the query unless it was already loaded
+    const memberships =
+      user.teamMemberships ??
+      (await context.loaders.teamMembersByUserIdLoader.load(user.id));
+    return visibleMemberships(context, user.id, memberships);
   }
 
   /**
@@ -48,16 +52,61 @@ export class UserFieldsResolver {
     @Parent() user: User,
     @Context() context: GraphQLContext,
   ): Promise<Team[]> {
-    // If teamMemberships is already loaded with teams, extract them
-    if (user.teamMemberships !== undefined) {
-      return user.teamMemberships
-        .filter((tm) => tm.isActive && tm.team)
-        .map((tm) => tm.team);
-    }
-
-    const memberships = await context.loaders.teamMembersByUserIdLoader.load(
+    // Use the DataLoader to batch the query unless it was already loaded
+    const memberships =
+      user.teamMemberships ??
+      (await context.loaders.teamMembersByUserIdLoader.load(user.id));
+    return visibleTeams(
+      context,
       user.id,
+      memberships.filter((tm) => tm.isActive && tm.team).map((tm) => tm.team),
     );
-    return memberships.filter((tm) => tm.team).map((tm) => tm.team);
+  }
+
+  @ResolveField(() => String, { nullable: true })
+  async email(
+    @Parent() user: User,
+    @Context() context: GraphQLContext,
+  ): Promise<string | null> {
+    return this.ifTeammate(context, user, user.email);
+  }
+
+  @ResolveField(() => String, { nullable: true })
+  async phone(
+    @Parent() user: User,
+    @Context() context: GraphQLContext,
+  ): Promise<string | null> {
+    return this.ifTeammate(context, user, user.phone);
+  }
+
+  @ResolveField(() => Date, { nullable: true })
+  async dateOfBirth(
+    @Parent() user: User,
+    @Context() context: GraphQLContext,
+  ): Promise<Date | null> {
+    // The database driver returns date columns as 'YYYY-MM-DD' strings, which
+    // the DateTime scalar can't serialize
+    const born = user.dateOfBirth && new Date(user.dateOfBirth);
+    return this.ifTeammate(context, user, born);
+  }
+
+  @ResolveField(() => String, { nullable: true })
+  async clerkId(
+    @Parent() user: User,
+    @Context() context: GraphQLContext,
+  ): Promise<string | null> {
+    return this.ifTeammate(context, user, user.clerkId);
+  }
+
+  /** Contact details are only for the person and people on their teams. */
+  private async ifTeammate<T>(
+    context: GraphQLContext,
+    user: User,
+    value: T | null | undefined,
+  ): Promise<T | null> {
+    if (value === null || value === undefined) {
+      return null;
+    }
+    return (await canSeeUser(context, user.id)) ? value : null;
   }
 }

@@ -123,6 +123,20 @@ export class EventCoreService implements OnModuleInit {
   }
 
   /**
+   * Tells every device watching the game that these events are gone. Pass
+   * the ids of all deleted events, linked ones included: devices drop only
+   * what they are told about, so an unannounced partner (a substitution's
+   * other half, a goal's assist) would keep affecting their lineup.
+   */
+  async publishDeletedEvents(gameId: string, ids: string[]): Promise<void> {
+    await Promise.all(
+      ids.map((id) =>
+        this.publishGameEvent(gameId, GameEventAction.DELETED, undefined, id),
+      ),
+    );
+  }
+
+  /**
    * Publish a game event change to all subscribers
    */
   async publishGameEvent(

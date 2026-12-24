@@ -13,7 +13,6 @@ import { Game } from '../../entities/game.entity';
 import { GameTeam } from '../../entities/game-team.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { CurrentUser } from '../auth/user.decorator';
-import { Public } from '../auth/public.decorator';
 import { AuthenticatedUser } from '../auth/authenticated-user.type';
 
 import { GamesService } from './games.service';
@@ -32,14 +31,16 @@ export class GamesResolver {
   ) {}
 
   @Query(() => [Game], { name: 'games' })
-  @Public() // Public endpoint - no auth required
-  findAll() {
-    return this.gamesService.findAll();
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.gamesService.findAllForUser(user.id);
   }
 
   @Query(() => Game, { name: 'game' })
-  @Public() // Public endpoint
-  findOne(@Args('id', { type: () => ID }) id: string) {
+  async findOne(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(id, user.id);
     return this.gamesService.findOne(id);
   }
 
@@ -75,6 +76,7 @@ export class GamesResolver {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     this.logger.log(`Updating game ${id} for user: ${user.id}`);
+    await this.gamesService.assertCanUpdateGame(id, updateGameInput, user.id);
     const game = await this.gamesService.update(id, updateGameInput, user.id);
     try {
       await this.pubSub.publish('gameUpdated', { gameUpdated: game });
@@ -93,8 +95,11 @@ export class GamesResolver {
   }
 
   @Mutation(() => Boolean)
-  removeGame(@Args('id', { type: () => ID }) id: string) {
-    return this.gamesService.remove(id);
+  removeGame(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.gamesService.remove(id, user.id);
   }
 
   @Mutation(() => Game, {
@@ -107,7 +112,7 @@ export class GamesResolver {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     this.logger.log(`Reopening game ${id} for user: ${user.id}`);
-    const game = await this.gamesService.reopenGame(id);
+    const game = await this.gamesService.reopenGame(id, user.id);
     try {
       await this.pubSub.publish('gameUpdated', { gameUpdated: game });
     } catch (error) {
@@ -129,10 +134,12 @@ export class GamesResolver {
   async updateGameTeam(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
     @Args('updateGameTeamInput') updateGameTeamInput: UpdateGameTeamInput,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
     const gameTeam = await this.gamesService.updateGameTeam(
       gameTeamId,
       updateGameTeamInput,
+      user.id,
     );
     try {
       await this.pubSub.publish('gameTeamUpdated', {
@@ -157,13 +164,29 @@ export class GamesResolver {
     filter: (payload: { gameUpdated: Game }, variables: { gameId: string }) =>
       payload.gameUpdated.id === variables.gameId,
   })
-  @Public()
-  gameUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
+  async gameUpdated(
+    @Args('gameId', { type: () => ID }) gameId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(gameId, user.id);
     return this.pubSub.asyncIterableIterator('gameUpdated');
   }
 
   @Subscription(() => Game, {
     name: 'gameCreated',
+    filter(
+      this: GamesResolver,
+      payload: { gameCreated: Game },
+      _variables: unknown,
+      context: { req: { user: AuthenticatedUser } },
+    ) {
+      return this.gamesService
+        .assertCanViewGame(payload.gameCreated.id, context.req.user.id)
+        .then(
+          () => true,
+          () => false,
+        );
+    },
   })
   gameCreated() {
     return this.pubSub.asyncIterableIterator('gameCreated');
@@ -178,8 +201,11 @@ export class GamesResolver {
       variables: { gameId: string },
     ) => payload.gameTeamUpdated.gameId === variables.gameId,
   })
-  @Public()
-  gameTeamUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
+  async gameTeamUpdated(
+    @Args('gameId', { type: () => ID }) gameId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(gameId, user.id);
     return this.pubSub.asyncIterableIterator('gameTeamUpdated');
   }
 }

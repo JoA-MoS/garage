@@ -16,6 +16,14 @@ import { CreateGameInput } from './create-game.input';
 
 @InputType()
 export class UpdateGameInput extends PartialType(CreateGameInput) {
+  // Redeclared to drop the default that createGame has: GraphQL would fill it
+  // in on every update and overwrite the game's duration.
+  @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  duration?: number;
+
   @Field(() => GameStatus, { nullable: true })
   @IsOptional()
   @IsEnum(GameStatus)

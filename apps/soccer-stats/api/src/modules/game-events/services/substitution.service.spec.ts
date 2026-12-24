@@ -105,6 +105,7 @@ describe('SubstitutionService', () => {
       getEventTypeByName: jest.fn().mockImplementation(makeEventType),
       ensurePlayerInfoProvided: jest.fn(),
       publishGameEvent: jest.fn().mockResolvedValue(undefined),
+      publishDeletedEvents: jest.fn().mockResolvedValue(undefined),
     };
 
     mockLineupService = {
@@ -639,6 +640,55 @@ describe('SubstitutionService', () => {
           new BadRequestException('subInEventId must be a UUID'),
         );
       });
+    });
+  });
+
+  describe('deleteSubstitution', () => {
+    const event = (id: string, type: string, parentEventId?: string) =>
+      ({
+        id,
+        gameId: GAME_ID,
+        parentEventId,
+        eventType: { name: type },
+      }) as GameEvent;
+
+    const deleteFrom = async (events: GameEvent[], id: string) => {
+      const remove = jest.fn();
+      Object.assign(mockGameEventsRepository, { remove });
+      (mockGameEventsRepository.findOne as jest.Mock).mockImplementation(
+        ({ where }) =>
+          Promise.resolve(
+            events.find((e) =>
+              where.id
+                ? e.id === where.id
+                : e.parentEventId === where.parentEventId,
+            ) ?? null,
+          ),
+      );
+      await service.deleteSubstitution(id);
+      const removed = remove.mock.calls.map(([e]) => e.id);
+      // Everything deleted is announced, or other devices keep it
+      expect(mockCoreService.publishDeletedEvents).toHaveBeenCalledWith(
+        GAME_ID,
+        removed,
+      );
+      return removed;
+    };
+
+    it('deletes both halves of a substitution', async () => {
+      const events = [
+        event('out', 'SUBSTITUTION_OUT'),
+        event('in', 'SUBSTITUTION_IN', 'out'),
+      ];
+      expect(await deleteFrom(events, 'in')).toEqual(['in', 'out']);
+    });
+
+    it('never deletes the start of the half a player entered with', async () => {
+      const events = [
+        event('half', 'PERIOD_START'),
+        event('in', 'SUBSTITUTION_IN', 'half'),
+      ];
+      expect(await deleteFrom(events, 'in')).toEqual(['in']);
     });
   });
 

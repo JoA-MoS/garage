@@ -66,15 +66,15 @@ export const DashboardPage = () => {
         <div className="flex gap-2">
           <Link
             to="/games/new"
-            className="rounded bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30"
+            className="whitespace-nowrap rounded bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30"
           >
             + New Game
           </Link>
           <Link
-            to="/history"
-            className="rounded bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
+            to="/games"
+            className="whitespace-nowrap rounded bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
           >
-            History
+            Games
           </Link>
         </div>
       </div>
@@ -213,10 +213,7 @@ export const DashboardPage = () => {
             <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
               Recent
             </h2>
-            <Link
-              to="/history"
-              className="text-xs text-blue-600 hover:underline"
-            >
+            <Link to="/games" className="text-xs text-blue-600 hover:underline">
               All →
             </Link>
           </div>

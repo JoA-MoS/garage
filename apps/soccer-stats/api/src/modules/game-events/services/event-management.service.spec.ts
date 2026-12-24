@@ -514,4 +514,87 @@ describe('EventManagementService', () => {
       expect(mockGameTeamRepo.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('findDependentEvents', () => {
+    const dependentsOf = async (source: GameEvent, others: GameEvent[]) => {
+      (mockEventsRepo.findOne as jest.Mock).mockImplementation(({ where }) =>
+        Promise.resolve(
+          where.id === source.id
+            ? source
+            : (others.find((e) => e.parentEventId === where.parentEventId) ??
+                null),
+        ),
+      );
+      (mockEventsRepo.find as jest.Mock).mockResolvedValue([source, ...others]);
+      const result = await service.findDependentEvents(source.id);
+      return result.dependentEvents.map((e) => e.id);
+    };
+
+    it('lists only the assist for a goal, not what the scorer did later', async () => {
+      const assist = makeEvent({
+        id: 'assist',
+        parentEventId: 'goal',
+        playerId: 'p2',
+        eventType: makeEventType('ASSIST'),
+      });
+      const goal = makeEvent({
+        id: 'goal',
+        period: '1',
+        periodSecond: 100,
+        eventType: makeEventType('GOAL'),
+        childEvents: [assist],
+      });
+      const laterSub = makeEvent({
+        id: 'later-sub',
+        period: '1',
+        periodSecond: 500,
+        eventType: makeEventType('SUBSTITUTION_OUT'),
+      });
+
+      expect(await dependentsOf(goal, [assist, laterSub])).toEqual(['assist']);
+    });
+
+    it('does not list the other half of a substitution, but lists later events', async () => {
+      const subIn = makeEvent({
+        id: 'in',
+        parentEventId: 'out',
+        playerId: 'p2',
+        period: '1',
+        periodSecond: 300,
+      });
+      const subOut = makeEvent({
+        id: 'out',
+        period: '1',
+        periodSecond: 300,
+        eventType: makeEventType('SUBSTITUTION_OUT'),
+        childEvents: [subIn],
+      });
+      const laterGoal = makeEvent({
+        id: 'later-goal',
+        playerId: 'p2',
+        period: '2',
+        periodSecond: 10,
+        eventType: makeEventType('GOAL'),
+      });
+
+      expect(await dependentsOf(subOut, [subIn, laterGoal])).toEqual([
+        'later-goal',
+      ]);
+    });
+  });
+
+  describe('resolveEventConflict', () => {
+    it('clears the conflict with null when keeping both events', async () => {
+      const events = [makeEvent({ id: 'a' }), makeEvent({ id: 'b' })];
+      const update = jest.fn();
+      Object.assign(mockEventsRepo, { update });
+      (mockEventsRepo.find as jest.Mock).mockResolvedValue(events);
+      (mockEventsRepo.findOne as jest.Mock).mockResolvedValue(events[0]);
+
+      await service.resolveEventConflict('conflict', 'a', true);
+
+      expect(update).toHaveBeenCalledWith({ id: 'a' }, { conflictId: null });
+      expect(update).toHaveBeenCalledWith({ id: 'b' }, { conflictId: null });
+    });
+  });
 });

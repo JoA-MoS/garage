@@ -27,21 +27,11 @@ import {
   assertClientUuid,
   resolveOccurredAt,
 } from '../utils/client-action.util';
+import { NON_TRACKED_FIELD_POSITION } from '../utils/field-position.util';
 
 import { EventCoreService } from './event-core.service';
 import { LineupService } from './lineup.service';
 import { ActionReceiptService } from './action-receipt.service';
-
-/**
- * Sentinel position stored on a SUBSTITUTION_IN event when the team has
- * position tracking disabled. On-field status is derived elsewhere (e.g.
- * LineupService.getGameRoster) from `position != null`, so a subbed-in
- * player still needs a non-null position even though no real position code
- * applies. Must match the frontend's FIELD_SENTINEL_POSITION
- * (lineup-panel/types.ts), which uses this same convention for pre-game and
- * halftime field placements.
- */
-const NON_TRACKED_FIELD_POSITION = 'FIELD';
 
 /** Shared context for writing one action's events inside its transaction. */
 export interface ActionWriteContext {
@@ -514,11 +504,9 @@ export class SubstitutionService {
     // Determine the SUB_OUT event (parent) and SUB_IN event (child)
     let subOutEvent: GameEvent | null = null;
     let subInEvent: GameEvent | null = null;
-    let subOutEventId: string | undefined;
 
     if (eventTypeName === 'SUBSTITUTION_OUT') {
       subOutEvent = gameEvent;
-      subOutEventId = gameEvent.id;
       // Find the linked SUBSTITUTION_IN (child)
       subInEvent = await this.gameEventsRepository.findOne({
         where: { parentEventId: gameEvent.id },
@@ -527,15 +515,24 @@ export class SubstitutionService {
     } else {
       // eventTypeName === 'SUBSTITUTION_IN'
       subInEvent = gameEvent;
-      // Find the linked SUBSTITUTION_OUT (parent)
+      // Find the linked SUBSTITUTION_OUT (parent). The parent can also be a
+      // PERIOD_START (players entering at the start of a half), which must
+      // survive: removing it would delete the whole half's lineup and timing.
       if (gameEvent.parentEventId) {
-        subOutEventId = gameEvent.parentEventId;
-        subOutEvent = await this.gameEventsRepository.findOne({
+        const parent = await this.gameEventsRepository.findOne({
           where: { id: gameEvent.parentEventId },
           relations: ['eventType'],
         });
+        if (parent?.eventType.name === 'SUBSTITUTION_OUT') {
+          subOutEvent = parent;
+        }
       }
     }
+
+    // remove() clears the ids on the entities it is given
+    const deletedIds = [subInEvent, subOutEvent].flatMap((e) =>
+      e ? [e.id] : [],
+    );
 
     // Delete both events (SUB_IN first due to foreign key)
     if (subInEvent) {
@@ -545,13 +542,7 @@ export class SubstitutionService {
       await this.gameEventsRepository.remove(subOutEvent);
     }
 
-    // Publish deletion event
-    await this.coreService.publishGameEvent(
-      gameId,
-      GameEventAction.DELETED,
-      undefined,
-      subOutEventId,
-    );
+    await this.coreService.publishDeletedEvents(gameId, deletedIds);
 
     return true;
   }

@@ -101,6 +101,28 @@ function FieldClickHarness(props: LineupPanelSmartProps) {
   );
 }
 
+/** As FieldClickHarness, for a tap on an open position. */
+function PositionClickHarness(props: LineupPanelSmartProps) {
+  const [position, setPosition] = useState<string | null>(null);
+
+  return (
+    <>
+      <LineupPanel
+        {...props}
+        externalPositionSelection={position}
+        onExternalPositionHandled={() => setPosition(null)}
+      />
+      <button
+        data-testid="tap-open-position"
+        onClick={() => setPosition('LM')}
+        type="button"
+      >
+        tap open position
+      </button>
+    </>
+  );
+}
+
 describe('LineupPanel pre-game replace flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -197,5 +219,25 @@ describe('LineupPanel pre-game replace flow', () => {
     render(<LineupPanel {...createProps({ gameStatus: 'HALFTIME' })} />);
 
     expect(screen.getByText('Jimmy Brown')).toBeTruthy();
+  });
+
+  it('queues a bench player for an open position at halftime instead of rewriting their first half', async () => {
+    render(
+      <PositionClickHarness {...createProps({ gameStatus: 'HALFTIME' })} />,
+    );
+
+    fireEvent.click(screen.getByText('Jimmy Brown'));
+    fireEvent.click(screen.getByTestId('tap-open-position'));
+
+    fireEvent.click(await screen.findByRole('button', { name: /confirm/i }));
+
+    await waitFor(() => {
+      expect(hookMocks.setSecondHalfLineup).toHaveBeenCalledTimes(1);
+    });
+    expect(hookMocks.setSecondHalfLineup.mock.calls[0][0]).toEqual([
+      expect.objectContaining({ playerId: 'a', position: 'ST' }),
+      expect.objectContaining({ playerId: 'b', position: 'LM' }),
+    ]);
+    expect(mockUpdatePosition).not.toHaveBeenCalled();
   });
 });

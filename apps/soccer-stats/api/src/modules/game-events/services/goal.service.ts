@@ -25,6 +25,39 @@ type RecordGoalOutcome =
   | { kind: 'created'; goal: GameEvent; conflictId?: string };
 
 /**
+ * Changes who an event belongs to. An event has either a roster player or an
+ * external one, never both, so setting one clears the other. Undefined
+ * fields are left as they are.
+ */
+function applyPlayerUpdate(
+  event: GameEvent,
+  update: { playerId?: string; externalName?: string; externalNumber?: string },
+): void {
+  // The columns are nullable, but typed as optional: TypeORM ignores
+  // undefined on save, so clearing one takes null.
+  const player = event as {
+    playerId?: string | null;
+    externalPlayerName?: string | null;
+    externalPlayerNumber?: string | null;
+  };
+  if (update.playerId) {
+    player.playerId = update.playerId;
+    player.externalPlayerName = null;
+    player.externalPlayerNumber = null;
+    return;
+  }
+  if (update.externalName || update.playerId !== undefined) {
+    player.playerId = null;
+  }
+  if (update.externalName !== undefined) {
+    player.externalPlayerName = update.externalName || null;
+  }
+  if (update.externalNumber !== undefined) {
+    player.externalPlayerNumber = update.externalNumber || null;
+  }
+}
+
+/**
  * Service responsible for goal recording and management operations.
  * Handles recording, updating, and deleting goals (with assists).
  */
@@ -227,15 +260,11 @@ export class GoalService {
     }
 
     // Update goal event fields
-    if (input.scorerId !== undefined) {
-      gameEvent.playerId = input.scorerId || undefined;
-    }
-    if (input.externalScorerName !== undefined) {
-      gameEvent.externalPlayerName = input.externalScorerName || undefined;
-    }
-    if (input.externalScorerNumber !== undefined) {
-      gameEvent.externalPlayerNumber = input.externalScorerNumber || undefined;
-    }
+    applyPlayerUpdate(gameEvent, {
+      playerId: input.scorerId,
+      externalName: input.externalScorerName,
+      externalNumber: input.externalScorerNumber,
+    });
     if (input.period !== undefined) {
       gameEvent.period = input.period;
     }
@@ -254,48 +283,36 @@ export class GoalService {
     const shouldClearAssist = input.clearAssist === true;
 
     if (shouldClearAssist && existingAssist) {
-      // Remove existing assist
+      const { id } = existingAssist;
       await this.gameEventsRepository.remove(existingAssist);
+      await this.coreService.publishDeletedEvents(gameEvent.gameId, [id]);
+    } else if (existingAssist) {
+      applyPlayerUpdate(existingAssist, {
+        playerId: input.assisterId,
+        externalName: input.externalAssisterName,
+        externalNumber: input.externalAssisterNumber,
+      });
+      // The assist happens with its goal, so it moves whenever the goal does
+      existingAssist.period = gameEvent.period;
+      existingAssist.periodSecond = gameEvent.periodSecond;
+      await this.gameEventsRepository.save(existingAssist);
     } else if (hasNewAssist) {
-      if (existingAssist) {
-        // Update existing assist
-        if (input.assisterId !== undefined) {
-          existingAssist.playerId = input.assisterId || undefined;
-        }
-        if (input.externalAssisterName !== undefined) {
-          existingAssist.externalPlayerName =
-            input.externalAssisterName || undefined;
-        }
-        if (input.externalAssisterNumber !== undefined) {
-          existingAssist.externalPlayerNumber =
-            input.externalAssisterNumber || undefined;
-        }
-        // Sync time with goal
-        if (input.period !== undefined) {
-          existingAssist.period = input.period;
-        }
-        if (input.periodSecond !== undefined) {
-          existingAssist.periodSecond = input.periodSecond;
-        }
-        await this.gameEventsRepository.save(existingAssist);
-      } else {
-        // Create new assist
-        const assistEventType = this.coreService.getEventTypeByName('ASSIST');
-        const assistEvent = this.gameEventsRepository.create({
-          gameId: gameEvent.gameId,
-          gameTeamId: gameEvent.gameTeamId,
-          eventTypeId: assistEventType.id,
-          playerId: input.assisterId,
-          externalPlayerName: input.externalAssisterName,
-          externalPlayerNumber: input.externalAssisterNumber,
-          recordedByUserId: gameEvent.recordedByUserId,
-          // Copy timing from goal event
-          period: gameEvent.period,
-          periodSecond: gameEvent.periodSecond,
-          parentEventId: gameEvent.id,
-        });
-        await this.gameEventsRepository.save(assistEvent);
-      }
+      // Create new assist
+      const assistEventType = this.coreService.getEventTypeByName('ASSIST');
+      const assistEvent = this.gameEventsRepository.create({
+        gameId: gameEvent.gameId,
+        gameTeamId: gameEvent.gameTeamId,
+        eventTypeId: assistEventType.id,
+        playerId: input.assisterId,
+        externalPlayerName: input.externalAssisterName,
+        externalPlayerNumber: input.externalAssisterNumber,
+        recordedByUserId: gameEvent.recordedByUserId,
+        // Copy timing from goal event
+        period: gameEvent.period,
+        periodSecond: gameEvent.periodSecond,
+        parentEventId: gameEvent.id,
+      });
+      await this.gameEventsRepository.save(assistEvent);
     }
 
     // Publish the update event - field resolvers handle relation loading for subscribers
@@ -325,6 +342,12 @@ export class GoalService {
       );
     }
 
+    // remove() clears the ids on the entities it is given
+    const deletedIds = [
+      gameEventId,
+      ...(gameEvent.childEvents ?? []).map((e) => e.id),
+    ];
+
     // Delete child events (e.g., ASSIST)
     if (gameEvent.childEvents && gameEvent.childEvents.length > 0) {
       await this.gameEventsRepository.remove(gameEvent.childEvents);
@@ -336,13 +359,7 @@ export class GoalService {
     // Delete the goal event
     await this.gameEventsRepository.remove(gameEvent);
 
-    // Publish deletion event
-    await this.coreService.publishGameEvent(
-      gameId,
-      GameEventAction.DELETED,
-      undefined,
-      gameEventId,
-    );
+    await this.coreService.publishDeletedEvents(gameId, deletedIds);
 
     return true;
   }

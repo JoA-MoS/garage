@@ -113,7 +113,18 @@ export const GET_TEAM_BY_ID = graphql(/* GraphQL */ `
         game {
           id
           name
+          status
           scheduledStart
+          createdAt
+          teams {
+            id
+            teamType
+            team {
+              id
+              name
+              shortName
+            }
+          }
         }
       }
     }

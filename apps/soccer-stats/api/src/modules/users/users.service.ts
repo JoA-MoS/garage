@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   InternalServerErrorException,
@@ -378,6 +379,86 @@ export class UsersService {
     }
 
     return queryBuilder.getMany();
+  }
+
+  /** The Clerk id decides who can sign in as a user, so clients never set it. */
+  assertNoClerkId(input: UpdateUserInput): void {
+    if (input.clerkId !== undefined) {
+      throw new ForbiddenException('clerkId cannot be set');
+    }
+  }
+
+  /**
+   * Refuse unless this is the user's own profile, or they coach, manage or own
+   * a team the person is on.
+   *
+   * Changing someone else's email is stricter, because signing in falls back
+   * to matching by email: whoever has the new address could take over the
+   * account. The person must never have signed in, and every team they are on
+   * must be one the user runs.
+   */
+  async assertCanEdit(
+    id: string,
+    input: UpdateUserInput,
+    currentUserId: string,
+  ): Promise<void> {
+    this.assertNoClerkId(input);
+    if (id === currentUserId) {
+      return;
+    }
+
+    const [person, theirTeams, myTeams] = await Promise.all([
+      this.findOne(id),
+      this.teamMembersService.findTeamIdsForUser(id),
+      this.teamMembersService.findTeamIdsWithRole(currentUserId, [
+        TeamRole.OWNER,
+        TeamRole.MANAGER,
+        TeamRole.COACH,
+      ]),
+    ]);
+
+    if (!theirTeams.some((teamId) => myTeams.includes(teamId))) {
+      throw new ForbiddenException(
+        'You can only edit yourself or people on a team you coach or manage',
+      );
+    }
+
+    const changesEmail =
+      input.email !== undefined &&
+      (input.email || null) !== (person.email || null);
+    if (
+      changesEmail &&
+      (person.clerkId || !theirTeams.every((t) => myTeams.includes(t)))
+    ) {
+      throw new ForbiddenException(
+        'Only they can change their email, because it is used to sign in',
+      );
+    }
+  }
+
+  /**
+   * Removing a user takes them off every team, so refuse unless it is the
+   * user's own account or they own or manage all of the person's teams.
+   */
+  async assertCanRemove(id: string, currentUserId: string): Promise<void> {
+    if (id === currentUserId) {
+      return;
+    }
+    const [theirTeams, myTeams] = await Promise.all([
+      this.teamMembersService.findTeamIdsForUser(id),
+      this.teamMembersService.findTeamIdsWithRole(currentUserId, [
+        TeamRole.OWNER,
+        TeamRole.MANAGER,
+      ]),
+    ]);
+    if (
+      theirTeams.length === 0 ||
+      !theirTeams.every((teamId) => myTeams.includes(teamId))
+    ) {
+      throw new ForbiddenException(
+        'Only an owner or manager of all their teams can remove a person',
+      );
+    }
   }
 
   async create(createUserInput: CreateUserInput): Promise<User> {

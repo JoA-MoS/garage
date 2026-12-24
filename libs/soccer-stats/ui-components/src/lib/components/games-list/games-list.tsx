@@ -1,17 +1,26 @@
 import { useId } from 'react';
 
+import { GameSections, type GameGroups } from './game-sections';
+
 export type GameStatus =
   | 'SCHEDULED'
+  | 'FIRST_HALF'
+  | 'HALFTIME'
+  | 'SECOND_HALF'
   | 'IN_PROGRESS'
   | 'COMPLETED'
   | 'CANCELLED';
 
 export interface GamePresentationData {
   id: string;
-  name: string;
-  scheduledStart: string;
+  /** Null for games created by hand; the teams are shown instead. */
+  name?: string | null;
+  /** Null when no start time was set. */
+  scheduledStart?: string | null;
   venue?: string;
   status: GameStatus;
+  /** The status as shown to the user, e.g. "2nd half". */
+  statusLabel: string;
   homeTeam: {
     id: string;
     name: string;
@@ -26,7 +35,7 @@ export interface GamePresentationData {
 }
 
 export interface GamesListProps {
-  games: GamePresentationData[];
+  games: GameGroups<GamePresentationData>;
   loading?: boolean;
   error?: string;
   onGameClick: (gameId: string) => void;
@@ -55,31 +64,35 @@ export const GamesList = ({
   const deleteDialogDescriptionId = useId();
 
   // Helper function to format date for mobile-friendly display
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return {
-      date: date.toLocaleDateString(),
-      time: date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
+  const formatDate = (value?: string | null) => {
+    const date = value ? new Date(value) : null;
+    if (!date || Number.isNaN(date.getTime())) return 'No date set';
+    const time = date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    return `${date.toLocaleDateString()} at ${time}`;
   };
+
+  const getGameTitle = (game: GamePresentationData) =>
+    game.name || `${game.homeTeam.name} vs ${game.awayTeam.name}`;
 
   // Helper function to get status badge styling
   const getStatusBadgeClasses = (status: GameStatus) => {
     switch (status) {
       case 'SCHEDULED':
         return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'IN_PROGRESS':
-        return 'bg-green-100 text-green-800 border-green-200';
       case 'COMPLETED':
         return 'bg-gray-100 text-gray-800 border-gray-200';
       case 'CANCELLED':
         return 'bg-red-100 text-red-800 border-red-200';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+      default: // being played
+        return 'bg-green-100 text-green-800 border-green-200';
     }
   };
 
-  const deleteConfirmGame = games.find(
+  const allGames = [...games.live, ...games.upcoming, ...games.past];
+  const deleteConfirmGame = allGames.find(
     (game) => game.id === deleteConfirmGameId,
   );
   const deleteHandlers =
@@ -128,7 +141,7 @@ export const GamesList = ({
     );
   }
 
-  if (games.length === 0) {
+  if (allGames.length === 0) {
     return (
       <div className="py-12 text-center">
         <svg
@@ -159,14 +172,16 @@ export const GamesList = ({
           All Games
         </h1>
         <div className="text-sm text-gray-600">
-          {games.length} {games.length === 1 ? 'game' : 'games'}
+          {allGames.length} {allGames.length === 1 ? 'game' : 'games'}
         </div>
       </div>
 
       {/* Mobile-first games list */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
-        {games.map((game) => {
-          const { date, time } = formatDate(game.scheduledStart);
+      <GameSections
+        games={games}
+        gridClassName="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8"
+        renderGame={(game) => {
+          const title = getGameTitle(game);
 
           return (
             <div
@@ -177,7 +192,7 @@ export const GamesList = ({
               {deleteHandlers && (
                 <button
                   type="button"
-                  aria-label={`Delete ${game.name}`}
+                  aria-label={`Delete ${title}`}
                   className="absolute right-3 top-3 rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -191,12 +206,12 @@ export const GamesList = ({
               {/* Header with status badge */}
               <div className="flex items-start justify-between pr-8">
                 <h3 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl">
-                  {game.name}
+                  {title}
                 </h3>
                 <span
-                  className={`rounded-full border px-2 py-1 text-xs font-medium ${getStatusBadgeClasses(game.status)}`}
+                  className={`shrink-0 rounded-full border px-2 py-1 text-xs font-medium ${getStatusBadgeClasses(game.status)}`}
                 >
-                  {game.status.replace('_', ' ')}
+                  {game.statusLabel}
                 </span>
               </div>
 
@@ -239,7 +254,7 @@ export const GamesList = ({
                         clipRule="evenodd"
                       />
                     </svg>
-                    {date} at {time}
+                    {formatDate(game.scheduledStart)}
                   </span>
                   {game.venue && (
                     <span className="flex items-center">
@@ -277,8 +292,8 @@ export const GamesList = ({
               </div>
             </div>
           );
-        })}
-      </div>
+        }}
+      />
 
       {deleteHandlers && deleteConfirmGame && (
         <div
@@ -300,8 +315,8 @@ export const GamesList = ({
                 id={deleteDialogDescriptionId}
                 className="mt-2 text-sm text-gray-600"
               >
-                {deleteConfirmGame.name} won&apos;t be recoverable. This
-                can&apos;t be undone.
+                {getGameTitle(deleteConfirmGame)} won&apos;t be recoverable.
+                This can&apos;t be undone.
               </p>
             </div>
 
