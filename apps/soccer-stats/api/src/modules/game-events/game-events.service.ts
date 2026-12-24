@@ -230,8 +230,11 @@ export class GameEventsService implements OnModuleInit {
     return this.statsService.getPlayerStats(input);
   }
 
-  async getPlayerCareerStats(playerId: string): Promise<PlayerCareerStats> {
-    return this.statsService.getPlayerCareerStats(playerId);
+  async getPlayerCareerStats(
+    playerId: string,
+    viewerId: string,
+  ): Promise<PlayerCareerStats> {
+    return this.statsService.getPlayerCareerStats(playerId, viewerId);
   }
 
   // ========================================

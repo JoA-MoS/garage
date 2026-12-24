@@ -271,6 +271,23 @@ export class TeamMembersService {
     await this.assertCanManageMembers(userId, membership.teamId, granting);
   }
 
+  /**
+   * Refuse to add someone who is already on a team, unless the user shares one
+   * with them. Adding a person shows their contact details, so otherwise a
+   * coach could look up an opponent's player by adding them.
+   */
+  async assertCanAddPerson(userId: string, personId: string): Promise<void> {
+    const [mine, theirs] = await Promise.all([
+      this.findTeamIdsForUser(userId),
+      this.findTeamIdsForUser(personId),
+    ]);
+    if (theirs.length > 0 && !theirs.some((id) => mine.includes(id))) {
+      throw new ForbiddenException(
+        'This person is on a team you are not part of',
+      );
+    }
+  }
+
   /** Teams where the user is active and has one of the roles. */
   async findTeamIdsWithRole(
     userId: string,

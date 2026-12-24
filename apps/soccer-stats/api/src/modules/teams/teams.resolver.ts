@@ -3,6 +3,7 @@ import {
   Query,
   Mutation,
   Args,
+  Context,
   ID,
   Subscription,
   ResolveField,
@@ -19,6 +20,8 @@ import { TeamAccessGuard } from '../auth/team-access.guard';
 import { RequireTeamRole } from '../auth/require-team-role.decorator';
 import { CurrentUser } from '../auth/user.decorator';
 import { AuthenticatedUser } from '../auth/authenticated-user.type';
+import { canSeeTeam } from '../auth/team-visibility';
+import { GraphQLContext } from '../dataloaders/graphql-context';
 import { GameTeam } from '../../entities/game-team.entity';
 import { TeamMembersService } from '../team-members/team-members.service';
 
@@ -82,29 +85,49 @@ export class TeamsResolver {
   // using DataLoaders for batched queries.
 
   @ResolveField(() => [TeamPlayerWithJersey])
-  playersWithJersey(@Parent() team: Team): Promise<TeamPlayerWithJersey[]> {
-    return this.teamsService.getPlayersWithJersey(team.id);
+  async playersWithJersey(
+    @Parent() team: Team,
+    @Context() context: GraphQLContext,
+  ): Promise<TeamPlayerWithJersey[]> {
+    return (await canSeeTeam(context, team.id))
+      ? this.teamsService.getPlayersWithJersey(team.id)
+      : [];
   }
 
   @ResolveField(() => [GameTeam])
-  games(@Parent() team: Team): Promise<GameTeam[]> {
-    return this.teamsService.getGameTeams(team.id);
+  async games(
+    @Parent() team: Team,
+    @Context() context: GraphQLContext,
+  ): Promise<GameTeam[]> {
+    return (await canSeeTeam(context, team.id))
+      ? this.teamsService.getGameTeams(team.id)
+      : [];
   }
 
   @ResolveField(() => TeamMember, {
     nullable: true,
     description: 'The owner of the team (TeamMember with OWNER role)',
   })
-  owner(@Parent() team: Team): Promise<TeamMember | null> {
-    return this.teamMembersService.findTeamOwner(team.id);
+  async owner(
+    @Parent() team: Team,
+    @Context() context: GraphQLContext,
+  ): Promise<TeamMember | null> {
+    return (await canSeeTeam(context, team.id))
+      ? this.teamMembersService.findTeamOwner(team.id)
+      : null;
   }
 
   @ResolveField(() => TeamConfiguration, {
     nullable: true,
     description: 'Team configuration settings (defaults for games)',
   })
-  teamConfiguration(@Parent() team: Team): Promise<TeamConfiguration | null> {
-    return this.teamsService.getTeamConfiguration(team.id);
+  async teamConfiguration(
+    @Parent() team: Team,
+    @Context() context: GraphQLContext,
+  ): Promise<TeamConfiguration | null> {
+    return (await canSeeTeam(context, team.id))
+      ? this.teamsService.getTeamConfiguration(team.id)
+      : null;
   }
 
   @Mutation(() => Team)
@@ -174,7 +197,12 @@ export class TeamsResolver {
   })
   async addPlayerToTeam(
     @Args('addPlayerToTeamInput') addPlayerToTeamInput: AddPlayerToTeamInput,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.teamMembersService.assertCanAddPerson(
+      user.id,
+      addPlayerToTeamInput.playerId,
+    );
     return this.teamsService.addPlayerToTeam(addPlayerToTeamInput);
   }
 

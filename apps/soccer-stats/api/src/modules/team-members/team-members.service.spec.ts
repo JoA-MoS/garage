@@ -10,8 +10,9 @@ import { TeamMembersService } from './team-members.service';
 
 describe('TeamMembersService permissions', () => {
   const findOne = jest.fn();
+  const find = jest.fn();
   const service = new TeamMembersService(
-    { findOne } as unknown as Repository<TeamMember>,
+    { findOne, find } as unknown as Repository<TeamMember>,
     {} as Repository<TeamMemberRole>,
     {} as Repository<Team>,
     {} as Repository<User>,
@@ -48,6 +49,23 @@ describe('TeamMembersService permissions', () => {
     await expect(
       service.assertCanManageMembers('user-1', 'team-1', granting),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it.each([
+    ['someone on no team', [], true],
+    ['a teammate', ['team-1', 'team-2'], true],
+    ["another team's player", ['team-2'], false],
+  ])('adding %s', async (_who, theirTeams, allowed) => {
+    find.mockImplementation(async ({ where }) =>
+      (where.userId === 'coach' ? ['team-1'] : theirTeams).map((teamId) => ({
+        teamId,
+      })),
+    );
+
+    const added = service.assertCanAddPerson('coach', 'person');
+    await (allowed
+      ? expect(added).resolves.toBeUndefined()
+      : expect(added).rejects.toThrow(ForbiddenException));
   });
 
   it('refuses a deactivated owner and someone not on the team', async () => {

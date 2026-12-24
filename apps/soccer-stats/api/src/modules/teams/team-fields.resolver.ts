@@ -4,6 +4,7 @@ import { Team } from '../../entities/team.entity';
 import { User } from '../../entities/user.entity';
 import { TeamMember, TeamRole } from '../../entities/team-member.entity';
 import { TeamMemberRole } from '../../entities/team-member-role.entity';
+import { canSeeTeam } from '../auth/team-visibility';
 import { GraphQLContext } from '../dataloaders';
 
 /**
@@ -11,6 +12,7 @@ import { GraphQLContext } from '../dataloaders';
  *
  * Uses DataLoaders to batch database queries and solve the N+1 problem.
  * Each field resolver only triggers when that field is actually queried.
+ * People are listed only to the team's members (see team-visibility.ts).
  *
  * Note: Some fields like 'games', 'owner', 'teamConfiguration' are still
  * resolved in teams.resolver.ts as they have different access patterns
@@ -31,6 +33,9 @@ export class TeamFieldsResolver {
     @Parent() team: Team,
     @Context() context: GraphQLContext,
   ): Promise<TeamMember[]> {
+    if (!(await canSeeTeam(context, team.id))) {
+      return [];
+    }
     // If teamMembers was already loaded, return it
     if (team.teamMembers !== undefined) {
       return team.teamMembers;
@@ -52,6 +57,9 @@ export class TeamFieldsResolver {
     @Parent() team: Team,
     @Context() context: GraphQLContext,
   ): Promise<TeamMemberRole[]> {
+    if (!(await canSeeTeam(context, team.id))) {
+      return [];
+    }
     const members = await context.loaders.teamMembersByTeamIdLoader.load(
       team.id,
     );
@@ -85,6 +93,9 @@ export class TeamFieldsResolver {
     @Parent() team: Team,
     @Context() context: GraphQLContext,
   ): Promise<TeamMemberRole[]> {
+    if (!(await canSeeTeam(context, team.id))) {
+      return [];
+    }
     const members = await context.loaders.teamMembersByTeamIdLoader.load(
       team.id,
     );
@@ -122,6 +133,9 @@ export class TeamFieldsResolver {
     @Parent() team: Team,
     @Context() context: GraphQLContext,
   ): Promise<User[]> {
+    if (!(await canSeeTeam(context, team.id))) {
+      return [];
+    }
     const members = await context.loaders.teamMembersByTeamIdLoader.load(
       team.id,
     );

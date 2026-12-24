@@ -3,12 +3,13 @@ import {
   Query,
   Mutation,
   Args,
+  Context,
   ID,
   Subscription,
   ResolveField,
   Parent,
 } from '@nestjs/graphql';
-import { Inject, UseGuards } from '@nestjs/common';
+import { ForbiddenException, Inject, UseGuards } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 
 import { User } from '../../entities/user.entity';
@@ -19,7 +20,14 @@ import { AuthenticatedUser } from '../auth/authenticated-user.type';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { RequireTeamRole } from '../auth/require-team-role.decorator';
 import { TeamAccessGuard } from '../auth/team-access.guard';
+import {
+  canSeeUser,
+  visibleTeams,
+  visibleUsers,
+} from '../auth/team-visibility';
 import { CurrentUser } from '../auth/user.decorator';
+import { GraphQLContext } from '../dataloaders/graphql-context';
+import { TeamMembersService } from '../team-members/team-members.service';
 
 import { UsersService, UserType } from './users.service';
 import { CreateUserInput } from './dto/create-user.input';
@@ -31,75 +39,124 @@ export class UsersResolver {
   constructor(
     private readonly usersService: UsersService,
     private readonly teamsService: TeamsService,
+    private readonly teamMembersService: TeamMembersService,
     @Inject('PUB_SUB') private pubSub: PubSub,
   ) {}
 
   // General user queries
   @Query(() => [User], { name: 'users' })
-  findAll() {
-    return this.usersService.findAll(UserType.ALL);
+  async findAll(@Context() context: GraphQLContext) {
+    return visibleUsers(context, await this.usersService.findAll(UserType.ALL));
   }
 
   @Query(() => User, { name: 'user' })
-  findOne(@Args('id', { type: () => ID }) id: string) {
+  async findOne(
+    @Args('id', { type: () => ID }) id: string,
+    @Context() context: GraphQLContext,
+  ) {
+    if (!(await canSeeUser(context, id))) {
+      throw new ForbiddenException('You are not on a team with this person');
+    }
     return this.usersService.findOne(id);
   }
 
   @Query(() => [User], { name: 'usersByName' })
-  findByName(@Args('name') name: string) {
-    return this.usersService.findByName(name, UserType.ALL);
+  async findByName(
+    @Args('name') name: string,
+    @Context() context: GraphQLContext,
+  ) {
+    return visibleUsers(
+      context,
+      await this.usersService.findByName(name, UserType.ALL),
+    );
   }
 
   @Query(() => [User], { name: 'usersByTeam' })
+  @UseGuards(TeamAccessGuard)
+  @RequireTeamRole([TeamRole.FAN])
   findByTeam(@Args('teamId', { type: () => ID }) teamId: string) {
     return this.usersService.findByTeam(teamId, UserType.ALL);
   }
 
   // Player-specific queries
   @Query(() => [User], { name: 'players' })
-  findAllPlayers() {
-    return this.usersService.findAll(UserType.PLAYER);
+  async findAllPlayers(@Context() context: GraphQLContext) {
+    return visibleUsers(
+      context,
+      await this.usersService.findAll(UserType.PLAYER),
+    );
   }
 
   @Query(() => [User], { name: 'playersByName' })
-  findPlayersByName(@Args('name') name: string) {
-    return this.usersService.findByName(name, UserType.PLAYER);
+  async findPlayersByName(
+    @Args('name') name: string,
+    @Context() context: GraphQLContext,
+  ) {
+    return visibleUsers(
+      context,
+      await this.usersService.findByName(name, UserType.PLAYER),
+    );
   }
 
   @Query(() => [User], { name: 'playersByPosition' })
-  findByPosition(@Args('position') position: string) {
-    return this.usersService.findByPosition(position);
+  async findByPosition(
+    @Args('position') position: string,
+    @Context() context: GraphQLContext,
+  ) {
+    return visibleUsers(
+      context,
+      await this.usersService.findByPosition(position),
+    );
   }
 
   @Query(() => [User], { name: 'playersByTeam' })
+  @UseGuards(TeamAccessGuard)
+  @RequireTeamRole([TeamRole.FAN])
   findPlayersByTeam(@Args('teamId', { type: () => ID }) teamId: string) {
     return this.usersService.findByTeam(teamId, UserType.PLAYER);
   }
 
   // Coach-specific queries
   @Query(() => [User], { name: 'coaches' })
-  findAllCoaches() {
-    return this.usersService.findAll(UserType.COACH);
+  async findAllCoaches(@Context() context: GraphQLContext) {
+    return visibleUsers(
+      context,
+      await this.usersService.findAll(UserType.COACH),
+    );
   }
 
   @Query(() => [User], { name: 'coachesByName' })
-  findCoachesByName(@Args('name') name: string) {
-    return this.usersService.findByName(name, UserType.COACH);
+  async findCoachesByName(
+    @Args('name') name: string,
+    @Context() context: GraphQLContext,
+  ) {
+    return visibleUsers(
+      context,
+      await this.usersService.findByName(name, UserType.COACH),
+    );
   }
 
   @Query(() => [User], { name: 'coachesByRole' })
-  findByCoachRole(@Args('role') role: string) {
-    return this.usersService.findByCoachRole(role);
+  async findByCoachRole(
+    @Args('role') role: string,
+    @Context() context: GraphQLContext,
+  ) {
+    return visibleUsers(context, await this.usersService.findByCoachRole(role));
   }
 
   @Query(() => [User], { name: 'coachesByTeam' })
+  @UseGuards(TeamAccessGuard)
+  @RequireTeamRole([TeamRole.FAN])
   findCoachesByTeam(@Args('teamId', { type: () => ID }) teamId: string) {
     return this.usersService.findByTeam(teamId, UserType.COACH);
   }
 
   // Resolve fields for relationships
   @ResolveField(() => [Team])
-  async teams(@Parent() user: User): Promise<Team[]> {
+  async teams(
+    @Parent() user: User,
+    @Context() context: GraphQLContext,
+  ): Promise<Team[]> {
     // Get teams where user is either a player or coach
     const playerTeams = await this.teamsService.findByPlayerId(user.id);
     const coachTeams = await this.teamsService.findByCoachId(user.id);
@@ -110,7 +167,7 @@ export class UsersResolver {
       (team, index, arr) => arr.findIndex((t) => t.id === team.id) === index,
     );
 
-    return uniqueTeams;
+    return visibleTeams(context, user.id, uniqueTeams);
   }
 
   // General user mutations
@@ -147,12 +204,14 @@ export class UsersResolver {
   @Mutation(() => TeamMember)
   @UseGuards(ClerkAuthGuard, TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH])
-  addPlayerToTeam(
+  async addPlayerToTeam(
     @Args('userId', { type: () => ID }) userId: string,
     @Args('teamId', { type: () => ID }) teamId: string,
+    @CurrentUser() currentUser: AuthenticatedUser,
     @Args('jerseyNumber', { nullable: true }) jerseyNumber?: string,
     @Args('primaryPosition', { nullable: true }) primaryPosition?: string,
   ): Promise<TeamMember> {
+    await this.teamMembersService.assertCanAddPerson(currentUser.id, userId);
     return this.usersService.addPlayerToTeam(
       userId,
       teamId,
@@ -175,12 +234,14 @@ export class UsersResolver {
   @Mutation(() => TeamMember)
   @UseGuards(ClerkAuthGuard, TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER])
-  addCoachToTeam(
+  async addCoachToTeam(
     @Args('userId', { type: () => ID }) userId: string,
     @Args('teamId', { type: () => ID }) teamId: string,
     @Args('coachTitle') coachTitle: string,
+    @CurrentUser() currentUser: AuthenticatedUser,
     @Args('isGuest', { nullable: true, defaultValue: false }) isGuest?: boolean,
   ): Promise<TeamMember> {
+    await this.teamMembersService.assertCanAddPerson(currentUser.id, userId);
     return this.usersService.addCoachToTeam(
       userId,
       teamId,
@@ -200,12 +261,26 @@ export class UsersResolver {
   }
 
   // Subscriptions
-  @Subscription(() => User, { name: 'userUpdated' })
+  @Subscription(() => User, {
+    name: 'userUpdated',
+    filter: (
+      payload: { userUpdated: User },
+      _variables: unknown,
+      context: GraphQLContext,
+    ) => canSeeUser(context, payload.userUpdated.id),
+  })
   userUpdated() {
     return this.pubSub.asyncIterableIterator('userUpdated');
   }
 
-  @Subscription(() => User, { name: 'userCreated' })
+  @Subscription(() => User, {
+    name: 'userCreated',
+    filter: (
+      payload: { userCreated: User },
+      _variables: unknown,
+      context: GraphQLContext,
+    ) => canSeeUser(context, payload.userCreated.id),
+  })
   userCreated() {
     return this.pubSub.asyncIterableIterator('userCreated');
   }

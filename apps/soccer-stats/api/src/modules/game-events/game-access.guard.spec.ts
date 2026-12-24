@@ -11,18 +11,22 @@ import { GameEvent } from '../../entities/game-event.entity';
 import { GameTeam } from '../../entities/game-team.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { GamesService } from '../games/games.service';
+import { TeamMembersService } from '../team-members/team-members.service';
 
 import { GameEventsResolver } from './game-events.resolver';
-import { GameManagerGuard } from './game-manager.guard';
+import { GameAccessGuard } from './game-access.guard';
 
-describe('GameManagerGuard', () => {
+describe('GameAccessGuard', () => {
   const findTeams = jest.fn();
   const findEvents = jest.fn();
   const assertCanTrackGame = jest.fn();
-  const guard = new GameManagerGuard(
+  const assertCanViewGame = jest.fn();
+  const isTeamMember = jest.fn();
+  const guard = new GameAccessGuard(
     { find: findTeams } as unknown as Repository<GameTeam>,
     { find: findEvents } as unknown as Repository<GameEvent>,
-    { assertCanTrackGame } as unknown as GamesService,
+    { assertCanTrackGame, assertCanViewGame } as unknown as GamesService,
+    { isTeamMember } as unknown as TeamMembersService,
   );
 
   const context = (args: object, type = 'Mutation') =>
@@ -50,7 +54,7 @@ describe('GameManagerGuard', () => {
   it('covers every game event mutation, after signing in is checked', () => {
     expect(Reflect.getMetadata(GUARDS_METADATA, GameEventsResolver)).toEqual([
       ClerkAuthGuard,
-      GameManagerGuard,
+      GameAccessGuard,
     ]);
   });
 
@@ -100,10 +104,53 @@ describe('GameManagerGuard', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('leaves queries alone', async () => {
-    await expect(
-      guard.canActivate(context({ gameTeamId: 'gt-1' }, 'Query')),
-    ).resolves.toBe(true);
-    expect(findTeams).not.toHaveBeenCalled();
+  describe('reading', () => {
+    beforeEach(() => {
+      assertCanViewGame.mockImplementation(async (gameId: string) => {
+        if (gameId !== 'mine') throw new ForbiddenException();
+      });
+    });
+
+    it.each([
+      ['Query', { gameTeamId: 'gt-1' }],
+      ['Query', { id: 'event-1' }],
+      ['Query', { gameEventId: 'event-1' }],
+    ])('%s %j needs a team in the game', async (type, args) => {
+      findTeams.mockResolvedValue([{ id: 'x', gameId: 'mine' }]);
+      await expect(guard.canActivate(context(args, type))).resolves.toBe(true);
+
+      findTeams.mockResolvedValue([{ id: 'x', gameId: 'theirs' }]);
+      await expect(guard.canActivate(context(args, type))).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(assertCanTrackGame).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['Subscription', { gameId: 'theirs' }],
+      ['Query', { input: { teamId: 'team-1', gameId: 'theirs' } }],
+    ])("%s %j is refused for someone else's game", async (type, args) => {
+      isTeamMember.mockResolvedValue(true);
+      await expect(guard.canActivate(context(args, type))).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('needs membership for stats across games', async () => {
+      const stats = context({ input: { teamId: 'team-1' } }, 'Query');
+      isTeamMember.mockResolvedValue(true);
+      await expect(guard.canActivate(stats)).resolves.toBe(true);
+
+      isTeamMember.mockResolvedValue(false);
+      await expect(guard.canActivate(stats)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('refuses a query it does not recognise', async () => {
+      await expect(guard.canActivate(context({}, 'Query'))).rejects.toThrow(
+        NotFoundException,
+      );
+    });
   });
 });

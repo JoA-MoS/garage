@@ -10,10 +10,11 @@ import { AppliedAction } from '../../entities/applied-action.entity';
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { GamesModule } from '../games/games.module';
+import { TeamMembersModule } from '../team-members/team-members.module';
 import { DataLoadersModule } from '../dataloaders';
 
 import { GameEventsService } from './game-events.service';
-import { GameManagerGuard } from './game-manager.guard';
+import { GameAccessGuard } from './game-access.guard';
 import { GameEventsResolver } from './game-events.resolver';
 import { GameEventFieldsResolver } from './game-event-fields.resolver';
 import { LineupPlayerResolver } from './lineup-player.resolver';
@@ -41,6 +42,7 @@ import {
     forwardRef(() => AuthModule), // forwardRef needed due to DataLoadersModule dependency chain
     forwardRef(() => UsersModule), // forwardRef needed due to AuthModule re-exporting UsersModule
     forwardRef(() => GamesModule), // Circular dependency with GamesModule
+    forwardRef(() => TeamMembersModule),
     forwardRef(() => DataLoadersModule), // DataLoadersModule imports this module for LineupService/StatsService
   ],
   providers: [
@@ -56,7 +58,7 @@ import {
     EventManagementService,
     // Facade service (public API)
     GameEventsService,
-    GameManagerGuard,
+    GameAccessGuard,
     // GraphQL resolvers
     GameEventsResolver,
     GameEventFieldsResolver,

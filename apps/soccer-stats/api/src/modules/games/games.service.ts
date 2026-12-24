@@ -95,8 +95,19 @@ export class GamesService {
    * @see game-fields.resolver.ts for field resolvers
    * @see dataloaders.service.ts for DataLoader implementations
    */
-  async findAll(): Promise<Game[]> {
-    return this.gameRepository.find();
+  /** Games involving a team the user is on. */
+  async findAllForUser(userId: string): Promise<Game[]> {
+    const memberships = await this.teamMemberRepository.find({
+      where: { userId, isActive: true },
+      select: { id: true, teamId: true },
+    });
+    const gameTeams = await this.gameTeamRepository.find({
+      where: { teamId: In(memberships.map((m) => m.teamId)) },
+      select: { id: true, gameId: true },
+    });
+    return this.gameRepository.find({
+      where: { id: In([...new Set(gameTeams.map((gt) => gt.gameId))]) },
+    });
   }
 
   /**
@@ -183,6 +194,18 @@ export class GamesService {
       throw new NotFoundException('GAME_ROSTER event type not found');
     }
 
+    const creatorRoles = (members: TeamMember[]) =>
+      members.find((m) => m.userId === recordedByUserId)?.roles ?? [];
+    const isAllowed = [
+      ...creatorRoles(homeMembers),
+      ...creatorRoles(awayMembers),
+    ].some((r) => GAME_TRACK_ROLES.includes(r.role));
+    if (!isAllowed) {
+      throw new ForbiddenException(
+        'Only a coach, manager or owner of one of the teams can create a game',
+      );
+    }
+
     // Create the game with inherited settings from team configuration
     const game = this.gameRepository.create({
       gameFormatId: createGameInput.gameFormatId,
@@ -214,7 +237,10 @@ export class GamesService {
       gameTeam: GameTeam,
       members: TeamMember[],
     ): GameEvent[] =>
-      members
+      // Not for a team the creator isn't on: that would let anyone list a
+      // team's players by scheduling a game against it. Its own coach can add
+      // them.
+      (creatorRoles(members).length > 0 ? members : [])
         .filter((member) =>
           member.roles?.some((role) => role.role === TeamRole.PLAYER),
         )
@@ -463,6 +489,16 @@ export class GamesService {
       userId,
       GAME_MANAGE_ROLES,
       MANAGE_REFUSED,
+    );
+  }
+
+  /** Refuse unless the user is on one of the teams playing, in any role. */
+  async assertCanViewGame(gameId: string, userId: string): Promise<void> {
+    await this.assertRoleInGame(
+      gameId,
+      userId,
+      Object.values(TeamRole),
+      "Only members of one of this game's teams can see it",
     );
   }
 

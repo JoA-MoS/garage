@@ -15,6 +15,9 @@ import { TeamMemberRole } from '../../entities/team-member-role.entity';
 import { Team } from '../../entities/team.entity';
 import { User } from '../../entities/user.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
+import { RequireTeamRole } from '../auth/require-team-role.decorator';
+import { TeamAccessGuard } from '../auth/team-access.guard';
+import { canSeeTeam } from '../auth/team-visibility';
 import { CurrentUser } from '../auth/user.decorator';
 import { AuthenticatedUser } from '../auth/authenticated-user.type';
 import { GraphQLContext } from '../dataloaders/graphql-context';
@@ -30,6 +33,8 @@ export class TeamMembersResolver {
    * Get all members of a team
    */
   @Query(() => [TeamMember], { name: 'teamMembers' })
+  @UseGuards(TeamAccessGuard)
+  @RequireTeamRole([TeamRole.FAN])
   async getTeamMembers(
     @Args('teamId', { type: () => ID }) teamId: string,
   ): Promise<TeamMember[]> {
@@ -53,8 +58,10 @@ export class TeamMembersResolver {
   @Query(() => TeamMember, { name: 'teamMember', nullable: true })
   async getTeamMember(
     @Args('id', { type: () => ID }) id: string,
+    @Context() context: GraphQLContext,
   ): Promise<TeamMember | null> {
-    return this.teamMembersService.findOne(id);
+    const member = await this.teamMembersService.findOne(id);
+    return member && (await canSeeTeam(context, member.teamId)) ? member : null;
   }
 
   /**
@@ -106,6 +113,7 @@ export class TeamMembersResolver {
       teamId,
       role,
     );
+    await this.teamMembersService.assertCanAddPerson(currentUser.id, userId);
     return this.teamMembersService.addMember(
       teamId,
       userId,

@@ -609,8 +609,12 @@ export class StatsService {
   /**
    * Get career stats for a single registered player across all completed games.
    * Returns aggregate totals, per-team breakdown, and full game history.
+   * Someone else's stats count only games for teams the viewer is on.
    */
-  async getPlayerCareerStats(playerId: string): Promise<PlayerCareerStats> {
+  async getPlayerCareerStats(
+    playerId: string,
+    viewerId: string,
+  ): Promise<PlayerCareerStats> {
     // Find distinct game team IDs where this player has events in completed games.
     // Using a two-step approach (get IDs first, then load with relations) to avoid
     // DISTINCT ON + ORDER BY issues with TypeORM.
@@ -625,6 +629,15 @@ export class StatsService {
         { playerId },
       )
       .where("g.status = 'COMPLETED'")
+      .andWhere(
+        `(:playerId = :viewerId OR EXISTS (
+          SELECT 1 FROM team_members tm
+          WHERE tm."teamId" = gt."teamId"
+            AND tm."userId" = :viewerId
+            AND tm."isActive"
+        ))`,
+        { viewerId },
+      )
       .getRawMany<{ id: string }>();
 
     const uniqueGameTeamIds = [...new Set(rawRows.map((r) => r.id))];

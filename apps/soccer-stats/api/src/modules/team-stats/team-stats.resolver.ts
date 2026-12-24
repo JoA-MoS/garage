@@ -2,6 +2,7 @@ import { Resolver, Query, Args, ID } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
+import { GameAccessGuard } from '../game-events/game-access.guard';
 
 import { TeamStatsService } from './team-stats.service';
 import { TeamStatsInput } from './dto/team-stats-input';
@@ -9,7 +10,7 @@ import { TeamStatsResponse } from './dto/team-stats-response.output';
 import { GameStatsSummary } from './dto/game-stats-summary.output';
 
 @Resolver()
-@UseGuards(ClerkAuthGuard)
+@UseGuards(ClerkAuthGuard, GameAccessGuard)
 export class TeamStatsResolver {
   constructor(private readonly teamStatsService: TeamStatsService) {}
 

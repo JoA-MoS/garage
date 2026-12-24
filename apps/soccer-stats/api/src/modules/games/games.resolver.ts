@@ -31,12 +31,16 @@ export class GamesResolver {
   ) {}
 
   @Query(() => [Game], { name: 'games' })
-  findAll() {
-    return this.gamesService.findAll();
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.gamesService.findAllForUser(user.id);
   }
 
   @Query(() => Game, { name: 'game' })
-  findOne(@Args('id', { type: () => ID }) id: string) {
+  async findOne(
+    @Args('id', { type: () => ID }) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(id, user.id);
     return this.gamesService.findOne(id);
   }
 
@@ -160,12 +164,27 @@ export class GamesResolver {
     filter: (payload: { gameUpdated: Game }, variables: { gameId: string }) =>
       payload.gameUpdated.id === variables.gameId,
   })
-  gameUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
+  async gameUpdated(
+    @Args('gameId', { type: () => ID }) gameId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(gameId, user.id);
     return this.pubSub.asyncIterableIterator('gameUpdated');
   }
 
   @Subscription(() => Game, {
     name: 'gameCreated',
+    filter(
+      this: GamesResolver,
+      payload: { gameCreated: Game },
+      _variables: unknown,
+      context: { req: { user: AuthenticatedUser } },
+    ) {
+      // Rejecting counts as filtered out
+      return this.gamesService
+        .assertCanViewGame(payload.gameCreated.id, context.req.user.id)
+        .then(() => true);
+    },
   })
   gameCreated() {
     return this.pubSub.asyncIterableIterator('gameCreated');
@@ -180,7 +199,11 @@ export class GamesResolver {
       variables: { gameId: string },
     ) => payload.gameTeamUpdated.gameId === variables.gameId,
   })
-  gameTeamUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
+  async gameTeamUpdated(
+    @Args('gameId', { type: () => ID }) gameId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.gamesService.assertCanViewGame(gameId, user.id);
     return this.pubSub.asyncIterableIterator('gameTeamUpdated');
   }
 }

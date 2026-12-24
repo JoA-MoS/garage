@@ -183,7 +183,10 @@ describe('GamesService', () => {
   });
 
   describe('create', () => {
-    it('puts every active player from both teams on the bench', async () => {
+    it.each([
+      ['both teams', true],
+      ["only the creator's team, not one they aren't on", false],
+    ])('puts the active players of %s on the bench', async (_name, onBoth) => {
       mockTeamRepository.findOne
         .mockResolvedValueOnce({ id: 'team-home' } as Team)
         .mockResolvedValueOnce({ id: 'team-away' } as Team);
@@ -201,7 +204,7 @@ describe('GamesService', () => {
           },
           {
             teamId: 'team-home',
-            userId: 'home-coach',
+            userId: 'coach-user',
             isActive: true,
             roles: [{ role: TeamRole.COACH }],
           },
@@ -213,6 +216,9 @@ describe('GamesService', () => {
             isActive: true,
             roles: [{ role: TeamRole.PLAYER }],
           },
+          ...(onBoth
+            ? [{ userId: 'coach-user', roles: [{ role: TeamRole.FAN }] }]
+            : []),
         ] as TeamMember[]);
       mockEventTypeRepository.findOne.mockResolvedValue({
         id: 'event-type-game-roster',
@@ -255,17 +261,47 @@ describe('GamesService', () => {
           periodSecond: 0,
           position: null,
         }),
-        expect.objectContaining({
-          gameId: 'game-1',
-          gameTeamId: 'game-team-away',
-          eventTypeId: 'event-type-game-roster',
-          playerId: 'away-player',
-          recordedByUserId: 'coach-user',
-          period: '1',
-          periodSecond: 0,
-          position: null,
-        }),
+        ...(onBoth
+          ? [
+              expect.objectContaining({
+                gameId: 'game-1',
+                gameTeamId: 'game-team-away',
+                eventTypeId: 'event-type-game-roster',
+                playerId: 'away-player',
+                recordedByUserId: 'coach-user',
+                period: '1',
+                periodSecond: 0,
+                position: null,
+              }),
+            ]
+          : []),
       ]);
+    });
+
+    it('refuses someone who coaches neither team', async () => {
+      mockTeamRepository.findOne.mockResolvedValue({ id: 'team' } as Team);
+      mockGameFormatRepository.findOne.mockResolvedValue({
+        id: 'format-5v5',
+      } as GameFormat);
+      mockEventTypeRepository.findOne.mockResolvedValue({
+        id: 'event-type-game-roster',
+      } as EventType);
+      mockTeamMemberRepository.find.mockResolvedValue([
+        { userId: 'parent', roles: [{ role: TeamRole.GUARDIAN }] },
+      ] as TeamMember[]);
+
+      await expect(
+        service.create(
+          {
+            homeTeamId: 'team-home',
+            awayTeamId: 'team-away',
+            gameFormatId: 'format-5v5',
+            duration: 60,
+          },
+          'parent',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockGameRepository.save).not.toHaveBeenCalled();
     });
   });
 
