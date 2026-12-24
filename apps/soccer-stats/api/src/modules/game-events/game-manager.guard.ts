@@ -23,7 +23,7 @@ interface GameReferences {
 }
 
 /**
- * Lets a mutation through only if the user can manage every game it touches.
+ * Lets a mutation through only if the user can track every game it touches.
  * Queries and subscriptions pass. Use after ClerkAuthGuard.
  *
  * It looks at every `gameTeamId`, `conflictId` and `...eventId` in the
@@ -79,7 +79,7 @@ export class GameManagerGuard implements CanActivate {
       throw new NotFoundException('Game or event not found');
     }
     for (const gameId of gameIds) {
-      await this.gamesService.assertCanManageGame(gameId, user.id);
+      await this.gamesService.assertCanTrackGame(gameId, user.id);
     }
     return true;
   }

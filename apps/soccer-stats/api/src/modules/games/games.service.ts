@@ -37,6 +37,26 @@ import { GameTimingService } from './game-timing.service';
 /** Same roles that may import games from a team's calendar. */
 const GAME_MANAGE_ROLES = [TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH];
 
+/** May run the clock and record events, but not set up, reset or delete games. */
+const GAME_TRACK_ROLES = [...GAME_MANAGE_ROLES, TeamRole.GUEST_COACH];
+
+const MANAGE_REFUSED =
+  "Only a coach, manager or owner of one of this game's teams can do this";
+
+/** The only `updateGame` fields that running the clock needs. */
+const CLOCK_FIELDS: ReadonlySet<string> = new Set<keyof UpdateGameInput>([
+  'status',
+  'period',
+  'periodSecond',
+  'pausedAt',
+  'actualStart',
+  'firstHalfEnd',
+  'secondHalfStart',
+  'actualEnd',
+  'actionId',
+  'occurredAt',
+]);
+
 @Injectable()
 export class GamesService {
   private readonly logger = new Logger(GamesService.name);
@@ -438,6 +458,44 @@ export class GamesService {
    * teams playing in the game.
    */
   async assertCanManageGame(gameId: string, userId: string): Promise<void> {
+    await this.assertRoleInGame(
+      gameId,
+      userId,
+      GAME_MANAGE_ROLES,
+      MANAGE_REFUSED,
+    );
+  }
+
+  /** As assertCanManageGame, but guest coaches may too. */
+  async assertCanTrackGame(gameId: string, userId: string): Promise<void> {
+    await this.assertRoleInGame(
+      gameId,
+      userId,
+      GAME_TRACK_ROLES,
+      "Only a coach, manager or owner of one of this game's teams can track it",
+    );
+  }
+
+  /** Clock changes need tracking access; anything else, such as a reset, more. */
+  async assertCanUpdateGame(
+    gameId: string,
+    input: UpdateGameInput,
+    userId: string,
+  ): Promise<void> {
+    const clockOnly = Object.entries(input).every(
+      ([field, value]) => value === undefined || CLOCK_FIELDS.has(field),
+    );
+    await (clockOnly
+      ? this.assertCanTrackGame(gameId, userId)
+      : this.assertCanManageGame(gameId, userId));
+  }
+
+  private async assertRoleInGame(
+    gameId: string,
+    userId: string,
+    allowed: TeamRole[],
+    refusal: string,
+  ): Promise<void> {
     const game = await this.gameRepository.findOne({
       where: { id: gameId },
       relations: ['teams'],
@@ -445,12 +503,14 @@ export class GamesService {
     if (!game) {
       throw new NotFoundException(`Game with ID ${gameId} not found`);
     }
-    await this.assertCanManageTeams(game.teams, userId);
+    await this.assertRoleInTeams(game.teams, userId, allowed, refusal);
   }
 
-  private async assertCanManageTeams(
+  private async assertRoleInTeams(
     gameTeams: GameTeam[] | undefined,
     userId: string,
+    allowed: TeamRole[],
+    refusal: string,
   ): Promise<void> {
     const memberships = await this.teamMemberRepository.find({
       where: {
@@ -460,13 +520,11 @@ export class GamesService {
       },
       relations: ['roles'],
     });
-    const canManage = memberships.some((m) =>
-      m.roles?.some((r) => GAME_MANAGE_ROLES.includes(r.role)),
+    const isAllowed = memberships.some((m) =>
+      m.roles?.some((r) => allowed.includes(r.role)),
     );
-    if (!canManage) {
-      throw new ForbiddenException(
-        "Only a coach, manager or owner of one of this game's teams can do this",
-      );
+    if (!isAllowed) {
+      throw new ForbiddenException(refusal);
     }
   }
 
@@ -480,7 +538,12 @@ export class GamesService {
       return false;
     }
 
-    await this.assertCanManageTeams(game.teams, userId);
+    await this.assertRoleInTeams(
+      game.teams,
+      userId,
+      GAME_MANAGE_ROLES,
+      MANAGE_REFUSED,
+    );
 
     const result = await this.gameRepository.delete(id);
     return (result.affected ?? 0) > 0;
@@ -1110,7 +1173,7 @@ export class GamesService {
    * @throws Error if game is not in COMPLETED status
    */
   async reopenGame(id: string, userId: string): Promise<Game> {
-    await this.assertCanManageGame(id, userId);
+    await this.assertCanTrackGame(id, userId);
 
     // Load game with format to determine final period
     const game = await this.gameRepository.findOne({

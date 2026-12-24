@@ -224,6 +224,68 @@ export class TeamMembersService {
   }
 
   // ============================================================
+  // Permission Checks
+  // ============================================================
+
+  /**
+   * Refuse unless the user is an active owner or manager of the team. When
+   * `granting` OWNER or MANAGER, they must be an owner.
+   */
+  async assertCanManageMembers(
+    userId: string,
+    teamId: string,
+    granting?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findMembership(userId, teamId);
+    const roles = membership?.isActive
+      ? (membership.roles ?? []).map((r) => r.role)
+      : [];
+
+    if (roles.includes(TeamRole.OWNER)) {
+      return;
+    }
+    if (!roles.includes(TeamRole.MANAGER)) {
+      throw new ForbiddenException(
+        "Only the team's owner or a manager can change its members",
+      );
+    }
+    if (granting === TeamRole.OWNER || granting === TeamRole.MANAGER) {
+      throw new ForbiddenException(
+        "Only the team's owner can make someone an owner or manager",
+      );
+    }
+  }
+
+  /** As assertCanManageMembers, for the team a membership belongs to. */
+  async assertCanManageMembership(
+    userId: string,
+    membershipId: string,
+    granting?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findOne(membershipId);
+    if (!membership) {
+      throw new NotFoundException(
+        `Team membership with ID ${membershipId} not found`,
+      );
+    }
+    await this.assertCanManageMembers(userId, membership.teamId, granting);
+  }
+
+  /** Teams where the user is active and has one of the roles. */
+  async findTeamIdsWithRole(
+    userId: string,
+    roles: TeamRole[],
+  ): Promise<string[]> {
+    const memberships = await this.teamMemberRepository.find({
+      where: { userId, isActive: true },
+      relations: ['roles'],
+    });
+    return memberships
+      .filter((m) => m.roles?.some((r) => roles.includes(r.role)))
+      .map((m) => m.teamId);
+  }
+
+  // ============================================================
   // Membership Management
   // ============================================================
 

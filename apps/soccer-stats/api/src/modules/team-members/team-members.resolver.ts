@@ -99,14 +99,19 @@ export class TeamMembersResolver {
     @Args('teamId', { type: () => ID }) teamId: string,
     @Args('userId', { type: () => ID }) userId: string,
     @Args('role', { type: () => TeamRole }) role: TeamRole,
-    @CurrentUser() currentUser?: AuthenticatedUser,
+    @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<TeamMember> {
+    await this.teamMembersService.assertCanManageMembers(
+      currentUser.id,
+      teamId,
+      role,
+    );
     return this.teamMembersService.addMember(
       teamId,
       userId,
       role,
       {},
-      currentUser?.id,
+      currentUser.id,
     );
   }
 
@@ -117,7 +122,13 @@ export class TeamMembersResolver {
   async addRoleToMember(
     @Args('membershipId', { type: () => ID }) membershipId: string,
     @Args('role', { type: () => TeamRole }) role: TeamRole,
+    @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<TeamMember> {
+    await this.teamMembersService.assertCanManageMembership(
+      currentUser.id,
+      membershipId,
+      role,
+    );
     return this.teamMembersService.addRoleToMember(membershipId, role);
   }
 
@@ -129,7 +140,12 @@ export class TeamMembersResolver {
   async removeRoleFromMember(
     @Args('membershipId', { type: () => ID }) membershipId: string,
     @Args('role', { type: () => TeamRole }) role: TeamRole,
+    @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<TeamMember | null> {
+    await this.teamMembersService.assertCanManageMembership(
+      currentUser.id,
+      membershipId,
+    );
     return this.teamMembersService.removeRoleFromMember(membershipId, role);
   }
 
@@ -156,7 +172,12 @@ export class TeamMembersResolver {
   @Mutation(() => Boolean)
   async removeTeamMember(
     @Args('membershipId', { type: () => ID }) membershipId: string,
+    @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<boolean> {
+    await this.teamMembersService.assertCanManageMembership(
+      currentUser.id,
+      membershipId,
+    );
     return this.teamMembersService.removeMember(membershipId);
   }
 
@@ -166,7 +187,12 @@ export class TeamMembersResolver {
   @Mutation(() => TeamMember)
   async promoteGuestCoach(
     @Args('membershipId', { type: () => ID }) membershipId: string,
+    @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<TeamMember> {
+    await this.teamMembersService.assertCanManageMembership(
+      currentUser.id,
+      membershipId,
+    );
     return this.teamMembersService.promoteGuestCoach(membershipId);
   }
 

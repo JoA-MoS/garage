@@ -18,11 +18,11 @@ import { GameManagerGuard } from './game-manager.guard';
 describe('GameManagerGuard', () => {
   const findTeams = jest.fn();
   const findEvents = jest.fn();
-  const assertCanManageGame = jest.fn();
+  const assertCanTrackGame = jest.fn();
   const guard = new GameManagerGuard(
     { find: findTeams } as unknown as Repository<GameTeam>,
     { find: findEvents } as unknown as Repository<GameEvent>,
-    { assertCanManageGame } as unknown as GamesService,
+    { assertCanTrackGame } as unknown as GamesService,
   );
 
   const context = (args: object, type = 'Mutation') =>
@@ -42,7 +42,7 @@ describe('GameManagerGuard', () => {
     jest.resetAllMocks();
     findTeams.mockResolvedValue([]);
     findEvents.mockResolvedValue([]);
-    assertCanManageGame.mockImplementation(async (gameId: string) => {
+    assertCanTrackGame.mockImplementation(async (gameId: string) => {
       if (gameId !== 'mine') throw new ForbiddenException();
     });
   });
@@ -54,13 +54,13 @@ describe('GameManagerGuard', () => {
     ]);
   });
 
-  it('allows a mutation on a game the user manages', async () => {
+  it('allows a mutation on a game the user can track', async () => {
     findTeams.mockResolvedValue([{ id: 'gt-1', gameId: 'mine' }]);
 
     await expect(
       guard.canActivate(context({ input: { gameTeamId: 'gt-1' } })),
     ).resolves.toBe(true);
-    expect(assertCanManageGame).toHaveBeenCalledWith('mine', 'user-1');
+    expect(assertCanTrackGame).toHaveBeenCalledWith('mine', 'user-1');
   });
 
   it("refuses the user's own team combined with another game's event", async () => {

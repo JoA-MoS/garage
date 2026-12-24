@@ -1115,5 +1115,47 @@ describe('GamesService', () => {
         service.updateGameTeam('game-team-1', { formation: '2-2' }, 'user-1'),
       ).resolves.toMatchObject({ formation: '2-2' });
     });
+
+    describe('for a guest coach', () => {
+      beforeEach(() => {
+        mockTeamMemberRepository.find.mockResolvedValue([
+          member(TeamRole.GUEST_COACH),
+        ]);
+      });
+
+      it.each([
+        ['starting a half', { status: GameStatus.FIRST_HALF, periodSecond: 0 }],
+        ['pausing', { pausedAt: new Date(), period: '1', actionId: 'a' }],
+        ['resuming', { pausedAt: null, resetGame: undefined }],
+      ])('allows %s', async (_name, input) => {
+        await expect(
+          service.assertCanUpdateGame('game-1', input, 'user-1'),
+        ).resolves.toBeUndefined();
+      });
+
+      it.each([
+        ['resetting', { resetGame: true, clearEvents: true }],
+        ['changing the length', { duration: 60 }],
+        [
+          'a reset sent with a clock change',
+          { pausedAt: null, resetGame: true },
+        ],
+      ])('refuses %s', async (_name, input) => {
+        await expect(
+          service.assertCanUpdateGame('game-1', input, 'user-1'),
+        ).rejects.toThrow(ForbiddenException);
+      });
+
+      it('refuses deleting and team settings', async () => {
+        mockGameTeamRepository.findOne.mockResolvedValue({ gameId: 'game-1' });
+
+        await expect(service.remove('game-1', 'user-1')).rejects.toThrow(
+          ForbiddenException,
+        );
+        await expect(
+          service.updateGameTeam('game-team-1', {}, 'user-1'),
+        ).rejects.toThrow(ForbiddenException);
+      });
+    });
   });
 });

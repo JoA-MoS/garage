@@ -22,18 +22,18 @@ describe('GamesResolver', () => {
 
   it('does not update a game the user cannot manage', async () => {
     const update = jest.fn();
-    const assertCanManageGame = jest
+    const assertCanUpdateGame = jest
       .fn()
       .mockRejectedValue(new ForbiddenException());
     const resolver = new GamesResolver(
-      { update, assertCanManageGame } as unknown as GamesService,
+      { update, assertCanUpdateGame } as unknown as GamesService,
       {} as PubSub,
     );
 
     await expect(
       resolver.updateGame('game-1', {}, { id: 'user-1' } as AuthenticatedUser),
     ).rejects.toThrow(ForbiddenException);
-    expect(assertCanManageGame).toHaveBeenCalledWith('game-1', 'user-1');
+    expect(assertCanUpdateGame).toHaveBeenCalledWith('game-1', {}, 'user-1');
     expect(update).not.toHaveBeenCalled();
   });
 });
