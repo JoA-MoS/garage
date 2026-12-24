@@ -205,7 +205,8 @@ export class TeamsResolver {
     @Args('teamId', { type: () => ID }) teamId: string,
     @Args('playerId', { type: () => ID }) playerId: string,
   ) {
-    return this.teamsService.removePlayerFromTeam(teamId, playerId);
+    await this.teamsService.removePlayerFromTeam(teamId, playerId);
+    return this.teamsService.findOne(teamId);
   }
 
   @Mutation(() => [Team], {
