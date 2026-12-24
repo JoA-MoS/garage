@@ -2,7 +2,6 @@ import { Resolver, Query, Args, ID } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
 
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
-import { Public } from '../auth/public.decorator';
 
 import { TeamStatsService } from './team-stats.service';
 import { TeamStatsInput } from './dto/team-stats-input';
@@ -20,7 +19,6 @@ export class TeamStatsResolver {
       'Get comprehensive team statistics with player breakdown and game-by-game analysis. ' +
       'Supports optional date range filtering for season/period stats.',
   })
-  @Public()
   getTeamStats(
     @Args('input') input: TeamStatsInput,
   ): Promise<TeamStatsResponse> {
@@ -32,7 +30,6 @@ export class TeamStatsResolver {
     description:
       'Get stats for a specific team in a specific game, including per-player breakdown.',
   })
-  @Public()
   getGameTeamStats(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
   ): Promise<GameStatsSummary> {

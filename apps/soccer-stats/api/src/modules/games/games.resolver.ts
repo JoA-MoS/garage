@@ -13,7 +13,6 @@ import { Game } from '../../entities/game.entity';
 import { GameTeam } from '../../entities/game-team.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { CurrentUser } from '../auth/user.decorator';
-import { Public } from '../auth/public.decorator';
 import { AuthenticatedUser } from '../auth/authenticated-user.type';
 
 import { GamesService } from './games.service';
@@ -37,7 +36,6 @@ export class GamesResolver {
   }
 
   @Query(() => Game, { name: 'game' })
-  @Public() // Public endpoint
   findOne(@Args('id', { type: () => ID }) id: string) {
     return this.gamesService.findOne(id);
   }
@@ -162,7 +160,6 @@ export class GamesResolver {
     filter: (payload: { gameUpdated: Game }, variables: { gameId: string }) =>
       payload.gameUpdated.id === variables.gameId,
   })
-  @Public()
   gameUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
     return this.pubSub.asyncIterableIterator('gameUpdated');
   }
@@ -183,7 +180,6 @@ export class GamesResolver {
       variables: { gameId: string },
     ) => payload.gameTeamUpdated.gameId === variables.gameId,
   })
-  @Public()
   gameTeamUpdated(@Args('gameId', { type: () => ID }) _gameId: string) {
     return this.pubSub.asyncIterableIterator('gameTeamUpdated');
   }

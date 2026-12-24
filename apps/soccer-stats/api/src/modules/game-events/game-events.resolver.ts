@@ -11,7 +11,6 @@ import { UseGuards, Inject, BadRequestException } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 
 import { GameEvent } from '../../entities/game-event.entity';
-import { Public } from '../auth/public.decorator';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 import { CurrentUser } from '../auth/user.decorator';
 import { AuthenticatedUser } from '../auth/authenticated-user.type';
@@ -53,7 +52,6 @@ export class GameEventsResolver {
   ) {}
 
   @Query(() => GameLineup, { name: 'gameLineup' })
-  @Public()
   getGameLineup(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
   ): Promise<GameLineup> {
@@ -63,7 +61,6 @@ export class GameEventsResolver {
   @Query(() => GameRoster, {
     description: 'Get current game roster with player positions',
   })
-  @Public()
   async gameRoster(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
   ): Promise<GameRoster> {
@@ -71,7 +68,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => [GameEvent], { name: 'gameEvents' })
-  @Public()
   getGameEvents(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
   ): Promise<GameEvent[]> {
@@ -79,7 +75,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => GameEvent, { name: 'gameEvent', nullable: true })
-  @Public()
   getGameEvent(
     @Args('id', { type: () => ID }) id: string,
   ): Promise<GameEvent | null> {
@@ -275,7 +270,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => [PlayerPositionStats], { name: 'playerPositionStats' })
-  @Public()
   getPlayerPositionStats(
     @Args('gameTeamId', { type: () => ID }) gameTeamId: string,
   ): Promise<PlayerPositionStats[]> {
@@ -283,7 +277,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => [PlayerFullStats], { name: 'playerStats' })
-  @Public()
   getPlayerStats(
     @Args('input') input: PlayerStatsInput,
   ): Promise<PlayerFullStats[]> {
@@ -291,7 +284,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => PlayerCareerStats, { name: 'playerCareerStats' })
-  @Public()
   getPlayerCareerStats(
     @Args('playerId', { type: () => ID }) playerId: string,
   ): Promise<PlayerCareerStats> {
@@ -299,7 +291,6 @@ export class GameEventsResolver {
   }
 
   @Query(() => DependentEventsResult, { name: 'dependentEvents' })
-  @Public()
   getDependentEvents(
     @Args('gameEventId', { type: () => ID }) gameEventId: string,
   ): Promise<DependentEventsResult> {
@@ -350,7 +341,6 @@ export class GameEventsResolver {
       variables: { gameId: string },
     ) => payload.gameEventChanged.gameId === variables.gameId,
   })
-  @Public()
   gameEventChanged(
     @Args('gameId', { type: () => ID }) gameId: string,
     @Context() context: GraphQLContext,

@@ -33,6 +33,10 @@ import {
   LoggingInterceptor,
 } from '../modules/observability';
 import {
+  Authentication,
+  AuthenticationService,
+} from '../modules/auth/authentication.service';
+import {
   ClerkActor,
   ClerkPayload,
   ClerkUser,
@@ -48,6 +52,11 @@ import {
   isProduction,
   getGraphqlIntrospection,
 } from './environment';
+
+/** graphql-ws's per-connection storage. */
+interface SocketExtra {
+  authentication?: Authentication;
+}
 
 interface AuthenticatedRequest extends Request {
   user?: ClerkUser;
@@ -67,9 +76,14 @@ interface AuthenticatedRequest extends Request {
     // GraphQL configured async to inject DataLoadersService and observability plugin
     GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
-      imports: [DataLoadersModule, ObservabilityModule],
-      inject: [DataLoadersService, ApolloObservabilityPlugin],
+      imports: [AuthModule, DataLoadersModule, ObservabilityModule],
+      inject: [
+        AuthenticationService,
+        DataLoadersService,
+        ApolloObservabilityPlugin,
+      ],
       useFactory: (
+        authenticationService: AuthenticationService,
         dataLoadersService: DataLoadersService,
         apolloObservabilityPlugin: ApolloObservabilityPlugin,
       ) => ({
@@ -96,6 +110,26 @@ interface AuthenticatedRequest extends Request {
           // useServer(), which does support it — cast around the gap.
           'graphql-ws': {
             keepAlive: 12_000,
+            // Tokens last about a minute, so check it once, when the
+            // connection opens, and remember the user for its subscriptions.
+            // Returning false closes with 4403, which the client retries with
+            // a new token.
+            onConnect: async ({
+              connectionParams,
+              extra,
+            }: {
+              connectionParams?: Record<string, unknown>;
+              extra: SocketExtra;
+            }) => {
+              try {
+                extra.authentication = await authenticationService.authenticate(
+                  connectionParams?.['authorization'],
+                );
+                return true;
+              } catch {
+                return false;
+              }
+            },
           } as SubscriptionConfig['graphql-ws'],
         },
         context: ({
@@ -103,16 +137,16 @@ interface AuthenticatedRequest extends Request {
           extra,
         }: {
           req?: AuthenticatedRequest;
-          extra?: unknown;
+          extra?: SocketExtra;
         }) => {
           // Create fresh DataLoaders for each request (request-scoped caching)
           const loaders = dataLoadersService.createLoaders();
 
-          // For WebSocket subscriptions, req is undefined
-          // Return minimal context for subscriptions, full context for HTTP requests
+          // WebSocket subscriptions have no request, so stand in one that
+          // carries the user found when the connection opened
           if (!req) {
             return {
-              req: null,
+              req: { headers: {}, ...extra?.authentication },
               user: null,
               clerkPayload: null,
               actor: null,

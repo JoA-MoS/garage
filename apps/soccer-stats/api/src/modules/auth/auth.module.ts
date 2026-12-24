@@ -3,6 +3,7 @@ import { Module, forwardRef } from '@nestjs/common';
 import { TeamMembersModule } from '../team-members/team-members.module';
 import { UsersModule } from '../users/users.module';
 
+import { AuthenticationService } from './authentication.service';
 import { ClerkAuthGuard } from './clerk-auth.guard';
 import { ClerkService } from './clerk.service';
 import { OptionalClerkAuthGuard } from './optional-clerk-auth.guard';
@@ -12,12 +13,14 @@ import { TeamAccessGuard } from './team-access.guard';
   imports: [forwardRef(() => TeamMembersModule), forwardRef(() => UsersModule)],
   providers: [
     ClerkService,
+    AuthenticationService,
     ClerkAuthGuard,
     OptionalClerkAuthGuard,
     TeamAccessGuard,
   ],
   exports: [
     ClerkService,
+    AuthenticationService,
     ClerkAuthGuard,
     OptionalClerkAuthGuard,
     TeamAccessGuard,

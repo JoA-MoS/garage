@@ -3,20 +3,18 @@ import {
   Query,
   Mutation,
   Args,
-  Context,
   ID,
   Subscription,
   ResolveField,
   Parent,
 } from '@nestjs/graphql';
-import { Inject, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 
 import { Team } from '../../entities/team.entity';
 import { TeamMember, TeamRole } from '../../entities/team-member.entity';
 import { TeamConfiguration } from '../../entities/team-configuration.entity';
 import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
-import { OptionalClerkAuthGuard } from '../auth/optional-clerk-auth.guard';
 import { TeamAccessGuard } from '../auth/team-access.guard';
 import { RequireTeamRole } from '../auth/require-team-role.decorator';
 import { CurrentUser } from '../auth/user.decorator';
@@ -33,6 +31,7 @@ import { UpgradeTeamInput } from './dto/upgrade-team.input';
 import { UpdateTeamConfigurationInput } from './dto/update-team-configuration.input';
 
 @Resolver(() => Team)
+@UseGuards(ClerkAuthGuard)
 export class TeamsResolver {
   constructor(
     private readonly teamsService: TeamsService,
@@ -41,37 +40,31 @@ export class TeamsResolver {
   ) {}
 
   @Query(() => [Team], { name: 'teams' })
-  @UseGuards(OptionalClerkAuthGuard)
   findAll() {
     return this.teamsService.findAll();
   }
 
   @Query(() => Team, { name: 'team' })
-  @UseGuards(OptionalClerkAuthGuard)
   findOne(@Args('id', { type: () => ID }) id: string) {
     return this.teamsService.findOne(id);
   }
 
   @Query(() => [Team], { name: 'teamsByName' })
-  @UseGuards(OptionalClerkAuthGuard)
   findByName(@Args('name') name: string) {
     return this.teamsService.findByName(name);
   }
 
   @Query(() => [Team], { name: 'managedTeams' })
-  @UseGuards(OptionalClerkAuthGuard)
   findManagedTeams() {
     return this.teamsService.findManagedTeams();
   }
 
   @Query(() => [Team], { name: 'unmanagedTeams' })
-  @UseGuards(OptionalClerkAuthGuard)
   findUnmanagedTeams() {
     return this.teamsService.findUnmanagedTeams();
   }
 
   @Query(() => [Team], { name: 'teamsByManagedStatus' })
-  @UseGuards(OptionalClerkAuthGuard)
   findByManagedStatus(@Args('isManaged') isManaged: boolean) {
     return this.teamsService.findByManagedStatus(isManaged);
   }
@@ -80,7 +73,6 @@ export class TeamsResolver {
     name: 'myTeams',
     description: 'Get teams the current user has access to via team membership',
   })
-  @UseGuards(ClerkAuthGuard)
   findMyTeams(@CurrentUser() user: AuthenticatedUser) {
     // Use internal user ID to find teams via team_members relationship
     return this.teamMembersService.findTeamsForUser(user.id);
@@ -94,19 +86,8 @@ export class TeamsResolver {
     return this.teamsService.getPlayersWithJersey(team.id);
   }
 
-  /**
-   * Teams can be read without signing in, but their games can't. Checked here
-   * rather than with a guard because guards don't run on field resolvers, and
-   * a team can be reached from many queries.
-   */
   @ResolveField(() => [GameTeam])
-  games(
-    @Parent() team: Team,
-    @Context('req') req?: { user?: AuthenticatedUser } | null,
-  ): Promise<GameTeam[]> {
-    if (!req?.user) {
-      throw new UnauthorizedException("Sign in to see a team's games");
-    }
+  games(@Parent() team: Team): Promise<GameTeam[]> {
     return this.teamsService.getGameTeams(team.id);
   }
 
@@ -127,7 +108,6 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Team)
-  @UseGuards(ClerkAuthGuard)
   async createTeam(
     @Args('createTeamInput') createTeamInput: CreateTeamInput,
     @CurrentUser() user: AuthenticatedUser,
@@ -143,7 +123,7 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Team)
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER], { teamIdArg: 'id' })
   async updateTeam(
     @Args('id', { type: () => ID }) id: string,
@@ -155,7 +135,7 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Boolean)
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER], { teamIdArg: 'id' })
   removeTeam(@Args('id', { type: () => ID }) id: string) {
     return this.teamsService.remove(id);
@@ -178,7 +158,7 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Team)
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER], { teamIdArg: 'id' })
   async upgradeToManagedTeam(
     @Args('id', { type: () => ID }) id: string,
@@ -188,7 +168,7 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Team)
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH], {
     teamIdPath: 'addPlayerToTeamInput.teamId',
   })
@@ -199,7 +179,7 @@ export class TeamsResolver {
   }
 
   @Mutation(() => Team)
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH])
   async removePlayerFromTeam(
     @Args('teamId', { type: () => ID }) teamId: string,
@@ -214,7 +194,6 @@ export class TeamsResolver {
     description:
       'Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated.',
   })
-  @UseGuards(ClerkAuthGuard)
   async backfillMyTeamOwners(@CurrentUser() user: AuthenticatedUser) {
     return this.teamsService.backfillOwnersForUser(user.clerkId, user.id);
   }
@@ -223,7 +202,7 @@ export class TeamsResolver {
     description:
       'Update team configuration settings (defaults for stats tracking, formation, lineup)',
   })
-  @UseGuards(ClerkAuthGuard, TeamAccessGuard)
+  @UseGuards(TeamAccessGuard)
   @RequireTeamRole([TeamRole.OWNER, TeamRole.MANAGER], { teamIdArg: 'teamId' })
   async updateTeamConfiguration(
     @Args('teamId', { type: () => ID }) teamId: string,

@@ -6,10 +6,11 @@ import {
   ID,
   Subscription,
 } from '@nestjs/graphql';
-import { Inject } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import type { PubSub } from 'graphql-subscriptions';
 
 import { User } from '../../entities/user.entity';
+import { ClerkAuthGuard } from '../auth/clerk-auth.guard';
 
 import { PlayersService } from './players.service';
 import { CreatePlayerInput } from './dto/create-player.input';
@@ -20,6 +21,7 @@ import { UpdatePlayerInput } from './dto/update-player.input';
  * For team membership operations, use TeamMembersResolver.
  */
 @Resolver(() => User)
+@UseGuards(ClerkAuthGuard)
 export class PlayersResolver {
   constructor(
     private readonly playersService: PlayersService,
