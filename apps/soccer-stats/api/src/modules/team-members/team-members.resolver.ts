@@ -150,9 +150,10 @@ export class TeamMembersResolver {
     @Args('role', { type: () => TeamRole }) role: TeamRole,
     @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<TeamMember | null> {
-    await this.teamMembersService.assertCanManageMembership(
+    await this.teamMembersService.assertCanRemoveFromMembership(
       currentUser.id,
       membershipId,
+      role,
     );
     return this.teamMembersService.removeRoleFromMember(membershipId, role);
   }
@@ -182,7 +183,7 @@ export class TeamMembersResolver {
     @Args('membershipId', { type: () => ID }) membershipId: string,
     @CurrentUser() currentUser: AuthenticatedUser,
   ): Promise<boolean> {
-    await this.teamMembersService.assertCanManageMembership(
+    await this.teamMembersService.assertCanRemoveFromMembership(
       currentUser.id,
       membershipId,
     );

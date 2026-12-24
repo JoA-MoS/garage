@@ -256,6 +256,39 @@ export class TeamMembersService {
     }
   }
 
+  /**
+   * As assertCanManageMembership, for taking away a `role`, or the whole
+   * membership without one. Only the owner can do that to a manager, except
+   * that managers can step down themselves. Nobody can do it to the owner:
+   * removeRoleFromMember and removeMember refuse.
+   */
+  async assertCanRemoveFromMembership(
+    userId: string,
+    membershipId: string,
+    role?: TeamRole,
+  ): Promise<void> {
+    const membership = await this.findOne(membershipId);
+    if (!membership) {
+      throw new NotFoundException(
+        `Team membership with ID ${membershipId} not found`,
+      );
+    }
+    await this.assertCanManageMembers(userId, membership.teamId);
+
+    const losesManager =
+      (!role || role === TeamRole.MANAGER) &&
+      membership.roles?.some((r) => r.role === TeamRole.MANAGER);
+    if (
+      losesManager &&
+      membership.userId !== userId &&
+      !(await this.hasRole(userId, membership.teamId, TeamRole.OWNER))
+    ) {
+      throw new ForbiddenException(
+        "Only the team's owner can remove a manager",
+      );
+    }
+  }
+
   /** As assertCanManageMembers, for the team a membership belongs to. */
   async assertCanManageMembership(
     userId: string,

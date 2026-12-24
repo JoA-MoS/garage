@@ -37,7 +37,10 @@ import { GameTimingService } from './game-timing.service';
 /** Same roles that may import games from a team's calendar. */
 const GAME_MANAGE_ROLES = [TeamRole.OWNER, TeamRole.MANAGER, TeamRole.COACH];
 
-/** May run the clock and record events, but not set up, reset or delete games. */
+/**
+ * May run the clock, record events and reopen a game ended by mistake, but not
+ * set up, reset, cancel or delete games.
+ */
 const GAME_TRACK_ROLES = [...GAME_MANAGE_ROLES, TeamRole.GUEST_COACH];
 
 const MANAGE_REFUSED =
@@ -56,6 +59,12 @@ const CLOCK_FIELDS: ReadonlySet<string> = new Set<keyof UpdateGameInput>([
   'actionId',
   'occurredAt',
 ]);
+
+/** Statuses that aren't part of running the clock. */
+const SETUP_STATUSES: readonly GameStatus[] = [
+  GameStatus.SCHEDULED,
+  GameStatus.CANCELLED,
+];
 
 @Injectable()
 export class GamesService {
@@ -199,7 +208,7 @@ export class GamesService {
     const isAllowed = [
       ...creatorRoles(homeMembers),
       ...creatorRoles(awayMembers),
-    ].some((r) => GAME_TRACK_ROLES.includes(r.role));
+    ].some((r) => GAME_MANAGE_ROLES.includes(r.role));
     if (!isAllowed) {
       throw new ForbiddenException(
         'Only a coach, manager or owner of one of the teams can create a game',
@@ -512,15 +521,20 @@ export class GamesService {
     );
   }
 
-  /** Clock changes need tracking access; anything else, such as a reset, more. */
+  /**
+   * Clock changes need tracking access; anything else, such as a reset or
+   * cancelling, more.
+   */
   async assertCanUpdateGame(
     gameId: string,
     input: UpdateGameInput,
     userId: string,
   ): Promise<void> {
-    const clockOnly = Object.entries(input).every(
-      ([field, value]) => value === undefined || CLOCK_FIELDS.has(field),
-    );
+    const clockOnly =
+      !(input.status && SETUP_STATUSES.includes(input.status)) &&
+      Object.entries(input).every(
+        ([field, value]) => value === undefined || CLOCK_FIELDS.has(field),
+      );
     await (clockOnly
       ? this.assertCanTrackGame(gameId, userId)
       : this.assertCanManageGame(gameId, userId));

@@ -278,31 +278,34 @@ describe('GamesService', () => {
       ]);
     });
 
-    it('refuses someone who coaches neither team', async () => {
-      mockTeamRepository.findOne.mockResolvedValue({ id: 'team' } as Team);
-      mockGameFormatRepository.findOne.mockResolvedValue({
-        id: 'format-5v5',
-      } as GameFormat);
-      mockEventTypeRepository.findOne.mockResolvedValue({
-        id: 'event-type-game-roster',
-      } as EventType);
-      mockTeamMemberRepository.find.mockResolvedValue([
-        { userId: 'parent', roles: [{ role: TeamRole.GUARDIAN }] },
-      ] as TeamMember[]);
+    it.each([TeamRole.GUARDIAN, TeamRole.GUEST_COACH])(
+      'refuses a %s',
+      async (role) => {
+        mockTeamRepository.findOne.mockResolvedValue({ id: 'team' } as Team);
+        mockGameFormatRepository.findOne.mockResolvedValue({
+          id: 'format-5v5',
+        } as GameFormat);
+        mockEventTypeRepository.findOne.mockResolvedValue({
+          id: 'event-type-game-roster',
+        } as EventType);
+        mockTeamMemberRepository.find.mockResolvedValue([
+          { userId: 'parent', roles: [{ role }] },
+        ] as TeamMember[]);
 
-      await expect(
-        service.create(
-          {
-            homeTeamId: 'team-home',
-            awayTeamId: 'team-away',
-            gameFormatId: 'format-5v5',
-            duration: 60,
-          },
-          'parent',
-        ),
-      ).rejects.toThrow(ForbiddenException);
-      expect(mockGameRepository.save).not.toHaveBeenCalled();
-    });
+        await expect(
+          service.create(
+            {
+              homeTeamId: 'team-home',
+              awayTeamId: 'team-away',
+              gameFormatId: 'format-5v5',
+              duration: 60,
+            },
+            'parent',
+          ),
+        ).rejects.toThrow(ForbiddenException);
+        expect(mockGameRepository.save).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('update - timing event creation', () => {
@@ -1172,6 +1175,8 @@ describe('GamesService', () => {
       it.each([
         ['resetting', { resetGame: true, clearEvents: true }],
         ['changing the length', { duration: 60 }],
+        ['cancelling', { status: GameStatus.CANCELLED }],
+        ['un-starting', { status: GameStatus.SCHEDULED }],
         [
           'a reset sent with a clock change',
           { pausedAt: null, resetGame: true },

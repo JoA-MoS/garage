@@ -68,6 +68,35 @@ describe('TeamMembersService permissions', () => {
       : expect(added).rejects.toThrow(ForbiddenException));
   });
 
+  it.each([
+    ['a manager', 'another manager', TeamRole.MANAGER, false],
+    ['a manager', 'another manager', undefined, false],
+    ['a manager', 'another manager', TeamRole.COACH, true],
+    ['a manager', 'themselves', TeamRole.MANAGER, true],
+    ['the owner', 'a manager', undefined, true],
+  ])(
+    '%s taking from %s: %s (allowed: %s)',
+    async (actor, target, role, allowed) => {
+      findOne.mockImplementation(async ({ where }) =>
+        where.id
+          ? {
+              ...member(TeamRole.MANAGER),
+              userId: target === 'themselves' ? 'user-1' : 'user-2',
+            }
+          : member(actor === 'the owner' ? TeamRole.OWNER : TeamRole.MANAGER),
+      );
+
+      const removal = service.assertCanRemoveFromMembership(
+        'user-1',
+        'membership',
+        role,
+      );
+      await (allowed
+        ? expect(removal).resolves.toBeUndefined()
+        : expect(removal).rejects.toThrow(ForbiddenException));
+    },
+  );
+
   it('refuses a deactivated owner and someone not on the team', async () => {
     findOne.mockResolvedValueOnce(member(TeamRole.OWNER, false));
     await expect(

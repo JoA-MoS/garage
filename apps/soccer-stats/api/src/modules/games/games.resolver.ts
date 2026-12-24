@@ -180,10 +180,12 @@ export class GamesResolver {
       _variables: unknown,
       context: { req: { user: AuthenticatedUser } },
     ) {
-      // Rejecting counts as filtered out
       return this.gamesService
         .assertCanViewGame(payload.gameCreated.id, context.req.user.id)
-        .then(() => true);
+        .then(
+          () => true,
+          () => false,
+        );
     },
   })
   gameCreated() {
