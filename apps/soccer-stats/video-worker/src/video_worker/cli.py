@@ -176,10 +176,16 @@ def schema() -> None:
     typer.echo(json.dumps(json_schema(), indent=2))
 
 
+def _check_viewer(settings: GameSettings, storage: LocalStorage) -> None:
+    """Stop unless the viewer step's files are what a run with these settings would give."""
+    if cache.load_record(storage, "viewer") is None:
+        _stop("the viewer step has not finished for this game; use `film run` first")
+    if runner.status(pipeline.PIPELINE, settings, storage).get("viewer") is not State.DONE:
+        _stop("the viewer step's files are out of date; use `film run` again")
+
+
 def _viewer_file(storage: LocalStorage, name: str, what: str) -> Path:
     record = cache.load_record(storage, "viewer")
-    if record is None:
-        _stop("the viewer step has not finished for this game; use `film run` first")
     if name not in record.outputs:
         _stop(f"the viewer step made no {what}; use `film run` again")
     return storage.path(f"viewer/{name}")
@@ -233,6 +239,7 @@ def score(
     storage = LocalStorage.for_game(settings.game_id)
     if not settings.clips:
         _stop("the settings have no clip to score")
+    _check_viewer(settings, storage)
     viewer = _viewer_file(storage, f"{settings.clips[0].id}.json", "file for the first clip")
     people = _viewer_file(storage, "people.parquet", "people.parquet") if truth else None
     expected = _baseline(baseline, "scores") if baseline else {}

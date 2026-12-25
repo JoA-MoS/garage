@@ -1,3 +1,4 @@
+import functools
 import json
 import os
 import signal
@@ -173,7 +174,7 @@ def viewer(ctx):
 def scored(film):
     made = step("viewer", outputs=("*.json", "people.parquet"), run=viewer)
     assert film("run", pipeline=[made]).exit_code == 0
-    return film
+    return functools.partial(film, pipeline=[made])
 
 
 def values(result) -> dict[str, str]:
@@ -252,6 +253,17 @@ def test_score_without_a_viewer_file_says_so(film, storage):
     assert not storage.root.exists()
 
 
+def test_score_refuses_files_made_with_other_settings(film):
+    made = step("viewer", outputs=("*.json", "people.parquet"), run=viewer, settings=["clips"])
+    assert film("run", pipeline=[made]).exit_code == 0
+    assert film("score", pipeline=[made]).exit_code == 0
+    longer = clip("first") | {"length_s": 2}
+    film.path.write_text(settings(clips=[longer, clip("second")]).model_dump_json())
+    result = film("score", pipeline=[made])
+    assert result.exit_code == 1 and "out of date" in result.stderr
+    assert result.stdout == ""
+
+
 def test_score_needs_a_clip(film, tmp_path):
     path = tmp_path / "no-clips.json"
     path.write_text(settings().model_dump_json())
@@ -266,7 +278,7 @@ def test_score_truth_needs_the_people_table(film, tmp_path):
         run=lambda ctx: ctx.output("first.json").write_text(json.dumps(VIEWER)),
     )
     film("run", pipeline=[only_clip])
-    result = film("score", "--truth", tmp_path / "t.csv")
+    result = film("score", "--truth", tmp_path / "t.csv", pipeline=[only_clip])
     assert result.exit_code == 1 and "people.parquet" in result.stderr
 
 

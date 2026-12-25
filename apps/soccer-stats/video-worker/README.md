@@ -291,12 +291,12 @@ Tests marked `gpu` need the graphics card and those marked `local` need private 
 command leaves both out. `tests/test_whole_pipeline.py` runs everything on a made-up game.
 
 Footage, rosters and names never belong in this public repository. Before each commit
-`tools/film-checks/check_private.py` refuses, by their file names:
+`tools/film-checks/check_private.py` refuses, by their file names (CI does so too, for each commit):
 
 - video, models and data files (such as `.mp4`, `.parquet` and `.npz`) and rosters
 - pictures and `.csv` files inside the film projects
 - whatever the pipeline writes, and the `settings.json` of a game; also any other `.json` file with
-  what only those hold
+  what only those hold. Other apps may use the common names among these, such as `settings.json`
 
 It looks for names of people only if this computer has a roster: a `.csv` file with the column `name`
 at `$GAME_FILM_DATA/_private/roster*.csv`. Without one it says that names were not checked, and the

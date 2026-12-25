@@ -98,6 +98,16 @@ def test_private_blocks_what_the_pipeline_writes_anywhere():
     assert check_private.blocked_paths(paths) == paths
 
 
+def test_private_leaves_common_names_to_the_other_apps():
+    names = ["i18n/settings.json", "groups.json", "video.json", "public/overlay.png"]
+    others = [f"{folder}/x/{name}" for folder in ("apps", "libs") for name in names]
+    assert check_private.blocked_paths(others) == []
+    film = [f"libs/soccer-stats/film-core/{name}" for name in names]
+    assert check_private.blocked_paths(film) == film
+    pictures = ["apps/x/groups.jpg", "libs/x/panorama.jpg", "apps/x/check.jpg"]
+    assert check_private.blocked_paths(pictures) == pictures
+
+
 def test_private_blocks_the_settings_of_a_game_but_not_those_of_tools():
     ok = [".vscode/settings.json", ".claude/settings.json", "app/settings.ts"]
     assert check_private.blocked_paths([*ok, "settings.json", "games/a/settings.json"]) == [
@@ -232,6 +242,56 @@ def change(tmp_path, before, after, path="n.md"):
     (root / path).write_bytes(after.encode())
     subprocess.run(["git", "add", "-A"], cwd=root, check=True)
     return root
+
+
+def commit(root, files=(), gone=(), message="x"):
+    for path, text in dict(files).items():
+        (root / path).write_text(text)
+    for path in gone:
+        (root / path).unlink()
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run(["git", "add", "-f", "-A"], cwd=root, check=True)
+    subprocess.run(["git", *identity, "commit", "-q", "-m", message], cwd=root, check=True)
+    head = ["git", "rev-parse", "HEAD"]
+    return subprocess.run(head, cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commits(root, *span, **env):
+    return subprocess.run(
+        [sys.executable, "-I", str(HERE / "check_private.py"), "--commits", *span],
+        check=False,
+        cwd=root,
+        env={"PATH": "/usr/bin:/bin", **env},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_commits_finds_a_file_that_a_later_commit_deletes(tmp_path):
+    root = repo(tmp_path, {"a.npz": "older than the range"})
+    base = commit(root)
+    commit(root, {"clip.mp4": "1", "game.json": '{"game_id": "x"}'})
+    head = commit(root, {"b.py": "x = 1\n"}, gone=["clip.mp4", "game.json"])
+    result = commits(root, f"{base}..{head}")
+    assert result.returncode == 1
+    assert "clip.mp4 (in " in result.stderr and "game.json (in " in result.stderr
+    assert "a.npz" not in result.stderr
+    assert commits(root, NX_BASE=base, NX_HEAD=head).stderr == result.stderr
+
+
+def test_commits_passes_clean_commits(tmp_path):
+    root = repo(tmp_path, {"a.py": "x = 1\n"})
+    base = commit(root)
+    commit(root, {"b.json": '{"a": 1}'})
+    result = commits(root, f"{base}..HEAD")
+    assert (result.returncode, result.stderr) == (0, "")
+
+
+@pytest.mark.parametrize("span", ["nothing..HEAD", "HEAD", "..HEAD"])
+def test_commits_fails_closed_on_a_range_it_cannot_read(tmp_path, span):
+    root = repo(tmp_path, {"a.py": "x = 1\n"})
+    commit(root)
+    assert commits(root, span).returncode == 1
 
 
 def output(result):

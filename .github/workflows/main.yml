@@ -28,8 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v3
         with:
-          # Empty, and so the pushed commit, when this is not a pull request
-          ref: ${{ github.event.pull_request.head.ref }}
+          # Empty, and so this repository and the pushed commit, when this is not a pull request
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
       - name: Derive SHAs for nx affected
         uses: nrwl/nx-set-shas@0e2d18b530b83b68263ff7b74e46b1ba300c83fc # v3
@@ -47,14 +48,14 @@ jobs:
           node-version-file: '.nvmrc'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      # For every change, whoever made it: the git hook can be skipped. Needs only python3.
+      - run: pnpm nx run soccer-stats-film-checks:check-commits
       - name: See whether Python changed
         id: python
-        # tools/film-checks and this file belong to no Nx project.
         run: |
           projects=$(pnpm --silent nx show projects --affected --projects 'tag:lang:python')
-          files=$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- tools/film-checks .husky .github/workflows/main.yml)
-          echo "Affected: ${projects:-none}; other files: ${files:-none}"
-          if [ -n "$projects$files" ]; then
+          echo "Affected: ${projects:-none}"
+          if [ -n "$projects" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - if: steps.python.outputs.changed == 'true'
@@ -62,10 +63,6 @@ jobs:
       - name: Install system libraries for the Python projects
         if: steps.python.outputs.changed == 'true'
         run: sudo apt-get update && sudo apt-get install -y ffmpeg libgl1
-      - if: steps.python.outputs.changed == 'true'
-        run: uv run --package soccer-stats-film-core ruff check tools/film-checks
-      - if: steps.python.outputs.changed == 'true'
-        run: uv run --with pytest pytest tools/film-checks -q
       - if: steps.python.outputs.changed == 'true'
         run: pnpm nx affected --target=lint --exclude='*,!tag:lang:python' --parallel --max-parallel=3
       - if: steps.python.outputs.changed == 'true'

@@ -1,6 +1,10 @@
 """Keep footage, models, the data of games and roster names out of this public repository.
 
-Usage: check_private.py --staged
+Usage: check_private.py --staged           what is about to be committed (the git hook)
+       check_private.py --commits [A..B]   every commit after A up to B (CI)
+
+Without A..B it takes $NX_BASE..$NX_HEAD, or else origin/main..HEAD. In CI there is no roster, so
+--commits looks at the kind of file and at game data, not at names.
 
 Standard library only, so the git hook can run it with the system python3.
 Names come from the `name` column of $GAME_FILM_DATA/_private/roster*.csv
@@ -34,6 +38,12 @@ OUTPUT_NAMES = {
     *("line_colour.json", "groups.json", "groups.jpg", "halves.json"),
     *("done.json", "error.txt", "question.json"),
 }
+# Of those, the names other apps use too. No picture is among them, and a game's own data is
+# recognised by its keys, below.
+COMMON_NAMES = {
+    *("video.json", "overlay.png", "groups.json", "done.json", "error.txt", "question.json"),
+    "settings.json",
+}
 # A key that only the settings of a game have, and one that only the files of its clips have.
 GAME_KEYS = re.compile(rb'"(?:game_id|b_src)"\s*:')
 # A file named roster* is data, unless it is source code about rosters.
@@ -44,10 +54,13 @@ LETTERS = r"[^\W\d_]"
 def blocked_paths(paths: list[str]) -> list[str]:
     def blocked(path: str) -> bool:
         name = PurePosixPath(path).name.lower()
+        film = path.startswith(FILM_PROJECTS)
+        if name in COMMON_NAMES and path.startswith(("apps/", "libs/")) and not film:
+            return False
         suffix = PurePosixPath(name).suffix
         if suffix in BLOCKED_SUFFIXES or name in OUTPUT_NAMES:
             return True
-        if path.startswith(FILM_PROJECTS) and suffix in FILM_SUFFIXES:
+        if film and suffix in FILM_SUFFIXES:
             return True
         if name == "settings.json":  # a game's, unless it is in the folder of a tool: .vscode
             return not PurePosixPath(path).parent.name.startswith(".")
@@ -163,6 +176,40 @@ def _added_text(path: str) -> str:
     )
 
 
+def _holds_game(path: str, blob: str) -> bool:
+    return path.lower().endswith(".json") and bool(GAME_KEYS.search(_git("cat-file", "blob", blob)))
+
+
+def check_commits(span: str) -> list[str]:
+    """Look at each commit by itself: what a later one deletes still becomes public.
+
+    Merges are left out, for they bring in what was checked before; what they change themselves is
+    in the difference between the ends.
+    """
+    base, dots, head = span.partition("..")
+    if not (base and dots and head):
+        raise ValueError(span)
+    _git("rev-parse", "--verify", f"{base}^{{commit}}")
+    commits = _git("rev-list", "--no-merges", f"{base}..{head}").decode().split()
+    listing = ("diff-tree", "-r", "--root", "--no-commit-id", "--name-only", "--no-renames")
+    seen = {(commit, (commit,)) for commit in commits} | {(head, (base, head))}
+    hits = set()
+    for at, ends in seen:
+        names = _git(*listing, "--diff-filter=d", "-z", *ends).split(b"\0")
+        paths = [os.fsdecode(name) for name in names if name]
+        short = _git("rev-parse", "--short", at).decode().strip()
+        for path in blocked_paths(paths):
+            hits.add(f"{path} (in {short}): this kind of file is never committed")
+        for path in paths:
+            if _holds_game(path, f"{at}:{path}"):
+                hits.add(f"{path} (in {short}): holds the settings or the results of a game")
+    return sorted(hits)
+
+
+def _default_span() -> str:
+    return f"{os.environ.get('NX_BASE') or 'origin/main'}..{os.environ.get('NX_HEAD') or 'HEAD'}"
+
+
 def check_staged() -> list[str]:
     names = roster_names() - allowed_words()  # first: $GAME_FILM_DATA may be relative
     # The paths git lists start at the top folder, but the ones it is given do not.
@@ -175,7 +222,7 @@ def check_staged() -> list[str]:
     hits += [
         f"{_redact(path, names)}: holds the settings or the results of a game"
         for path in paths
-        if path.lower().endswith(".json") and GAME_KEYS.search(_git("cat-file", "blob", f":{path}"))
+        if _holds_game(path, f":{path}")
     ]
     if not names:
         print(
@@ -190,11 +237,14 @@ def check_staged() -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    if argv != ["--staged"]:
-        print("usage: check_private.py --staged", file=sys.stderr)
+    commits = argv[:1] == ["--commits"] and len(argv) <= 2
+    if argv != ["--staged"] and not commits:
+        print("usage: check_private.py --staged | --commits [A..B]", file=sys.stderr)
         return 2
     try:
-        hits = check_staged()
+        hits = (
+            check_commits(argv[1] if argv[1:] else _default_span()) if commits else check_staged()
+        )
     except Exception as error:  # noqa: BLE001 - fail closed; the message could quote a roster
         print(f"check_private: could not check ({type(error).__name__})", file=sys.stderr)
         return 1
