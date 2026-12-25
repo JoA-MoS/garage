@@ -2,3 +2,14 @@
 . "$(dirname "$0")/_/husky.sh"
 
 pnpm exec lint-staged --relative #--debug 
+# Branches without the script can still commit; where it exists, its failure stops the commit.
+if [ -f tools/film-checks/check_private.py ]; then
+  # Run it, for on Windows a python3 that only opens the store may be on the PATH.
+  if ! python3 -c "" >/dev/null 2>&1; then
+    echo "pre-commit: python3 is missing. It checks that no private data gets into this public" >&2
+    echo "repository, so nothing was committed. Please install Python 3 (sudo apt install python3," >&2
+    echo "brew install python, or python.org) and commit again." >&2
+    exit 1
+  fi
+  python3 tools/film-checks/check_private.py --staged
+fi

@@ -192,6 +192,13 @@
   "defaultBase": "main",
   "plugins": [
     {
+      "plugin": "@nxlv/python",
+      "options": {
+        "packageManager": "uv",
+        "inferDependencies": true
+      }
+    },
+    {
       "plugin": "@nx/docker",
       "options": {
         "buildTarget": {

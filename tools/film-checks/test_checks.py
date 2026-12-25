@@ -1,0 +1,344 @@
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import check_generic
+import check_private
+
+HERE = Path(__file__).parent
+
+
+@pytest.fixture(autouse=True)
+def private_terms(tmp_path_factory, monkeypatch):
+    """The list of made-up team names that `check_generic` finds on this machine."""
+    data = tmp_path_factory.mktemp("data")
+    (data / "_private").mkdir()
+    (data / "_private" / "generic_terms.txt").write_text("Yaks\nstu\n\n", encoding="utf-8-sig")
+    monkeypatch.setenv("GAME_FILM_DATA", str(data))
+    return data / "_private" / "generic_terms.txt"
+
+
+def test_generic_flags_team_name(tmp_path):
+    (tmp_path / "a.py").write_text('opponent = "Yaks"\n')
+    assert check_generic.scan([tmp_path]) == [(tmp_path / "a.py", 1, "yaks")]
+
+
+def test_generic_says_when_it_has_no_list_of_teams(tmp_path, private_terms, capsys):
+    (tmp_path / "a.py").write_text('opponent = "Yaks"\n')
+    private_terms.unlink()
+    assert check_generic.main([str(tmp_path)]) == 0
+    assert "NOT checked" in capsys.readouterr().err
+    (tmp_path / "a.py").write_text('folder = "/home/me"\n')
+    assert check_generic.main([str(tmp_path)]) == 1
+
+
+def test_generic_ignores_words_that_contain_a_term(tmp_path):
+    (tmp_path / "a.py").write_text("stub = study = 1\n")
+    assert check_generic.scan([tmp_path]) == []
+
+
+def test_generic_flags_machine_paths_and_identifiers_in_sh(tmp_path):
+    (tmp_path / "run.sh").write_text(
+        "cd /home/me/x\nls /mnt/c\n./yaks_kit /mnt/cache apps/home/x\n"
+    )
+    assert [(line, term) for _, line, term in check_generic.scan([tmp_path])] == [
+        (1, "/home/"),
+        (2, "/mnt/c"),
+        (3, "yaks"),
+    ]
+
+
+def test_generic_skips_tests_and_virtualenvs(tmp_path):
+    for folder in ("tests", ".venv"):
+        (tmp_path / folder).mkdir()
+        (tmp_path / folder / "a.py").write_text('"yaks"\n')
+    assert check_generic.scan([tmp_path]) == []
+
+
+def test_generic_exit_code(tmp_path):
+    (tmp_path / "a.py").write_text('"yaks"\n')
+    assert check_generic.main([str(tmp_path)]) == 1
+    (tmp_path / "a.py").write_text("x = 1\n")
+    assert check_generic.main([str(tmp_path)]) == 0
+    assert check_generic.main([str(tmp_path / "missing")]) == 1
+
+
+def test_private_blocks_data_files():
+    assert check_private.blocked_paths(
+        ["a/x.parquet", "b/clip.MP4", "roster_2026.csv", "ok.py"]
+    ) == ["a/x.parquet", "b/clip.MP4", "roster_2026.csv"]
+
+
+def test_private_blocks_roster_by_file_name_in_any_folder():
+    assert check_private.blocked_paths(["a/b/Roster.json", "rosters.py.d/ok.py"]) == [
+        "a/b/Roster.json"
+    ]
+
+
+@pytest.mark.parametrize("suffix", [".mkv", ".M4V", ".avi", ".webm", ".npy", ".pkl"])
+def test_private_blocks_other_footage_and_arrays(suffix):
+    assert check_private.blocked_paths([f"a/x{suffix}"]) == [f"a/x{suffix}"]
+
+
+def test_private_blocks_pictures_and_tables_in_the_film_projects_only():
+    film = [
+        "apps/soccer-stats/video-worker/tests/crop.PNG",
+        "libs/soccer-stats/film-core/marks.csv",
+        "libs/soccer-stats/film-vision/a/frame.jpeg",
+        "tools/film-checks/shirt.webp",
+    ]
+    others = ["apps/soccer-stats/ui/public/icons/icon-180.png", "libs/other/prices.csv"]
+    assert check_private.blocked_paths(film + others) == film
+
+
+def test_private_blocks_what_the_pipeline_writes_anywhere():
+    paths = ["docs/groups.jpg", "Panorama.jpg", "a/b/done.json", "x/error.txt", "question.json"]
+    assert check_private.blocked_paths(paths) == paths
+
+
+def test_private_blocks_the_settings_of_a_game_but_not_those_of_tools():
+    ok = [".vscode/settings.json", ".claude/settings.json", "app/settings.ts"]
+    assert check_private.blocked_paths([*ok, "settings.json", "games/a/settings.json"]) == [
+        "settings.json",
+        "games/a/settings.json",
+    ]
+
+
+def test_private_blocks_nothing_that_is_tracked():
+    listing = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=HERE.parents[1], check=True, capture_output=True, text=True
+    )
+    assert check_private.blocked_paths(listing.stdout.split("\0")) == []
+
+
+def test_private_reports_location_not_the_name():
+    msg = check_private.name_hits({"notes.md": "Zebediah scored"}, names={"zebediah"})
+    assert msg == ["notes.md:1: contains a roster name"]
+
+
+def test_private_redacts_a_name_in_a_path():
+    msg = check_private.name_hits({"clips/zebediah_goal.md": "ok\n"}, names={"zebediah"})
+    assert msg == ["clips/***_goal.md: path contains a roster name"]
+
+
+# The staged check, run the way the hook runs it: system python, a real git index.
+
+
+def repo(tmp_path, files):
+    root = tmp_path / "repo"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    for path, text in files.items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+    subprocess.run(["git", "add", "-f", "-A"], cwd=root, check=True)
+    return root
+
+
+def roster(tmp_path, text="number,name\n7,Zebediah Quill\n"):
+    folder = tmp_path / "data" / "_private"
+    folder.mkdir(parents=True)
+    (folder / "roster_x.csv").write_text(text, encoding="utf-8-sig")
+    return tmp_path / "data"
+
+
+def staged(root, data, cwd=None):
+    return subprocess.run(
+        [sys.executable, "-I", str(HERE / "check_private.py"), "--staged"],
+        check=False,
+        cwd=cwd or root,
+        env={"PATH": "/usr/bin:/bin", "GAME_FILM_DATA": str(data)},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_staged_passes_a_clean_commit(tmp_path):
+    result = staged(repo(tmp_path, {"a.py": "x = 1\n"}), roster(tmp_path))
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_staged_blocks_data_file_without_a_roster_folder(tmp_path):
+    result = staged(repo(tmp_path, {"a/x.npz": "1", "n.md": "Zebediah\n"}), tmp_path / "none")
+    assert result.returncode == 1
+    assert "a/x.npz" in result.stderr
+    assert "n.md" not in result.stderr
+
+
+@pytest.mark.parametrize("text", [None, "number,name\n7,\n"])
+def test_staged_says_when_there_are_no_names_to_look_for(tmp_path, text):
+    data = tmp_path / "none" if text is None else roster(tmp_path, text)
+    result = staged(repo(tmp_path, {"n.md": "Zebediah\n"}), data)
+    assert result.returncode == 0
+    assert "NOT checked" in result.stderr
+    assert "$GAME_FILM_DATA/_private/roster*.csv" in result.stderr
+
+
+@pytest.mark.parametrize("text", ['{"game_id": "x"}', '{"b": [],\n "b_src" : []}'])
+def test_staged_blocks_settings_and_results_under_any_name(tmp_path, text):
+    files = {"a/first.json": text, "a/other.json": '{"game": 1}', "a.py": 'x = {"game_id": 1}\n'}
+    result = staged(repo(tmp_path, files), roster(tmp_path))
+    assert result.returncode == 1
+    assert result.stderr == (
+        "check_private: a/first.json: holds the settings or the results of a game\n"
+    )
+
+
+def test_staged_reads_the_index_and_never_prints_the_name(tmp_path):
+    root = repo(tmp_path, {"n.md": "hi\nquill's pass\n"})
+    (root / "n.md").write_text("clean now\n")
+    result = staged(root, roster(tmp_path))
+    assert result.returncode == 1
+    assert "n.md:2: contains a roster name" in result.stderr
+    assert "quill" not in (result.stdout + result.stderr).lower()
+
+
+def test_staged_redacts_a_name_in_a_blocked_path(tmp_path):
+    result = staged(repo(tmp_path, {"zebediah.mp4": "1"}), roster(tmp_path))
+    assert result.returncode == 1
+    assert "***.mp4" in result.stderr
+    assert "zebediah" not in (result.stdout + result.stderr).lower()
+
+
+@pytest.mark.parametrize("text", ["number,player\n7,Zebediah\n", ""])
+def test_staged_fails_closed_on_a_roster_without_a_name_column(tmp_path, text):
+    result = staged(repo(tmp_path, {"a.py": "x = 1\n"}), roster(tmp_path, text))
+    assert result.returncode == 1
+    assert "zebediah" not in (result.stdout + result.stderr).lower()
+
+
+def test_staged_fails_closed_outside_a_repository(tmp_path):
+    assert staged(tmp_path, tmp_path / "none").returncode == 1
+
+
+@pytest.mark.parametrize("suffix", [".py", ".ts", ".TSX", ".js", ".jsx", ".mjs", ".css"])
+def test_private_allows_source_files_named_roster(suffix):
+    assert check_private.blocked_paths([f"ui/roster.view{suffix}"]) == []
+
+
+def test_private_still_blocks_roster_data_and_blocked_suffixes():
+    paths = ["a/roster.json", "roster", "roster.ts.csv", "roster.py.npz"]
+    assert check_private.blocked_paths(paths) == paths
+
+
+def change(tmp_path, before, after, path="n.md"):
+    """A repo with `before` committed and `after` staged."""
+    root = repo(tmp_path, {path: before})
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run(["git", *identity, "commit", "-q", "-m", "x"], cwd=root, check=True)
+    (root / path).write_bytes(after.encode())
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    return root
+
+
+def output(result):
+    return (result.stdout + result.stderr).lower()
+
+
+def test_staged_ignores_a_name_on_an_unchanged_line(tmp_path):
+    root = change(tmp_path, "a\nZebediah\nb\n", "a\nZebediah\nb\nmore\n")
+    result = staged(root, roster(tmp_path))
+    assert (result.returncode, output(result)) == (0, "")
+
+
+def test_staged_ignores_a_removed_name(tmp_path):
+    root = change(tmp_path, "a\nZebediah\n", "a\n")
+    assert staged(root, roster(tmp_path)).returncode == 0
+
+
+def test_staged_reports_only_added_lines_with_new_file_numbers(tmp_path):
+    before = "a\nZebediah\nb\n"
+    after = "top\na\nZebediah\nb\nQuill again\n"
+    result = staged(change(tmp_path, before, after), roster(tmp_path))
+    assert result.returncode == 1
+    assert result.stderr == "check_private: n.md:5: contains a roster name\n"
+    assert "zebediah" not in output(result) and "quill" not in output(result)
+
+
+def test_staged_counts_lines_as_git_does(tmp_path):
+    result = staged(change(tmp_path, "a\n", "a\nx\x0cy\r\nZebediah\n"), roster(tmp_path))
+    assert result.stderr == "check_private: n.md:3: contains a roster name\n"
+
+
+def test_staged_reads_utf16_files(tmp_path):
+    root = repo(tmp_path, {"a.py": "x = 1\n"})
+    (root / "n.txt").write_text("hi\nZebediah\n", encoding="utf-16")
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    result = staged(root, roster(tmp_path))
+    assert result.stderr == "check_private: n.txt:2: contains a roster name\n"
+
+
+def test_staged_ignores_a_name_in_the_path_of_a_changed_file(tmp_path):
+    root = change(tmp_path, "a\n", "b\n", path="zebediah.md")
+    result = staged(root, roster(tmp_path))
+    assert (result.returncode, output(result)) == (0, "")
+
+
+def test_staged_checks_the_text_of_a_changed_file_with_a_name_in_its_path(tmp_path):
+    root = change(tmp_path, "a\n", "a\nQuill\n", path="zebediah.md")
+    result = staged(root, roster(tmp_path))
+    assert result.stderr == "check_private: ***.md:2: contains a roster name\n"
+
+
+@pytest.mark.parametrize("keep_old", [False, True])
+def test_staged_checks_the_path_of_a_renamed_or_copied_file(tmp_path, keep_old):
+    root = change(tmp_path, "a\nb\nc\n", "a\nb\nc\n")
+    (root / "zebediah.md").write_bytes((root / "n.md").read_bytes())
+    if not keep_old:
+        (root / "n.md").unlink()
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    result = staged(root, roster(tmp_path))
+    assert result.stderr == "check_private: ***.md: path contains a roster name\n"
+
+
+@pytest.mark.parametrize("path", ["n.md", "sub/n.md", "other/n.md"])
+def test_staged_works_from_a_subdirectory(tmp_path, path):
+    root = repo(tmp_path, {"sub/a.py": "x = 1\n", path: "hi\nZebediah\n"})
+    result = staged(root, roster(tmp_path), cwd=root / "sub")
+    assert result.returncode == 1
+    assert result.stderr == f"check_private: {path}:2: contains a roster name\n"
+
+
+def test_staged_skips_allowed_words(tmp_path):
+    data = roster(tmp_path)
+    (data / "_private" / "allowed_words.txt").write_text("QUILL\n\n", encoding="utf-8-sig")
+    result = staged(repo(tmp_path, {"n.md": "a quill pen\nZebediah\n"}), data)
+    assert result.stderr == "check_private: n.md:2: contains a roster name\n"
+
+
+# The hook's own lines, run as husky runs them (`sh -e`).
+
+
+def hook(root, path="/usr/bin:/bin"):
+    lines = (HERE.parents[1] / ".husky" / "pre-commit").read_text().splitlines()
+    ours = lines[next(i for i, line in enumerate(lines) if "lint-staged" in line) + 1 :]
+    return subprocess.run(
+        ["/bin/sh", "-e", "-c", "\n".join(ours)],
+        check=False,
+        cwd=root,
+        env={"PATH": path, "GAME_FILM_DATA": str(root / "none")},
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_hook_lets_a_branch_without_the_script_commit(tmp_path):
+    assert hook(repo(tmp_path, {"a.py": "x = 1\n"})).returncode == 0
+
+
+def test_hook_fails_closed_when_the_script_exists(tmp_path):
+    script = (HERE / "check_private.py").read_text()
+    root = repo(tmp_path, {"tools/film-checks/check_private.py": script, "a.npz": "1"})
+    result = hook(root)
+    assert result.returncode != 0
+    assert "a.npz" in result.stderr
+
+
+def test_hook_says_what_to_do_without_python(tmp_path):
+    root = repo(tmp_path, {"tools/film-checks/check_private.py": ""})
+    result = hook(root, path=str(tmp_path / "empty"))
+    assert result.returncode == 1
+    assert "python3" in result.stderr and "install" in result.stderr

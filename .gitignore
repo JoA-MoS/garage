@@ -95,3 +95,9 @@ Pulumi.*.yaml
 
 /.remember
 .expo/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

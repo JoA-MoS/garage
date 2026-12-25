@@ -17,7 +17,65 @@ env:
   DOCKER_PASSWORD: ${{secrets.DOCKER_PASSWORD}}
 
 jobs:
+  # Lint and tests of the projects tagged lang:python. When none of them is affected it installs no
+  # Python and no FFmpeg, and passes.
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Fail when uv.lock is out of date instead of silently resolving again
+      UV_LOCKED: '1'
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          # Empty, and so the pushed commit, when this is not a pull request
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Derive SHAs for nx affected
+        uses: nrwl/nx-set-shas@0e2d18b530b83b68263ff7b74e46b1ba300c83fc # v3
+      - name: Ensure affected base exists in history
+        # The tracked "last successful run" SHA can be orphaned by a history
+        # rewrite; fall back to HEAD~1 so nx affected doesn't crash
+        run: |
+          if ! git cat-file -e "$NX_BASE" 2>/dev/null; then
+            echo "Base $NX_BASE not found in history; falling back to HEAD~1"
+            echo "NX_BASE=$(git rev-parse HEAD~1)" >> "$GITHUB_ENV"
+          fi
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@v3
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: See whether Python changed
+        id: python
+        # tools/film-checks and this file belong to no Nx project.
+        run: |
+          projects=$(pnpm --silent nx show projects --affected --projects 'tag:lang:python')
+          files=$(git diff --name-only "$NX_BASE" "$NX_HEAD" -- tools/film-checks .husky .github/workflows/main.yml)
+          echo "Affected: ${projects:-none}; other files: ${files:-none}"
+          if [ -n "$projects$files" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.python.outputs.changed == 'true'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install system libraries for the Python projects
+        if: steps.python.outputs.changed == 'true'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libgl1
+      - if: steps.python.outputs.changed == 'true'
+        run: uv run --package soccer-stats-film-core ruff check tools/film-checks
+      - if: steps.python.outputs.changed == 'true'
+        run: uv run --with pytest pytest tools/film-checks -q
+      - if: steps.python.outputs.changed == 'true'
+        run: pnpm nx affected --target=lint --exclude='*,!tag:lang:python' --parallel --max-parallel=3
+      - if: steps.python.outputs.changed == 'true'
+        run: pnpm nx affected --target=test --exclude='*,!tag:lang:python' --parallel --max-parallel=2
+
   main:
+    # This job publishes too (release), so it waits for the Python checks. It runs even if they fail,
+    # and fails itself before it publishes: a skipped job would count as passed.
+    needs: python
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       # consider creating reusable action for this
@@ -48,11 +106,14 @@ jobs:
           node-version-file: '.nvmrc'
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm nx affected --target=lint --parallel --max-parallel=3
-      - run: pnpm nx affected --target=test --parallel --max-parallel=2
+      - run: pnpm nx affected --target=lint --exclude=tag:lang:python --parallel --max-parallel=3
+      - run: pnpm nx affected --target=test --exclude=tag:lang:python --parallel --max-parallel=2
       - run: pnpm nx affected --target=build --parallel --max-parallel=3
       # Deployment is handled by deploy-soccer-stats.yml. Keep CI limited to
       # validation so unrelated Vercel deploy targets do not pollute GitHub's
       # production deployment history for the Soccer Stats app.
+      - name: Stop before publishing if the Python checks did not pass
+        if: needs.python.result != 'success'
+        run: exit 1
       - run: pnpm nx affected --target=docker-build
       - run: pnpm nx affected --target=release

@@ -1,0 +1,43 @@
+{
+  "name": "soccer-stats-video-worker",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/soccer-stats/video-worker/src",
+  "projectType": "application",
+  "tags": ["domain:sports", "lang:python"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock",
+        "{workspaceRoot}/tools/film-checks/check_generic.py"
+      ],
+      "options": {
+        "cwd": "apps/soccer-stats/video-worker",
+        "parallel": false,
+        "commands": [
+          "uv run ruff check .",
+          {
+            "command": "uv run python ../../../tools/film-checks/check_generic.py .",
+            "forwardAllArgs": false
+          }
+        ]
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock",
+        "{workspaceRoot}/tools/film-checks/check_private.py"
+      ],
+      "options": {
+        "cwd": "apps/soccer-stats/video-worker",
+        "command": "uv run pytest -m \"not gpu and not local\""
+      }
+    }
+  }
+}

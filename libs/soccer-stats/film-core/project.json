@@ -1,0 +1,42 @@
+{
+  "name": "soccer-stats-film-core",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/soccer-stats/film-core/src",
+  "projectType": "library",
+  "tags": ["domain:sports", "lang:python"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock",
+        "{workspaceRoot}/tools/film-checks/check_generic.py"
+      ],
+      "options": {
+        "cwd": "libs/soccer-stats/film-core",
+        "parallel": false,
+        "commands": [
+          "uv run ruff check .",
+          {
+            "command": "uv run python ../../../tools/film-checks/check_generic.py .",
+            "forwardAllArgs": false
+          }
+        ]
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/pyproject.toml",
+        "{workspaceRoot}/uv.lock"
+      ],
+      "options": {
+        "cwd": "libs/soccer-stats/film-core",
+        "command": "uv run pytest -m \"not gpu and not local\""
+      }
+    }
+  }
+}
