@@ -63,10 +63,10 @@ describe('gateway', () => {
   ): AsyncGenerator<LiveEvent> {
     const results = browser.iterate<Record<string, LiveEvent>>({
       query: `subscription { ${name}Events { user connection number } }`,
-      extensions: authorization ? { authorization } : undefined,
+      extensions: authorization === undefined ? undefined : { authorization },
     });
     for await (const { data, errors } of results) {
-      if (errors) throw new Error(JSON.stringify(errors));
+      if (errors) throw Object.assign(new Error(), errors[0]);
       if (data) yield data[`${name}Events`];
     }
   }
@@ -99,6 +99,12 @@ describe('gateway', () => {
       events.forEach(({ value }, index) => received[index].push(value));
     }
     return received;
+  }
+
+  /** Waits until the gateway has logged why it lost a subgraph connection. */
+  async function waitForLog(subgraph: FakeSubgraph, reason: string) {
+    const entry = new RegExp(`subgraph: "${subgraph.name}"\\s+${reason}`);
+    while (!entry.test(gateway.output())) await delay(20);
   }
 
   it('query forwards the Authorization header', async () => {
@@ -158,8 +164,41 @@ describe('gateway', () => {
 
   it('an expired token alone is refused', async () => {
     const browser = await openBrowser(fakeToken('user-a', -1_000));
-    await expect(follow(browser, video).next()).rejects.toThrow();
+    await expect(follow(browser, video).next()).rejects.toMatchObject({
+      extensions: { code: 'UNAUTHENTICATED' },
+    });
+    await waitForLog(video, 'code: 4403\\s+reason: "Forbidden"');
   });
+
+  it.each([
+    ['later', 60_000, 40_000],
+    ['earlier', 40_000, 60_000],
+  ])(
+    "a subscription's own token decides, though the connection's expires %s",
+    async (_when, connectionLifeMs, operationLifeMs) => {
+      const browser = await openBrowser(fakeToken('user-a', connectionLifeMs));
+      const [events] = await receive(
+        video,
+        [follow(browser, video, fakeToken('user-b', operationLifeMs))],
+        3,
+      );
+      expect(events.map(({ user }) => user)).toEqual(Array(3).fill('user-b'));
+    },
+  );
+
+  it.each([
+    ['expired', fakeToken('user-b', -1_000)],
+    ['unreadable', 'Bearer not-a-token'],
+    ['empty', ''],
+  ])(
+    "an %s token is refused, though the connection's is valid",
+    async (_state, authorization) => {
+      const browser = await openBrowser(fakeToken('user-a'));
+      await expect(
+        follow(browser, video, authorization).next(),
+      ).rejects.toMatchObject({ extensions: { code: 'UNAUTHENTICATED' } });
+    },
+  );
 
   it('two users never share a subgraph connection', async () => {
     const users = ['user-a', 'user-b', 'user-a', 'user-b'];
@@ -196,13 +235,13 @@ describe('gateway', () => {
       await delay(1_000);
 
       const ended = follower.next().then(
-        ({ done }) => (done ? 'completed' : 'still going'),
-        () => 'failed',
+        () => 'still going',
+        ({ extensions }) => extensions.code,
       );
       await video.restart();
       expect(
         await Promise.race([ended, delay(15_000, 'hanging', { ref: false })]),
-      ).toMatch(/completed|failed/);
+      ).toBe('DOWNSTREAM_SERVICE_ERROR');
 
       const [events] = await receive(
         video,
@@ -219,6 +258,33 @@ describe('gateway', () => {
     },
   );
 
+  it('a subgraph that never acknowledges does not hang the client', async () => {
+    video.acknowledgeConnections(false);
+    try {
+      const browser = await openBrowser(fakeToken('user-a'));
+      await expect(follow(browser, video).next()).rejects.toMatchObject({
+        extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+      });
+      await waitForLog(video, 'code: 4504');
+    } finally {
+      video.acknowledgeConnections(true);
+    }
+  });
+
+  it('a subgraph that falls silent does not hang the client', async () => {
+    const follower = follow(await openBrowser(fakeToken('user-a')), video);
+    await receive(video, [follower], 1);
+    video.pauseConnections();
+    try {
+      await expect(follower.next()).rejects.toMatchObject({
+        extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+      });
+      await waitForLog(video, 'code: 4499');
+    } finally {
+      video.resumeConnections();
+    }
+  });
+
   it('an idle subscription survives 90 s', async () => {
     const browser = await openBrowser(fakeToken('user-a'));
     const follower = follow(browser, video);
@@ -228,4 +294,10 @@ describe('gateway', () => {
     video.sendEvent();
     expect(await next).toMatchObject({ value: { user: 'user-a' } });
   }, 120_000);
+
+  it('never logs a token', () => {
+    const [tokenStart] = fakeToken('user-a').replace('Bearer ', '').split('.');
+    expect(gateway.output()).toContain('Listening');
+    expect(gateway.output()).not.toContain(tokenStart);
+  });
 });

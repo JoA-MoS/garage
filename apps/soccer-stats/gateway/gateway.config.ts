@@ -3,10 +3,8 @@ import {
   GatewayPlugin,
   HTTPTransport,
 } from '@graphql-hive/gateway';
-import { print } from 'graphql';
-import { createClient } from 'graphql-ws';
 
-import { newestToken } from './src/subscription-token';
+import { subgraphSubscriptions } from './src/subgraph-subscriptions';
 
 interface SignInContext {
   /** Sent to the subgraphs, which verify it. */
@@ -14,22 +12,20 @@ interface SignInContext {
 }
 
 /**
- * Queries carry their token in a header. Live updates carry one from when the
- * browser's socket opened, which may have expired since, and a fresh one with
- * each subscription.
+ * The most specific token decides who is asking: the one sent with the
+ * operation, else the request's header, else the one from when the browser's
+ * socket opened. A bad one is passed on for the subgraph to refuse, for another
+ * token could belong to someone else.
  */
 const signInPlugin: GatewayPlugin<SignInContext> = {
   onContextBuilding({ context, extendContext }) {
-    const candidates: unknown[] = [
-      context.request?.headers.get('authorization'),
-      context.connectionParams?.['authorization'],
-      context.params?.extensions?.['authorization'],
-    ];
-    extendContext({
-      subgraphAuthorization: newestToken(
-        ...candidates.filter((value) => typeof value === 'string'),
-      ),
-    });
+    const extensions = context.params?.extensions ?? {};
+    const token =
+      'authorization' in extensions
+        ? String(extensions['authorization'])
+        : (context.request?.headers.get('authorization') ??
+          context.connectionParams?.['authorization']);
+    extendContext({ subgraphAuthorization: token });
   },
 };
 
@@ -66,23 +62,6 @@ export const gatewayConfig = defineConfig<SignInContext>({
   },
   transports: {
     http: HTTPTransport,
-    // Hive's own "ws" transport retries a lost or refused connection for over
-    // 30 s, silently and with the token it started with. This one tells the
-    // browser at once, so it can subscribe again with a fresh token. It also
-    // opens a connection per subscription, so no two users can share one.
-    ws: {
-      getSubgraphExecutor:
-        ({ transportEntry }) =>
-        ({ context, document, variables }) =>
-          createClient({
-            url: String(transportEntry.location).replace(/^http/, 'ws'),
-            connectionParams: { authorization: context?.subgraphAuthorization },
-            retryAttempts: 0,
-            // graphql-ws and Hive type the same results slightly differently
-          }).iterate({
-            query: print(document),
-            variables,
-          }) as AsyncIterable<never>,
-    },
+    ws: subgraphSubscriptions,
   },
 });

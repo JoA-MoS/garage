@@ -33,6 +33,7 @@ export async function startFakeSubgraph({
   const events = new EventEmitter().setMaxListeners(0);
   let connections = 0;
   let sent = 0;
+  let acknowledges = true;
 
   const typeDefs = parse(/* GraphQL */ `
     extend schema
@@ -94,6 +95,7 @@ export async function startFakeSubgraph({
         schema,
         // Same settings as the stats API (app.module.ts)
         onConnect: ({ connectionParams, extra }) => {
+          if (!acknowledges) return new Promise<never>(() => undefined);
           try {
             extra.user = verifyFakeToken(connectionParams?.['authorization']);
             extra.connection = ++connections;
@@ -131,6 +133,13 @@ export async function startFakeSubgraph({
     waitForSubscribers: async (count: number) => {
       while (events.listenerCount('event') !== count) await delay(20);
     },
+    /** While false, new connections open but are never acknowledged. */
+    acknowledgeConnections: (value: boolean) => (acknowledges = value),
+    /** Stops answering, as if the machine vanished, but closes nothing. */
+    pauseConnections: () =>
+      running.sockets.clients.forEach((socket) => socket.pause()),
+    resumeConnections: () =>
+      running.sockets.clients.forEach((socket) => socket.resume()),
     stop,
     restart: async () => {
       await stop();

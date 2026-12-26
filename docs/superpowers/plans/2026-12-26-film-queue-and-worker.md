@@ -67,7 +67,7 @@ apps/soccer-stats/api/
   schema.graphql                            committed subgraph schema
   src/modules/federation/                   entity lookups with their access checks
 apps/soccer-stats/gateway/
-  src/subscription-token.ts                 which token goes to the subgraphs
+  src/subgraph-subscriptions.ts             live updates from the subgraphs
   src/compose.ts                            subgraph schemas -> supergraph
   gateway.config.ts  supergraph.graphql  public.graphql
   tests/                                    spike tests, whole-system test
@@ -96,35 +96,28 @@ This is a gate. Nothing else starts until it passes.
 
 **Files:**
 
-- Create: `apps/soccer-stats/gateway/{project.json,tsconfig*.json,jest.config.ts,eslint.config.mjs,gateway.config.ts}`, `src/subscription-token.ts`, `src/subscription-token.spec.ts`
-- Create: `tests/support/fake-subgraph.ts`, `tests/gateway.spec.ts`
+- Create: `apps/soccer-stats/gateway/{project.json,tsconfig*.json,jest.config.ts,eslint.config.mjs,gateway.config.ts}`, `src/subgraph-subscriptions.ts`
+- Create: `tests/support/{fake-subgraph,fake-token,gateway-process}.ts`, `tests/gateway.spec.ts`
 - Modify: `package.json` (`@graphql-hive/gateway`, `@theguild/federation-composition`, `@apollo/subgraph`)
 
 **Interfaces:**
 
-- Produces: `newestToken(...candidates: (string | undefined)[]): string | undefined` returns the bearer value with the latest `exp`. It only decodes; subgraphs verify.
+- Produces: `subgraphSubscriptions`, the gateway's `ws` transport: one connection per subscription, no retries. A refused token reaches the browser as `UNAUTHENTICATED`, a lost or silent subgraph as `DOWNSTREAM_SERVICE_ERROR`; both are logged with the subgraph, close code and reason.
 - Produces: `gateway.config.ts` reading `SUPERGRAPH` (default `./supergraph.graphql`), `PORT` (default 3335), `STATS_API_URL`, `VIDEO_API_URL`.
-- Produces: `startFakeSubgraph({ name, port, tokenLifeMs })`. It checks the token once, in `onConnect`, exactly as `apps/soccer-stats/api/src/app/app.module.ts` does, and its subscription returns the token's user on every event.
+- Produces: `startFakeSubgraph({ name, port })` and `fakeToken(user, lifeMs)`. The subgraph checks the token once, in `onConnect`, exactly as `apps/soccer-stats/api/src/app/app.module.ts` does, and its subscription returns the token's user on every event.
 
-**How the token travels:** the browser sends one token when its socket opens (`connectionParams.authorization`) and a fresh one with each subscription (`extensions.authorization`). A plugin puts `newestToken(both)` on the context as `subgraphAuthorization`. The gateway opens subgraph sockets with it:
+**How the token travels:** the browser sends one token when its socket opens (`connectionParams.authorization`) and a fresh one with each subscription (`extensions.authorization`). A plugin puts the most specific one on the context as `subgraphAuthorization`: the operation's `extensions.authorization`, else the HTTP `authorization` header, else the connection's. The tokens are not decoded or compared, for they may belong to different people. A bad operation token is refused by the subgraph; the gateway never falls back to another. `subgraphSubscriptions` opens each subgraph connection with `subgraphAuthorization`:
 
 ```ts
 transportEntries: {
   '*.http': {
-    options: {
-      subscriptions: {
-        kind: 'ws',
-        location: '/api/graphql',
-        options: {
-          connectionParams: { authorization: '{context.subgraphAuthorization}' },
-        },
-      },
-    },
+    options: { subscriptions: { kind: 'ws', location: '/api/graphql' } },
   },
 },
+transports: { http: HTTPTransport, ws: subgraphSubscriptions },
 ```
 
-- [ ] **Step 1: Write `subscription-token.spec.ts`:** the later `exp` wins in either order; an undecodable value loses to a valid one; no candidates gives `undefined`.
+- [ ] **Step 1: Cover the choice of token in `gateway.spec.ts`:** user A's connection with user B's operation token gives only B's data, whichever expires later; an unusable operation token is refused although the connection's is valid.
 - [ ] **Step 2: Write `gateway.spec.ts`** against the real gateway process and two fake subgraphs:
 
 | Test                                                         | Must hold                                                                      |
@@ -138,7 +131,7 @@ transportEntries: {
 | `an idle subscription survives 90 s`                         | an event sent after 90 s of silence arrives                                    |
 
 - [ ] **Step 3: Run** `pnpm nx test soccer-stats-gateway`. Expected: FAIL, no gateway config.
-- [ ] **Step 4: Implement** `newestToken`, the plugin and the config. Set the gateway's query header forwarding with `propagateHeaders.fromClientToSubgraphs`, `authorization` only.
+- [ ] **Step 4: Implement** the plugin, `subgraphSubscriptions` and the config. Set the gateway's query header forwarding with `propagateHeaders.fromClientToSubgraphs`, `authorization` only.
 - [ ] **Step 5: Run again.** Expected: PASS, five times in a row with `--skip-nx-cache`.
 - [ ] **Step 6: Decide.** All seven pass: Hive stays; add a line saying so under "Gateway choice" in the spec. Any fails and has no fix in the gateway's own configuration: **stop and show the coach** what failed, with the spec's two fallbacks (Cosmo Router, or live updates straight from each API). Do not pick one alone.
 - [ ] **Step 7: Commit** `feat(soccer-stats): prove live updates and sign-in through Hive Gateway`
