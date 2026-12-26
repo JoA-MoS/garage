@@ -1,0 +1,44 @@
+name: Set up the workspace
+description: >-
+  Installs what the affected projects need, and sets NX_BASE and NX_HEAD. Run it after a checkout
+  with fetch-depth 0. A project in a new language needs a step here, and nothing in the workflows.
+
+runs:
+  using: composite
+  steps:
+    - name: Derive SHAs for nx affected
+      uses: nrwl/nx-set-shas@0e2d18b530b83b68263ff7b74e46b1ba300c83fc # v3
+    - name: Ensure affected base exists in history
+      # The tracked "last successful run" SHA can be orphaned by a history
+      # rewrite; fall back to HEAD~1 so nx affected doesn't crash
+      shell: bash
+      run: |
+        if ! git cat-file -e "$NX_BASE" 2>/dev/null; then
+          echo "Base $NX_BASE not found in history; falling back to HEAD~1"
+          echo "NX_BASE=$(git rev-parse HEAD~1)" >> "$GITHUB_ENV"
+        fi
+
+    - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+    - uses: actions/setup-node@v3
+      with:
+        node-version-file: '.nvmrc'
+        cache: pnpm
+    - shell: bash
+      run: pnpm install --frozen-lockfile --ignore-scripts
+
+    # Python, only for a change that affects a project tagged lang:python
+    - name: See whether Python is needed
+      id: python
+      shell: bash
+      run: |
+        projects=$(pnpm --silent nx show projects --affected --projects 'tag:lang:python')
+        echo "Affected: ${projects:-none}"
+        if [ -n "$projects" ]; then
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+        fi
+    - if: steps.python.outputs.needed == 'true'
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+    - name: Install system libraries for the Python projects
+      if: steps.python.outputs.needed == 'true'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y ffmpeg libgl1

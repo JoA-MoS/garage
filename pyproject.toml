@@ -1,0 +1,20 @@
+# uv workspace for the Python projects in this Nx monorepo. Nothing here is installed itself.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = [
+  "libs/soccer-stats/film-core",
+  "libs/soccer-stats/film-vision",
+  "apps/soccer-stats/video-worker",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.ruff]
+line-length = 100
+# So import sorting knows the member packages are first-party.
+src = ["libs/soccer-stats/*/src", "apps/soccer-stats/*/src", "tools/film-checks"]

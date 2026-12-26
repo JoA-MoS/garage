@@ -1,0 +1,49 @@
+[project]
+name = "soccer-stats-film-vision"
+version = "0.1.0"
+description = "Frame reading and model inference for film analysis"
+requires-python = ">=3.12,<3.14"
+# opencv-python, not the headless wheel: ultralytics, supervision and trackers
+# require it, and two cv2 wheels in one environment overwrite each other.
+dependencies = [
+  "soccer-stats-film-core",
+  "opencv-python",
+]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+# Not a default group: CI has no GPU. `uv sync --all-packages --group gpu`
+gpu = [
+  "torch",
+  "torchvision",
+  "ultralytics",
+  "trackers>=2.7.1",
+  "supervision",
+  "tensorrt-cu12>=10.8,<11; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.14'",
+  "onnx>=1.12,<2; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.14'",
+  "onnxslim>=0.1.82; sys_platform == 'linux' and platform_machine == 'x86_64' and python_version < '3.14'",
+  "timm",
+  "pytorch-lightning",
+  "nltk",
+]
+
+[tool.uv.sources]
+soccer-stats-film-core = { workspace = true }
+torch = { index = "pytorch-cu128" }
+torchvision = { index = "pytorch-cu128" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/film_vision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = [
+  "gpu: needs CUDA",
+  "ffmpeg: needs ffmpeg",
+  "local: needs private files on this machine",
+]

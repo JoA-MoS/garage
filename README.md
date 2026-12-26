@@ -79,3 +79,8 @@ pnpm nx graph
 ## Nx Cloud
 
 This workspace uses Nx Cloud for distributed caching. Visit [Nx Cloud](https://nx.app/) to learn more.
+
+## License
+
+[AGPL-3.0](./LICENSE). You may use, change and share this code. If you share a changed version, or let
+others use one over a network, you must offer them its source under the same license.

@@ -1,3 +1,6 @@
+# The same steps for every project: Nx knows which projects a change affects and how each of them is
+# checked. A new project needs no change here, only targets with the names used below; a Python
+# project also needs the tag lang:python. Languages are installed by .github/actions/setup.
 name: CI
 on:
   push:
@@ -12,47 +15,43 @@ on:
 env:
   # Nx Cloud org is disabled — run everything locally on the runner
   NX_NO_CLOUD: 'true'
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  DOCKER_USERNAME: ${{secrets.DOCKER_USERNAME}}
-  DOCKER_PASSWORD: ${{secrets.DOCKER_PASSWORD}}
+  # Fail when uv.lock is out of date instead of silently resolving again
+  UV_LOCKED: '1'
 
 jobs:
-  main:
-    runs-on: ubuntu-latest
+  check:
+    # Not ubuntu-latest: the film projects are tested with the FFmpeg 6 of this version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read # for the last successful run, which nx affected compares with
+      contents: read
     steps:
-      # consider creating reusable action for this
+      # For a pull request this is the result of merging it, also when it comes from a fork
       - uses: actions/checkout@v3
-        name: Checkout [Trunk]
-        if: ${{ github.event_name != 'pull_request' }}
         with:
           fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # For every change, whoever made it: the git hook can be skipped
+      - run: pnpm nx run soccer-stats-film-checks:check-commits
+      - run: pnpm nx affected -t lint test build docker-build --parallel=3
+
+  # Deployment is handled by deploy-soccer-stats.yml. Keep CI limited to
+  # validation and releases so unrelated Vercel deploy targets do not pollute
+  # GitHub's production deployment history for the Soccer Stats app.
+  publish:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+      DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+    steps:
       - uses: actions/checkout@v3
-        name: Checkout [PR]
-        if: ${{ github.event_name == 'pull_request' }}
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
           fetch-depth: 0
-      - name: Derive appropriate SHAs for base and head for `nx affected` commands
-        uses: nrwl/nx-set-shas@v3
-      - name: Ensure affected base exists in history
-        # The tracked "last successful run" SHA can be orphaned by a history
-        # rewrite; fall back to HEAD~1 so nx affected doesn't crash
-        run: |
-          if ! git cat-file -e "$NX_BASE" 2>/dev/null; then
-            echo "Base $NX_BASE not found in history; falling back to HEAD~1"
-            echo "NX_BASE=$(git rev-parse HEAD~1)" >> "$GITHUB_ENV"
-          fi
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v3
-        with:
-          node-version-file: '.nvmrc'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - run: pnpm nx affected --target=lint --parallel --max-parallel=3
-      - run: pnpm nx affected --target=test --parallel --max-parallel=2
-      - run: pnpm nx affected --target=build --parallel --max-parallel=3
-      # Deployment is handled by deploy-soccer-stats.yml. Keep CI limited to
-      # validation so unrelated Vercel deploy targets do not pollute GitHub's
-      # production deployment history for the Soccer Stats app.
-      - run: pnpm nx affected --target=docker-build
-      - run: pnpm nx affected --target=release
+      - uses: ./.github/actions/setup
+      # Again, because the images of the check job are gone with its machine
+      - run: pnpm nx affected -t docker-build
+      - run: pnpm nx affected -t release
