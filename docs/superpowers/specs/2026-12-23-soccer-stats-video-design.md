@@ -152,6 +152,10 @@ Two open-source gateways fit. Both take the same Federation 2 subgraphs, so chan
 **Hive first** (chosen by the coach), because it stays in the repo's language. Milestone 2 starts with a short test of live
 updates plus sign-in. If Hive fails it, switch to Cosmo.
 
+**Hive stays** (2026-12-26): it passed that test (`apps/soccer-stats/gateway/tests`), with one part of its
+configuration replaced. Its own WebSocket transport to the subgraphs hides a lost or refused connection for over 30
+seconds, so the gateway supplies a small one through Hive's `transports` option.
+
 ## Per-game settings
 
 The spike has separate camera scripts for two games, shell scripts holding paths and field sizes, team
