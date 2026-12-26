@@ -362,6 +362,34 @@ def test_staged_works_from_a_subdirectory(tmp_path, path):
     assert result.stderr == f"check_private: {path}:2: contains a roster name\n"
 
 
+def checksum(name):
+    return f"        integrity: sha512-{name}+{'x' * (85 - len(name))}==,\n"
+
+
+def test_staged_ignores_a_name_in_a_package_checksum(tmp_path):
+    as_pnpm_writes_it = f"    resolution: {{{checksum('Zebediah').strip(' ,\n')}}}\n"
+    lock = checksum("Zebediah") + as_pnpm_writes_it
+    result = staged(repo(tmp_path, {"pnpm-lock.yaml": lock}), roster(tmp_path))
+    assert result.returncode == 0, output(result)
+
+
+@pytest.mark.parametrize(
+    ("path", "line"),
+    [
+        ("pnpm-lock.yaml", "  zebediah@1.0.0:\n"),
+        ("pnpm-lock.yaml", "        integrity: sha512-Zebediah\n"),
+        ("pnpm-lock.yaml", checksum("x").rstrip() + " # Zebediah\n"),
+        ("notes.yaml", checksum("Zebediah")),
+        ("docs/pnpm-lock.yaml", checksum("Zebediah")),
+    ],
+)
+def test_staged_still_finds_a_name_beside_or_unlike_a_checksum(tmp_path, path, line):
+    text = checksum("x") + line
+    result = staged(repo(tmp_path, {path: text}), roster(tmp_path))
+    assert result.returncode == 1
+    assert f"{path}:2: contains a roster name" in output(result)
+
+
 def test_staged_skips_allowed_words(tmp_path):
     data = roster(tmp_path)
     (data / "_private" / "allowed_words.txt").write_text("QUILL\n\n", encoding="utf-8-sig")
