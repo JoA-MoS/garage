@@ -32,7 +32,8 @@
         "^default",
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
-        "{workspaceRoot}/tools/film-checks/check_private.py"
+        "{workspaceRoot}/tools/film-checks/check_private.py",
+        "{workspaceRoot}/.github/actions/setup/action.yml"
       ],
       "options": {
         "cwd": "apps/soccer-stats/video-worker",

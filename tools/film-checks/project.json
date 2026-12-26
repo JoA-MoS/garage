@@ -25,7 +25,8 @@
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/.husky/pre-commit",
-        "{workspaceRoot}/.github/workflows/main.yml"
+        "{workspaceRoot}/.github/workflows/main.yml",
+        "{workspaceRoot}/.github/actions/setup/action.yml"
       ],
       "options": {
         "cwd": "tools/film-checks",

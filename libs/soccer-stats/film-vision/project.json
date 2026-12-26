@@ -31,7 +31,8 @@
         "default",
         "^default",
         "{workspaceRoot}/pyproject.toml",
-        "{workspaceRoot}/uv.lock"
+        "{workspaceRoot}/uv.lock",
+        "{workspaceRoot}/.github/actions/setup/action.yml"
       ],
       "options": {
         "cwd": "libs/soccer-stats/film-vision",

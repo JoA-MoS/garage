@@ -180,7 +180,7 @@ Projects use Nx tags for organization:
 
 ## CI/CD
 
-GitHub Actions workflow (`.github/workflows/main.yml`) handles linting, testing, building, and Docker builds for affected projects.
+GitHub Actions workflow (`.github/workflows/main.yml`) handles linting, testing, building, and Docker builds for affected projects of any language. A new project needs targets named `lint`, `test`, `build` or `docker-build`, and no change to the workflow; a Python project also needs the tag `lang:python`. Languages are installed by `.github/actions/setup`.
 
 ## GitHub Workflow
 
