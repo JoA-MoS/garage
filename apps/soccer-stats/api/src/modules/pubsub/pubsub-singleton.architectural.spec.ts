@@ -20,7 +20,11 @@ import * as path from 'path';
  */
 describe('PubSub Singleton Architecture', () => {
   const modulesDir = path.join(__dirname, '..');
-  const pubSubModulePath = path.join(__dirname, 'pubsub.module.ts');
+  // The one module allowed to create the instance, shared between the APIs
+  const pubSubModulePath = path.join(
+    __dirname,
+    '../../../../../../libs/soccer-stats/api-common/src/lib/pubsub.module.ts',
+  );
 
   function findFilesRecursively(dir: string, pattern: RegExp): string[] {
     const files: string[] = [];

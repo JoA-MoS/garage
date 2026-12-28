@@ -234,6 +234,18 @@ export const getClerkSecretKey = (): string | undefined =>
 export const getClerkPublishableKey = (): string | undefined =>
   getEnv('CLERK_PUBLISHABLE_KEY');
 
+/**
+ * Lets tests stand in their own sign-in service. Whoever runs that service can
+ * sign in as anyone, so production refuses to start with it set.
+ */
+export function getClerkApiUrl(): string | undefined {
+  const apiUrl = getEnv('CLERK_API_URL');
+  if (apiUrl && isProduction()) {
+    throw new Error('CLERK_API_URL is for tests; unset it in production');
+  }
+  return apiUrl || undefined;
+}
+
 // ============================================================
 // Observability Configuration
 // ============================================================

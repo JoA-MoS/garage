@@ -1,10 +1,15 @@
 import { EventEmitter } from 'events';
 
+import { Module } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PubSub } from 'graphql-subscriptions';
 import type { Subscriber } from 'pg-listen';
 
-import { PostgresPubSub, type PubSubRelayMessage } from './postgres-pubsub';
+import {
+  PostgresPubSub,
+  type PgListenSubscriberFactory,
+  type PubSubRelayMessage,
+} from './postgres-pubsub';
 import { PG_LISTEN_SUBSCRIBER_FACTORY, PubSubModule } from './pubsub.module';
 
 /**
@@ -37,12 +42,14 @@ function createFakeSubscriber() {
   } as unknown as Subscriber<Record<string, PubSubRelayMessage>>;
 }
 
+const connection = () => ({ host: 'localhost' });
+
 describe('PubSubModule', () => {
   let module: TestingModule;
 
   beforeAll(async () => {
     module = await Test.createTestingModule({
-      imports: [PubSubModule],
+      imports: [PubSubModule.forRoot(connection)],
     })
       .overrideProvider(PG_LISTEN_SUBSCRIBER_FACTORY)
       .useValue(() => createFakeSubscriber())
@@ -67,6 +74,40 @@ describe('PubSubModule', () => {
     // Critical: Both injections must return the exact same instance
     // If this fails, subscriptions won't work across different modules/windows
     expect(pubSub1).toBe(pubSub2);
+  });
+
+  it('asks for the connection only when it needs a subscriber', async () => {
+    const lazyConnection = jest.fn(connection);
+    const lazy = await Test.createTestingModule({
+      imports: [PubSubModule.forRoot(lazyConnection)],
+    }).compile();
+
+    expect(lazyConnection).not.toHaveBeenCalled();
+    lazy.get<PgListenSubscriberFactory>(PG_LISTEN_SUBSCRIBER_FACTORY)();
+    expect(lazyConnection).toHaveBeenCalledTimes(1);
+
+    await lazy.close();
+  });
+
+  it('provides PUB_SUB to modules that do not import it', async () => {
+    @Module({
+      providers: [
+        {
+          provide: 'CONSUMER',
+          inject: ['PUB_SUB'],
+          useFactory: (pubSub: PubSub) => pubSub,
+        },
+      ],
+    })
+    class ConsumerModule {}
+
+    const app = await Test.createTestingModule({
+      imports: [PubSubModule.forRoot(connection), ConsumerModule],
+    }).compile();
+
+    expect(app.get('CONSUMER')).toBeInstanceOf(PostgresPubSub);
+
+    await app.close();
   });
 
   it('should allow publishing and subscribing to events', (done) => {
@@ -104,14 +145,14 @@ describe('PubSub Singleton Verification', () => {
   it('should share the same PubSub instance across multiple module injections', async () => {
     // Simulate two different "modules" requesting PubSub
     const module1 = await Test.createTestingModule({
-      imports: [PubSubModule],
+      imports: [PubSubModule.forRoot(connection)],
     })
       .overrideProvider(PG_LISTEN_SUBSCRIBER_FACTORY)
       .useValue(() => createFakeSubscriber())
       .compile();
 
     const module2 = await Test.createTestingModule({
-      imports: [PubSubModule],
+      imports: [PubSubModule.forRoot(connection)],
     })
       .overrideProvider(PG_LISTEN_SUBSCRIBER_FACTORY)
       .useValue(() => createFakeSubscriber())

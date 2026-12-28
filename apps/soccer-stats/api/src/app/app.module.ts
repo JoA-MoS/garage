@@ -41,6 +41,7 @@ import {
   ClerkPayload,
   ClerkUser,
 } from '../modules/auth/clerk.service';
+import { getPgListenConnection } from '../database/pg-listen-connection';
 import { nestTypeOrmConfig } from '../database/typeorm.config';
 
 import { AppController } from './app.controller';
@@ -166,7 +167,7 @@ interface AuthenticatedRequest extends Request {
         },
       }),
     }),
-    PubSubModule,
+    PubSubModule.forRoot(getPgListenConnection),
     GamesModule,
     TeamsModule,
     UsersModule,

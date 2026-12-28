@@ -4,7 +4,7 @@
 
 The soccer-stats API uses `graphql-subscriptions` for real-time game updates,
 backed by Postgres LISTEN/NOTIFY via `PostgresPubSub`
-(`src/modules/pubsub/postgres-pubsub.ts`) instead of a purely in-memory
+(in `libs/soccer-stats/api-common`) instead of a purely in-memory
 `PubSub`. This is what allows the ECS service to run more than one task.
 
 ### How It Works
@@ -37,9 +37,9 @@ underlying `pg-listen` connection when the Nest app shuts down.
   share TypeORM's connection pool (a pooled connection can't reliably
   receive `NOTIFY`s; see the
   [node-postgres docs](https://node-postgres.com/features/pubsub)).
-- Connection config mirrors `database/typeorm.config.ts`: `DATABASE_URL` when
-  set (ECS/Aurora), otherwise the individual `DB_*` vars (local Docker). No
-  new environment variables are required.
+- `database/pg-listen-connection.ts` mirrors `database/typeorm.config.ts`:
+  `DATABASE_URL` when set (ECS/Aurora), otherwise the individual `DB_*` vars
+  (local Docker). No new environment variables are required.
 - `pg-listen` reconnects automatically on connection loss.
 - `NOTIFY` payloads are capped at 8000 bytes by Postgres. Game event payloads
   are small, so this hasn't been a constraint - keep it in mind before
@@ -47,9 +47,9 @@ underlying `pg-listen` connection when the Nest app shuts down.
 
 ### Testing
 
-`postgres-pubsub.spec.ts` and `pubsub.module.spec.ts` fake the `pg-listen`
-`Subscriber` (see `PG_LISTEN_SUBSCRIBER` in `pubsub.module.ts`) so these
-tests don't need a live database - CI's `test` target has no Postgres
+The library's `postgres-pubsub.spec.ts` and `pubsub.module.spec.ts` fake the
+`pg-listen` `Subscriber` (see `PG_LISTEN_SUBSCRIBER_FACTORY` in
+`pubsub.module.ts`) so these tests don't need a live database - CI's `test` target has no Postgres
 service. The fake models real NOTIFY semantics (a channel only receives a
 message if something is `LISTEN`-ing on it), so the relay logic itself is
 still exercised for real, not mocked away.
