@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,11 @@ import { startFakeSignIn } from './fake-sign-in';
 // needs `soccer-stats-api:build` in its dependsOn.
 const WORKSPACE = join(__dirname, '../../../../..');
 const API = join(WORKSPACE, 'dist/apps/soccer-stats/api/main.js');
+// Loaded before the API: stops it when its input closes, which happens however
+// this process ends
+const STOP_WITH_PARENT = `
+  process.stdin.on('close', () => process.exit()).resume();
+`;
 const START_MS = 60_000;
 
 export type StatsApi = Awaited<ReturnType<typeof startStatsApi>>;
@@ -27,7 +32,11 @@ export type StatsApi = Awaited<ReturnType<typeof startStatsApi>>;
 export async function startStatsApi() {
   const cleanUps: (() => Promise<unknown>)[] = [];
   const stop = async () => {
-    for (const cleanUp of cleanUps.splice(0).reverse()) await cleanUp();
+    const errors: unknown[] = [];
+    for (const cleanUp of cleanUps.splice(0).reverse()) {
+      await cleanUp().catch((error) => errors.push(error));
+    }
+    if (errors.length) throw errors[0];
   };
 
   try {
@@ -52,29 +61,30 @@ export async function startStatsApi() {
     const folder = await mkdtemp(join(tmpdir(), 'stats-api-'));
     cleanUps.push(() => rm(folder, { recursive: true }));
     await copyFile(API, join(folder, 'main.js'));
+    await writeFile(join(folder, 'stop-with-parent.js'), STOP_WITH_PARENT);
 
     const port = await freePort();
-    const api = spawn(process.execPath, ['main.js'], {
-      cwd: folder,
-      // Nothing from process.env: Nx puts the developer's database in there
-      env: {
-        NODE_PATH: join(WORKSPACE, 'node_modules'),
-        NODE_ENV: 'test',
-        PORT: String(port),
-        DATABASE_URL: databaseUrl,
-        CLERK_SECRET_KEY: 'sk_test_local',
-        CLERK_API_URL: signIn.url,
+    const api = spawn(
+      process.execPath,
+      ['--require', './stop-with-parent.js', 'main.js'],
+      {
+        cwd: folder,
+        // Nothing from process.env: Nx puts the developer's database in there
+        env: {
+          NODE_PATH: join(WORKSPACE, 'node_modules'),
+          NODE_ENV: 'test',
+          PORT: String(port),
+          DATABASE_URL: databaseUrl,
+          CLERK_SECRET_KEY: 'sk_test_local',
+          CLERK_API_URL: signIn.url,
+        },
       },
-    });
+    );
     let output = '';
     api.stdout.on('data', (chunk) => (output += chunk));
     api.stderr.on('data', (chunk) => (output += chunk));
-    // Even if Jest stops before stop() is called
-    const kill = () => api.kill('SIGKILL');
-    process.once('exit', kill);
     cleanUps.push(async () => {
-      process.off('exit', kill);
-      if (api.exitCode === null && kill()) await once(api, 'exit');
+      if (api.exitCode === null && api.kill('SIGKILL')) await once(api, 'exit');
     });
 
     const isUp = () =>
@@ -102,7 +112,8 @@ export async function startStatsApi() {
       stop,
     };
   } catch (error) {
-    await stop();
+    // What went wrong first is what matters
+    await stop().catch(() => undefined);
     throw error;
   }
 }

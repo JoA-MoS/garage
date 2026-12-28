@@ -7,10 +7,18 @@ import { AuthenticationService } from '../auth/authentication.service';
 import { canSeeGame, canSeeTeam } from '../auth/team-visibility';
 import { GraphQLContext } from '../dataloaders';
 
-/** What another subgraph knows of an entity. Only the id can be relied on. */
+/** What the caller says of an entity: anything at all, or nothing. */
 interface Reference {
-  id: string;
+  id?: unknown;
 }
+
+/**
+ * Ids are looked up together, so one that Postgres can't read would fail them
+ * all. Such an id is treated as one that does not exist.
+ */
+const isUuid = (id: unknown): id is string =>
+  typeof id === 'string' &&
+  /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 
 /**
  * Looks up the entities that other subgraphs refer to by id. Anyone can call
@@ -34,7 +42,7 @@ export class EntityLookupsResolver {
     context: GraphQLContext,
   ): Promise<Game | null> {
     await this.signIn(context);
-    return (await canSeeGame(context, id))
+    return isUuid(id) && (await canSeeGame(context, id))
       ? context.loaders.gameLoader.load(id)
       : null;
   }
@@ -43,6 +51,7 @@ export class EntityLookupsResolver {
   @ResolveReference()
   async findTeam({ id }: Reference, context: GraphQLContext): Promise<Team> {
     await this.signIn(context);
+    if (!isUuid(id)) throw new Error(`Team not found: ${id}`);
     return context.loaders.teamLoader.load(id);
   }
 
@@ -53,6 +62,7 @@ export class EntityLookupsResolver {
     context: GraphQLContext,
   ): Promise<TeamMember | null> {
     await this.signIn(context);
+    if (!isUuid(id)) return null;
     const member = await context.loaders.teamMemberLoader.load(id);
     return member && (await canSeeTeam(context, member.teamId)) ? member : null;
   }

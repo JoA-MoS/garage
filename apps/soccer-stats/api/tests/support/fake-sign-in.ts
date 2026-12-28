@@ -35,10 +35,12 @@ export async function startFakeSignIn() {
 
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
-    tokenFor: (userId: string): string => {
+    /** With a negative number of seconds, one that has expired. */
+    tokenFor: (userId: string, validSeconds = 3600): string => {
       const now = Math.floor(Date.now() / 1000);
       const header = { alg: 'RS256', typ: 'JWT', kid: KEY_ID };
-      const claims = { sub: userId, iat: now, nbf: now, exp: now + 3600 };
+      const exp = now + validSeconds;
+      const claims = { sub: userId, iat: exp - 3600, nbf: exp - 3600, exp };
       const content = `${encode(header)}.${encode(claims)}`;
       const signature = sign('RSA-SHA256', Buffer.from(content), privateKey);
       return `${content}.${signature.toString('base64url')}`;

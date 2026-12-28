@@ -7,17 +7,24 @@ interface Answer {
   errors?: { message: string; extensions: { code: string } }[];
 }
 
-/** Sends one operation, signed in as the user with this `clerkId` if given. */
+/**
+ * Sends one operation, signed in as the user with this `clerkId` if given, or
+ * with a token of your own.
+ */
 export async function request(
   api: StatsApi,
   query: string,
-  { as, variables }: { as?: string; variables?: object } = {},
+  {
+    as,
+    token = as && api.tokenFor(as),
+    variables,
+  }: { as?: string; token?: string; variables?: object } = {},
 ): Promise<Answer> {
   const response = await fetch(api.url, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(as && { authorization: `Bearer ${api.tokenFor(as)}` }),
+      ...(token && { authorization: `Bearer ${token}` }),
     },
     body: JSON.stringify({ query, variables }),
   });

@@ -1,3 +1,7 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
+import { createClient } from 'graphql-ws';
+
 import { startStatsApi, StatsApi } from '../../../tests/support/api-under-test';
 import { request } from '../../../tests/support/request';
 import {
@@ -7,7 +11,7 @@ import {
   addUser,
 } from '../../../tests/support/test-data';
 
-type Representation = { __typename: string; id?: string; teamId?: string };
+type Representation = { __typename: string; id?: unknown; teamId?: string };
 
 const ENTITIES = `
   query ($representations: [_Any!]!) {
@@ -20,6 +24,7 @@ const ENTITIES = `
   }
 `;
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+const GAME = { __typename: 'Game', id: UNKNOWN_ID };
 
 jest.setTimeout(120_000);
 
@@ -221,5 +226,130 @@ describe('entity lookups', () => {
       { table: 'team_members', queries: 1 },
       { table: 'users', queries: 1 },
     ]);
+  });
+
+  it('refuses an expired token', async () => {
+    const answer = await request(api, ENTITIES, {
+      token: api.tokenFor('coach', -60),
+      variables: { representations: [{ __typename: 'Game', id: game }] },
+    });
+
+    expect(answer).toMatchObject({
+      data: { _entities: [null] },
+      errors: [{ extensions: { code: 'UNAUTHENTICATED' } }],
+    });
+  });
+
+  describe('over a websocket', () => {
+    const lookUpGame = async (connectionParams: Record<string, unknown>) => {
+      const client = createClient({
+        url: api.url.replace('http', 'ws'),
+        connectionParams,
+        retryAttempts: 0,
+      });
+      try {
+        const answers = client.iterate({
+          query: ENTITIES,
+          variables: { representations: [{ __typename: 'Game', id: game }] },
+        });
+        return (await answers.next()).value;
+      } finally {
+        await client.dispose();
+      }
+    };
+
+    it.each([
+      ['coach', true],
+      ['rival', false],
+    ])('%s can look up the game: %s', async (as, sees) => {
+      const answer = await lookUpGame({
+        authorization: `Bearer ${api.tokenFor(as)}`,
+      });
+
+      expect(answer.errors).toBeUndefined();
+      expect(answer.data._entities[0]?.id ?? null).toBe(sees ? game : null);
+    });
+
+    it('refuses to connect when signed out', async () => {
+      await expect(lookUpGame({})).rejects.toMatchObject({ code: 4403 });
+    });
+  });
+
+  it.each([
+    ['malformed', 'not-a-uuid'],
+    ['missing', undefined],
+    ['null', null],
+    ['an object', { id: 'x' }],
+  ])('an id that is %s spoils only its own lookup', async (_, id) => {
+    const { data, errors } = await lookUp(
+      'coach',
+      { __typename: 'Game', id },
+      { __typename: 'Game', id: game },
+      { __typename: 'TeamMember', id },
+      { __typename: 'TeamMember', id: member },
+      { __typename: 'Team', id },
+      { __typename: 'Team', id: lions },
+    );
+
+    expect(
+      data._entities.map((entity: Representation | null) => entity?.id),
+    ).toEqual([undefined, game, undefined, member, undefined, lions]);
+    // As for ids that do not exist: null, but an error for a team
+    expect(errors).toMatchObject([
+      { path: ['_entities', 4], message: `Team not found: ${id}` },
+    ]);
+  });
+
+  // A lookup that failed while nothing waited for it used to stop the API.
+  // Last, because then every test after it would fail too.
+  describe('keeps running after', () => {
+    const missingTeam = { __typename: 'Team', id: UNKNOWN_ID };
+    const unknownType = { __typename: 'Nope', id: 'x' };
+
+    it.each<[string, string | undefined, ...unknown[]]>([
+      ['a signed-out game, an unknown type', undefined, GAME, unknownType],
+      ['a missing team, an unknown type', 'coach', missingTeam, unknownType],
+      [
+        'a malformed id, an unknown type',
+        'coach',
+        { __typename: 'Team', id: 'not-a-uuid' },
+        unknownType,
+      ],
+      [
+        'a type that cannot be looked up',
+        undefined,
+        GAME,
+        { __typename: 'User' },
+      ],
+      ['a type that is no object', undefined, GAME, { __typename: 'DateTime' }],
+      ['no type', undefined, GAME, { id: 'x' }],
+      ['a type that is null', undefined, GAME, { __typename: null }],
+      ['a type that is a number', undefined, GAME, { __typename: 1 }],
+      ['a type that is an object', undefined, GAME, { __typename: {} }],
+      [
+        'a type named constructor',
+        undefined,
+        GAME,
+        { __typename: 'constructor' },
+      ],
+      ['a type named __proto__', undefined, GAME, { __typename: '__proto__' }],
+      ['a string', undefined, GAME, 'Game'],
+      ['a number', undefined, GAME, 1],
+      ['a list', undefined, GAME, []],
+      ['null', undefined, GAME, null],
+      ['many that are signed out', undefined, GAME, missingTeam, GAME],
+      ['many that are missing', 'coach', missingTeam, missingTeam, missingTeam],
+    ])('%s', async (_, as, ...representations) => {
+      const answer = await request(api, ENTITIES, {
+        as,
+        variables: { representations },
+      });
+      await delay(200); // or it might stop just after we look
+
+      expect(answer.errors).not.toHaveLength(0);
+      expect(await request(api, '{ __typename }')).toEqual({
+        data: { __typename: 'Query' },
+      });
+    });
   });
 });
