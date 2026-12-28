@@ -13,6 +13,8 @@ interface LiveEvent {
 }
 
 jest.setTimeout(30_000);
+// Well under that, so that a test which waits in vain can still clean up
+const LOG_MS = 5_000;
 
 describe('gateway', () => {
   let stats: FakeSubgraph;
@@ -24,7 +26,7 @@ describe('gateway', () => {
     stats = await startFakeSubgraph({ name: 'stats' });
     video = await startFakeSubgraph({ name: 'video' });
     gateway = await startGateway(stats, video);
-  });
+  }, 120_000);
 
   afterEach(async () => {
     await Promise.all(browsers.map((browser) => browser.dispose()));
@@ -104,7 +106,13 @@ describe('gateway', () => {
   /** Waits until the gateway has logged why it lost a subgraph connection. */
   async function waitForLog(subgraph: FakeSubgraph, reason: string) {
     const entry = new RegExp(`subgraph: "${subgraph.name}"\\s+${reason}`);
-    while (!entry.test(gateway.output())) await delay(20);
+    const deadline = Date.now() + LOG_MS;
+    while (!entry.test(gateway.output())) {
+      if (Date.now() > deadline) {
+        throw new Error(`Not logged: ${entry}\n${gateway.output()}`);
+      }
+      await delay(20);
+    }
   }
 
   it('query forwards the Authorization header', async () => {
@@ -224,15 +232,15 @@ describe('gateway', () => {
 
   // Tokens last about a minute, so the usual restart finds an expired one
   it.each([
-    ['still valid', 60_000],
-    ['expired', 1_000],
+    ['still valid', 60_000, 1_000],
+    ['expired', 3_000, 3_500],
   ])(
     'a restarted subgraph does not hang the client (token %s)',
-    async (_state, tokenLifeMs) => {
+    async (_state, tokenLifeMs, waitMs) => {
       const browser = await openBrowser(fakeToken('user-a', tokenLifeMs));
       const follower = follow(browser, video);
       await receive(video, [follower], 1);
-      await delay(1_000);
+      await delay(waitMs);
 
       const ended = follower.next().then(
         () => 'still going',

@@ -19,6 +19,8 @@ const GATEWAY_BIN = join(
   'dist/bin.js',
 );
 
+const START_MS = 60_000;
+
 /** Runs the real gateway, with this project's config, in front of the subgraphs. */
 export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
   const folder = await mkdtemp(join(tmpdir(), 'gateway-'));
@@ -31,8 +33,10 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
     [GATEWAY_BIN, 'supergraph', '--config-path', 'gateway.config.ts'],
     {
       cwd: PROJECT,
+      // Nothing from process.env: settings such as LOG_JSON change the log,
+      // which the tests read, and it has colours unless told otherwise
       env: {
-        ...process.env,
+        NO_COLOR: '1',
         SUPERGRAPH: supergraph,
         PORT: String(port),
         STATS_API_URL: stats.url,
@@ -59,8 +63,9 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
       ({ ok }) => ok,
       () => false,
     );
+  const deadline = Date.now() + START_MS;
   while (!(await isUp())) {
-    if (gateway.exitCode !== null) {
+    if (gateway.exitCode !== null || Date.now() > deadline) {
       await stop();
       throw new Error(`The gateway did not start:\n${output}`);
     }

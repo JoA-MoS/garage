@@ -10,7 +10,8 @@ Standard library only, so the git hook can run it with the system python3.
 Names come from the `name` column of $GAME_FILM_DATA/_private/roster*.csv
 (default ~/game-film-data), less any word listed one per line in
 _private/allowed_words.txt. With no roster there, names are not checked, and a note says so.
-Names are searched for in the paths of new files and in added lines. A name is never printed.
+Names are searched for in the paths of new files and in added lines, except package checksums in
+the root pnpm-lock.yaml. A name is never printed.
 """
 
 import csv
