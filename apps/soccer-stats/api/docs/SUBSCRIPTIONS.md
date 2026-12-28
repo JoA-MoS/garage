@@ -49,10 +49,12 @@ underlying `pg-listen` connection when the Nest app shuts down.
 
 The library's `postgres-pubsub.spec.ts` and `pubsub.module.spec.ts` fake the
 `pg-listen` `Subscriber` (see `PG_LISTEN_SUBSCRIBER_FACTORY` in
-`pubsub.module.ts`) so these tests don't need a live database - CI's `test` target has no Postgres
-service. The fake models real NOTIFY semantics (a channel only receives a
+`pubsub.module.ts`) so these tests don't need a live database. The fake models real NOTIFY semantics (a channel only receives a
 message if something is `LISTEN`-ing on it), so the relay logic itself is
 still exercised for real, not mocked away.
+
+The API's own `schema.spec.ts` delivers a live update through a real Postgres,
+which the tests start themselves with Testcontainers, in CI too.
 
 ## If This Ever Isn't Enough
 

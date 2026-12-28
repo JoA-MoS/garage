@@ -73,7 +73,9 @@ The `InitialSchema` migration represents the database state before migrations we
 
 ### Federation Subgraph
 
-This API is an Apollo Federation 2 subgraph, so a gateway can join it with other APIs; the app also still calls it directly. The schema, `_service { sdl }`, can be read without signing in. That is accepted, because this repository is public.
+This API is an Apollo Federation 2 subgraph, so a gateway can join it with other APIs; the app also still calls it directly.
+
+`_service` and `_entities`, which only a gateway needs, answer with an error in production unless `FEDERATION_ENABLED=true`. Elsewhere they are on. **Before turning them on for a deployed gateway, add a query cost limit that refuses expensive queries and counts these two fields**, including how often each is asked for and how many entities. When on, `_service { sdl }` shows the schema without signing in, which is fine: this repository is public.
 
 - **To let other subgraphs refer to a type:** add `@Directive('@key(fields: "id")')` to the entity and a lookup to `modules/federation/entity-lookups.resolver.ts`. Guards do not run on `@ResolveReference` methods, so call `signIn` first, apply the same rule as the query for that type, use only the `id` of the reference, and load through a DataLoader. Test each kind of viewer in `entity-lookups.spec.ts`.
 - **After any schema change:** run `pnpm nx schema:export soccer-stats-api` and commit `schema.graphql`. If the change is on purpose, update `tests/schema-before-federation.graphql` too.

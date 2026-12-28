@@ -27,9 +27,10 @@ export type StatsApi = Awaited<ReturnType<typeof startStatsApi>>;
 /**
  * Runs the real API, with its migrations, on a Postgres of its own and with a
  * fake sign-in service. It is a separate process, so neither its environment
- * nor its compiler settings mix with those of the tests.
+ * nor its compiler settings mix with those of the tests. `env` adds to that
+ * environment, or takes away what is undefined.
  */
-export async function startStatsApi() {
+export async function startStatsApi(env: NodeJS.ProcessEnv = {}) {
   const cleanUps: (() => Promise<unknown>)[] = [];
   const stop = async () => {
     const errors: unknown[] = [];
@@ -77,6 +78,7 @@ export async function startStatsApi() {
           DATABASE_URL: databaseUrl,
           CLERK_SECRET_KEY: 'sk_test_local',
           CLERK_API_URL: signIn.url,
+          ...env,
         },
       },
     );

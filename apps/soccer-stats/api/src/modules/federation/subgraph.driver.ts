@@ -3,10 +3,13 @@ import { Injectable } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
 import { GraphQLFederationFactory } from '@nestjs/graphql';
 import { buildSubgraphSchema } from '@apollo/subgraph';
-import { GraphQLSchema } from 'graphql';
+import { GraphQLError, GraphQLSchema } from 'graphql';
+
+import { getFederationEnabled } from '../../app/environment';
 
 /**
- * ApolloFederationDriver, with three things put right:
+ * ApolloFederationDriver that can refuse what only a gateway needs, and with
+ * three things put right:
  * - It fails to start with the @apollo/subgraph we have, which takes a list of
  *   modules, where @nestjs/graphql 13 passes a single one. (Version 14 passes a
  *   list; older versions of @apollo/subgraph depend on code under the Elastic
@@ -27,13 +30,32 @@ export class SubgraphDriver extends ApolloFederationDriver {
     const schema = await this.schemaFactory.generateSchema(options, (module) =>
       buildSubgraphSchema([module]),
     );
-    separateLookups(schema);
+    if (getFederationEnabled()) separateLookups(schema);
+    else refuseFederation(schema);
     return schema;
   }
 
   override async stop() {
     await this['_subscriptionService']?.stop();
     await super.stop();
+  }
+}
+
+/**
+ * Leaves the schema as it is, but answers `_service` and `_entities` with an
+ * error. Neither may be null, so GraphQL stops at the first one it meets.
+ */
+function refuseFederation(schema: GraphQLSchema) {
+  const fields = schema.getQueryType()?.getFields();
+  for (const name of ['_service', '_entities']) {
+    const field = fields?.[name];
+    if (!field) throw new Error(`The schema has no ${name}`);
+
+    field.resolve = () => {
+      throw new GraphQLError('Federation is turned off on this server', {
+        extensions: { code: 'FEDERATION_DISABLED' },
+      });
+    };
   }
 }
 

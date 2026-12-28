@@ -64,6 +64,46 @@ describe('SubgraphDriver', () => {
     ]);
   });
 
+  describe('when federation is', () => {
+    const originalEnv = process.env;
+    afterEach(() => {
+      process.env = originalEnv;
+    });
+
+    const ask = async (enabled: string) => {
+      process.env = { ...originalEnv, FEDERATION_ENABLED: enabled };
+      const lookUp = jest.spyOn(RESOLVERS.Good, '__resolveReference');
+      const answer = await graphql({
+        schema: await createDriver().generateSchema({}),
+        source: `{
+          a: _entities(representations: [{ __typename: "Good", id: "1" }]) {
+            __typename
+          }
+          b: _service { sdl }
+          c: _service { sdl }
+        }`,
+      });
+      const lookUps = lookUp.mock.calls.length;
+      lookUp.mockRestore();
+      return { answer, lookUps };
+    };
+
+    it('off, refuses once, before looking anything up', async () => {
+      const { answer, lookUps } = await ask('false');
+
+      expect(answer.data).toBeNull();
+      expect(answer.errors).toHaveLength(1);
+      expect(lookUps).toBe(0);
+    });
+
+    it('on, answers', async () => {
+      const { answer, lookUps } = await ask('true');
+
+      expect(answer.errors).toBeUndefined();
+      expect(lookUps).toBe(1);
+    });
+  });
+
   it('closes the websockets when it stops', async () => {
     const driver = createDriver();
     const stop = jest.fn();

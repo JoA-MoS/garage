@@ -227,6 +227,19 @@ export const getGraphqlIntrospection = (): boolean =>
   getEnv('GRAPHQL_INTROSPECTION') === 'true' || !isProduction();
 
 /**
+ * Whether to answer `_service` and `_entities`, which only a gateway needs.
+ * Defaults to false in production, until a gateway is deployed there. Read
+ * "Federation Subgraph" in CLAUDE.md before you turn it on.
+ */
+export const getFederationEnabled = (): boolean => {
+  const override = getEnv('FEDERATION_ENABLED');
+  if (override !== undefined) {
+    return override === 'true';
+  }
+  return !isProduction();
+};
+
+/**
  * Clerk authentication configuration
  */
 export const getClerkSecretKey = (): string | undefined =>

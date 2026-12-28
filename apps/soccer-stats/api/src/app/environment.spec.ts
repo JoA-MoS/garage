@@ -16,6 +16,7 @@ import {
   getDbPoolConnectionTimeout,
   getValidatedPoolConfig,
   getGraphqlIntrospection,
+  getFederationEnabled,
   getClerkSecretKey,
   getClerkPublishableKey,
 } from './environment';
@@ -353,6 +354,23 @@ describe('Environment Configuration', () => {
       process.env['NODE_ENV'] = 'production';
       delete process.env['GRAPHQL_INTROSPECTION'];
       expect(getGraphqlIntrospection()).toBe(false);
+    });
+  });
+
+  describe('getFederationEnabled', () => {
+    it.each([
+      ['production', undefined, false],
+      ['production', 'true', true],
+      ['production', '', false],
+      ['development', undefined, true],
+      ['test', undefined, true],
+      ['test', 'false', false],
+    ])('in %s, FEDERATION_ENABLED=%s gives %s', (nodeEnv, value, expected) => {
+      process.env['NODE_ENV'] = nodeEnv;
+      if (value === undefined) delete process.env['FEDERATION_ENABLED'];
+      else process.env['FEDERATION_ENABLED'] = value;
+
+      expect(getFederationEnabled()).toBe(expected);
     });
   });
 
