@@ -6,7 +6,13 @@ import {
   JoinColumn,
   Index,
 } from 'typeorm';
-import { ObjectType, Field, ID, registerEnumType } from '@nestjs/graphql';
+import {
+  Directive,
+  ObjectType,
+  Field,
+  ID,
+  registerEnumType,
+} from '@nestjs/graphql';
 
 import { BaseEntity } from './base.entity';
 import { Team } from './team.entity';
@@ -54,6 +60,7 @@ registerEnumType(TeamRole, {
  * - A user's roles are accessed via the `roles` relation
  */
 @ObjectType()
+@Directive('@key(fields: "id")')
 @Entity('team_members')
 @Index('idx_team_member_unique', ['teamId', 'userId'], { unique: true })
 export class TeamMember extends BaseEntity {
