@@ -2,8 +2,12 @@ import { join } from 'path';
 
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { GraphQLModule, SubscriptionConfig } from '@nestjs/graphql';
-import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import {
+  GraphQLISODateTime,
+  GraphQLModule,
+  SubscriptionConfig,
+} from '@nestjs/graphql';
+import { ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Request } from 'express';
@@ -14,6 +18,7 @@ import { Request } from 'express';
 // included as a runtime dependency in the built container image.
 import '@as-integrations/express5';
 
+import { CalendarProvider } from '../entities/calendar-source.entity';
 import { GamesModule } from '../modules/games/games.module';
 import { TeamsModule } from '../modules/teams/teams.module';
 import { UsersModule } from '../modules/users/users.module';
@@ -24,6 +29,8 @@ import { GameEventsModule } from '../modules/game-events/game-events.module';
 import { TeamMembersModule } from '../modules/team-members/team-members.module';
 import { TeamStatsModule } from '../modules/team-stats/team-stats.module';
 import { CalendarSyncModule } from '../modules/calendar-sync/calendar-sync.module';
+import { FederationModule } from '../modules/federation/federation.module';
+import { SubgraphDriver } from '../modules/federation/subgraph.driver';
 import { MyModule } from '../modules/my/my.module';
 import { PubSubModule } from '../modules/pubsub/pubsub.module';
 import { DataLoadersModule, DataLoadersService } from '../modules/dataloaders';
@@ -41,6 +48,7 @@ import {
   ClerkPayload,
   ClerkUser,
 } from '../modules/auth/clerk.service';
+import { getPgListenConnection } from '../database/pg-listen-connection';
 import { nestTypeOrmConfig } from '../database/typeorm.config';
 
 import { AppController } from './app.controller';
@@ -74,8 +82,8 @@ interface AuthenticatedRequest extends Request {
     // Observability module provides logging, metrics, and monitoring
     ObservabilityModule,
     // GraphQL configured async to inject DataLoadersService and observability plugin
-    GraphQLModule.forRootAsync<ApolloDriverConfig>({
-      driver: ApolloDriver,
+    GraphQLModule.forRootAsync<ApolloFederationDriverConfig>({
+      driver: SubgraphDriver,
       imports: [AuthModule, DataLoadersModule, ObservabilityModule],
       inject: [
         AuthenticationService,
@@ -89,8 +97,15 @@ interface AuthenticatedRequest extends Request {
       ) => ({
         // Use /api/graphql to match REST controller prefix for consistent routing
         path: `/${API_PREFIX}/graphql`,
-        autoSchemaFile: join(__dirname, 'schema.gql'),
+        autoSchemaFile: {
+          path: join(__dirname, 'schema.gql'),
+          federation: 2,
+        },
         sortSchema: true,
+        // A subgraph's schema is rebuilt from its text, which loses how these
+        // read and write values: an enum needs this if it is a field's default
+        // and its values differ from their names. schema.spec.ts tests both.
+        resolvers: { DateTime: GraphQLISODateTime, CalendarProvider },
         playground: false,
         plugins: [
           // Add observability plugin for query metrics and slow query detection
@@ -166,7 +181,7 @@ interface AuthenticatedRequest extends Request {
         },
       }),
     }),
-    PubSubModule,
+    PubSubModule.forRoot(getPgListenConnection),
     GamesModule,
     TeamsModule,
     UsersModule,
@@ -178,6 +193,7 @@ interface AuthenticatedRequest extends Request {
     TeamStatsModule,
     CalendarSyncModule,
     MyModule,
+    FederationModule,
   ],
   controllers: [AppController, ConfigController, WarmupController],
   providers: [

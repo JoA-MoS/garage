@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../../dist/out-tsc",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["jest", "node"],
+    "target": "es2022",
+    "lib": ["es2022", "dom"]
+  },
+  "include": ["jest.config.ts", "src/**/*.spec.ts", "tests/**/*.ts"]
+}

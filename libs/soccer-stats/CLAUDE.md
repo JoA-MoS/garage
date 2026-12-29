@@ -54,6 +54,11 @@ import { StatsTrackingLevel } from '@garage/soccer-stats/graphql-codegen';
 - Shared utility functions for soccer-stats domain
 - Pure TypeScript utilities without framework dependencies
 
+**`@garage/soccer-stats/api-common`** (non-buildable)
+
+- NestJS code the APIs share: Clerk token verification and the Postgres LISTEN/NOTIFY pub/sub
+- Reads no environment variables; each API reads its own and passes values in
+
 **`@garage/soccer-stats/infra`**
 
 - Shared infrastructure utilities for Pulumi deployments

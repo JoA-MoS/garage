@@ -33,6 +33,26 @@ export async function canSeeTeam(
   return (await viewerTeamIds(context)).has(teamId);
 }
 
+/**
+ * True if you are on one of the teams playing, in any role. The same rule as
+ * GamesService.assertCanViewGame, for many games at once.
+ */
+export async function canSeeGame(
+  context: GraphQLContext,
+  gameId: string,
+): Promise<boolean> {
+  const id = viewerId(context);
+  if (!id) {
+    return false;
+  }
+  const [memberships, gameTeams] = await Promise.all([
+    context.loaders.teamMembersByUserIdLoader.load(id),
+    context.loaders.gameTeamsByGameLoader.load(gameId),
+  ]);
+  const playing = new Set(gameTeams.map((gameTeam) => gameTeam.teamId));
+  return memberships.some((m) => playing.has(m.teamId) && m.roles?.length);
+}
+
 /** True for yourself and for anyone who shares a team with you. */
 export async function canSeeUser(
   context: GraphQLContext,

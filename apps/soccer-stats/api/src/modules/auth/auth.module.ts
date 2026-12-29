@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module';
 
 import { AuthenticationService } from './authentication.service';
 import { ClerkAuthGuard } from './clerk-auth.guard';
+import { clerkProvider } from './clerk.provider';
 import { ClerkService } from './clerk.service';
 import { OptionalClerkAuthGuard } from './optional-clerk-auth.guard';
 import { TeamAccessGuard } from './team-access.guard';
@@ -12,7 +13,7 @@ import { TeamAccessGuard } from './team-access.guard';
 @Module({
   imports: [forwardRef(() => TeamMembersModule), forwardRef(() => UsersModule)],
   providers: [
-    ClerkService,
+    clerkProvider,
     AuthenticationService,
     ClerkAuthGuard,
     OptionalClerkAuthGuard,

@@ -1,0 +1,19 @@
+{
+  "name": "soccer-stats-api-common",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/soccer-stats/api-common/src",
+  "projectType": "library",
+  "tags": ["domain:sports"],
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "libs/soccer-stats/api-common/jest.config.ts"
+      }
+    }
+  }
+}

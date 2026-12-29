@@ -227,12 +227,37 @@ export const getGraphqlIntrospection = (): boolean =>
   getEnv('GRAPHQL_INTROSPECTION') === 'true' || !isProduction();
 
 /**
+ * Whether to answer `_service` and `_entities`, which only a gateway needs.
+ * Defaults to false in production, until a gateway is deployed there. Read
+ * "Federation Subgraph" in CLAUDE.md before you turn it on.
+ */
+export const getFederationEnabled = (): boolean => {
+  const override = getEnv('FEDERATION_ENABLED');
+  if (override !== undefined) {
+    return override === 'true';
+  }
+  return !isProduction();
+};
+
+/**
  * Clerk authentication configuration
  */
 export const getClerkSecretKey = (): string | undefined =>
   getEnv('CLERK_SECRET_KEY');
 export const getClerkPublishableKey = (): string | undefined =>
   getEnv('CLERK_PUBLISHABLE_KEY');
+
+/**
+ * Lets tests stand in their own sign-in service. Whoever runs that service can
+ * sign in as anyone, so production refuses to start with it set.
+ */
+export function getClerkApiUrl(): string | undefined {
+  const apiUrl = getEnv('CLERK_API_URL');
+  if (apiUrl && isProduction()) {
+    throw new Error('CLERK_API_URL is for tests; unset it in production');
+  }
+  return apiUrl || undefined;
+}
 
 // ============================================================
 // Observability Configuration

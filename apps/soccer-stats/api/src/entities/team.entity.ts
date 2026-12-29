@@ -1,5 +1,10 @@
 import { Entity, Column, OneToMany, OneToOne } from 'typeorm';
-import { ObjectType, Field, registerEnumType } from '@nestjs/graphql';
+import {
+  Directive,
+  ObjectType,
+  Field,
+  registerEnumType,
+} from '@nestjs/graphql';
 
 import { BaseEntity } from './base.entity';
 import { GameTeam } from './game-team.entity';
@@ -18,6 +23,7 @@ registerEnumType(SourceType, {
 });
 
 @ObjectType()
+@Directive('@key(fields: "id")')
 @Entity('teams')
 export class Team extends BaseEntity {
   @Field()

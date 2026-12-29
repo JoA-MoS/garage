@@ -1,0 +1,19 @@
+{
+  "name": "soccer-stats-gateway",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/soccer-stats/gateway/src",
+  "projectType": "application",
+  "tags": ["type:api", "domain:sports"],
+  "targets": {
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "apps/soccer-stats/gateway/jest.config.ts"
+      }
+    }
+  }
+}

@@ -70,7 +70,8 @@ export interface IDataLoaders {
   teamMembersByTeamIdLoader: DataLoader<string, TeamMember[]>;
   teamMembersByUserIdLoader: DataLoader<string, TeamMember[]>;
   teamMemberRolesByMemberIdLoader: DataLoader<string, TeamMemberRole[]>;
-  teamMemberLoader: DataLoader<string, TeamMember>;
+  /** Null for a membership that does not exist */
+  teamMemberLoader: DataLoader<string, TeamMember | null>;
 }
 
 /**
@@ -597,8 +598,8 @@ export class DataLoadersService {
    * Batch loads TeamMembers by their IDs.
    * Includes user and roles relations for complete membership data.
    */
-  private createTeamMemberLoader(): DataLoader<string, TeamMember> {
-    return this.createLoader<string, TeamMember>(
+  private createTeamMemberLoader(): DataLoader<string, TeamMember | null> {
+    return this.createLoader<string, TeamMember | null>(
       'teamMemberLoader',
       async (memberIds) => {
         const members = await this.teamMemberRepository.find({
@@ -607,9 +608,7 @@ export class DataLoadersService {
         });
 
         const memberMap = new Map(members.map((m) => [m.id, m]));
-        return memberIds.map(
-          (id) => memberMap.get(id) || new Error(`TeamMember not found: ${id}`),
-        );
+        return memberIds.map((id) => memberMap.get(id) ?? null);
       },
     );
   }

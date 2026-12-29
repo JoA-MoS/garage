@@ -10,7 +10,8 @@ Standard library only, so the git hook can run it with the system python3.
 Names come from the `name` column of $GAME_FILM_DATA/_private/roster*.csv
 (default ~/game-film-data), less any word listed one per line in
 _private/allowed_words.txt. With no roster there, names are not checked, and a note says so.
-Names are searched for in the paths of new files and in added lines. A name is never printed.
+Names are searched for in the paths of new files and in added lines, except package checksums in
+the root pnpm-lock.yaml. A name is never printed.
 """
 
 import csv
@@ -49,6 +50,8 @@ GAME_KEYS = re.compile(rb'"(?:game_id|b_src)"\s*:')
 # A file named roster* is data, unless it is source code about rosters.
 SOURCE_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"}
 LETTERS = r"[^\W\d_]"
+# A package's checksum: random letters, in which a short name turns up by chance.
+CHECKSUM = re.compile(r"\bintegrity: sha512-[A-Za-z0-9+/]{86}==")
 
 
 def blocked_paths(paths: list[str]) -> list[str]:
@@ -176,6 +179,11 @@ def _added_text(path: str) -> str:
     )
 
 
+def _without_checksums(path: str, text: str) -> str:
+    """The text, less the package checksums if this is pnpm's lockfile. Lines keep their numbers."""
+    return CHECKSUM.sub("", text) if path == "pnpm-lock.yaml" else text
+
+
 def _holds_game(path: str, blob: str) -> bool:
     return path.lower().endswith(".json") and bool(GAME_KEYS.search(_git("cat-file", "blob", blob)))
 
@@ -231,7 +239,7 @@ def check_staged() -> list[str]:
             file=sys.stderr,
         )
     else:
-        files = {path: _added_text(path) for path in paths}
+        files = {path: _without_checksums(path, _added_text(path)) for path in paths}
         hits += name_hits(files, names, new_paths=set(_staged_paths("A")))
     return hits
 
