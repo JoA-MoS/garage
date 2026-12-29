@@ -1,0 +1,85 @@
+{
+  "name": "soccer-stats-video-api",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/soccer-stats/video-api/src",
+  "projectType": "application",
+  "tags": ["type:api", "domain:sports"],
+  "targets": {
+    "build": {
+      "executor": "@nx/webpack:webpack",
+      "outputs": ["{options.outputPath}"],
+      "defaultConfiguration": "production",
+      "options": {
+        "target": "node",
+        "compiler": "tsc",
+        "outputPath": "dist/apps/soccer-stats/video-api",
+        "main": "apps/soccer-stats/video-api/src/main.ts",
+        "tsConfig": "apps/soccer-stats/video-api/tsconfig.app.json",
+        "webpackConfig": "apps/soccer-stats/video-api/webpack.config.js"
+      },
+      "configurations": {
+        "development": {
+          "outputHashing": "none"
+        },
+        "production": {}
+      }
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@nx/js:node",
+      "defaultConfiguration": "development",
+      "dependsOn": ["build"],
+      "options": {
+        "buildTarget": "soccer-stats-video-api:build",
+        "runBuildTargetDependencies": false
+      },
+      "configurations": {
+        "development": {
+          "buildTarget": "soccer-stats-video-api:build:development"
+        },
+        "production": {
+          "buildTarget": "soccer-stats-video-api:build:production"
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "test": {
+      "executor": "@nx/jest:jest",
+      "dependsOn": ["build"],
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "options": {
+        "jestConfig": "apps/soccer-stats/video-api/jest.config.ts"
+      }
+    },
+    "setup": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx apps/soccer-stats/video-api/src/setup/setup.cli.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "db:create": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsx apps/soccer-stats/video-api/src/database/create-database.cli.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "migration:generate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "TS_NODE_PROJECT=apps/soccer-stats/video-api/tsconfig.app.json npx typeorm-ts-node-commonjs migration:generate apps/soccer-stats/video-api/src/database/migrations/{args.name} -d apps/soccer-stats/video-api/src/database/data-source.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    },
+    "migration:run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "TS_NODE_PROJECT=apps/soccer-stats/video-api/tsconfig.app.json npx typeorm-ts-node-commonjs migration:run -d apps/soccer-stats/video-api/src/database/data-source.ts",
+        "cwd": "{workspaceRoot}"
+      }
+    }
+  }
+}
