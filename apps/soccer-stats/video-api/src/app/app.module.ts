@@ -5,6 +5,7 @@ import { schemaOptions } from '../database/schema-options';
 
 import { AppController } from './app.controller';
 import { getDatabaseConnection } from './environment';
+import { videoGraphQL } from './video-graphql';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { getDatabaseConnection } from './environment';
         migrationsRun: true,
       }),
     }),
+    videoGraphQL,
   ],
   controllers: [AppController],
 })

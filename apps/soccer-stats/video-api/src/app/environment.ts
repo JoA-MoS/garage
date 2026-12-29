@@ -12,6 +12,8 @@ function required(name: string): string {
   return value;
 }
 
+const isProduction = (): boolean => process.env['NODE_ENV'] === 'production';
+
 export const API_PREFIX = 'api';
 export const getPort = (): number => Number(process.env['PORT'] || 3334);
 export const useJsonLogging = (): boolean =>
@@ -35,7 +37,27 @@ export const getFilmDataFolder = (): string =>
     homedir(),
   );
 
+/**
+ * Whether to answer `_service` and `_entities`, which only a gateway needs.
+ * As in the stats API: not in production, unless told to.
+ */
+export const getFederationEnabled = (): boolean =>
+  (process.env['FEDERATION_ENABLED'] ?? String(!isProduction())) === 'true';
+
 export const getClerkSecretKey = (): string => required('CLERK_SECRET_KEY');
+
+/**
+ * Lets tests stand in their own sign-in service. Whoever runs that service can
+ * sign in as anyone, so production refuses to start with it set.
+ */
+export function getClerkApiUrl(): string | undefined {
+  const apiUrl = process.env['CLERK_API_URL'];
+  if (apiUrl && isProduction()) {
+    throw new Error('CLERK_API_URL is for tests; unset it in production');
+  }
+  return apiUrl || undefined;
+}
+
 export const getVideoWorkerToken = (): string => required('VIDEO_WORKER_TOKEN');
 export const getMediaSecret = (): string => required('MEDIA_SECRET');
 

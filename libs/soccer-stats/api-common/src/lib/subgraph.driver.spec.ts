@@ -34,8 +34,8 @@ describe('SubgraphDriver', () => {
       build: (module: object) => unknown,
     ) => build({ typeDefs: TYPE_DEFS, resolvers: RESOLVERS }),
   } as unknown as GraphQLFederationFactory;
-  const createDriver = () =>
-    new SubgraphDriver(factory, new ModulesContainer());
+  const createDriver = (schemaFactory = factory) =>
+    new SubgraphDriver(schemaFactory, new ModulesContainer());
 
   it('lets no lookup affect the others, however it fails', async () => {
     const answer = await graphql({
@@ -97,6 +97,30 @@ describe('SubgraphDriver', () => {
       expect(lookUps).toBe(1);
     });
   });
+
+  it.each([
+    [true, undefined],
+    [false, 'FEDERATION_DISABLED'],
+  ])(
+    'serves an API that has no entities (federation on: %s)',
+    async (federationEnabled, code) => {
+      const withoutEntities = {
+        generateSchema: async (
+          _options: unknown,
+          build: (module: object) => unknown,
+        ) => build({ typeDefs: parse('type Query { ok: Boolean }') }),
+      } as unknown as GraphQLFederationFactory;
+
+      const answer = await graphql({
+        schema: await createDriver(withoutEntities).generateSchema({
+          federationEnabled,
+        }),
+        source: '{ _service { sdl } }',
+      });
+
+      expect(answer.errors?.[0].extensions['code']).toBe(code);
+    },
+  );
 
   it('closes the websockets when it stops', async () => {
     const driver = createDriver();

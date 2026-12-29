@@ -52,7 +52,7 @@ describe('starting the video API', () => {
     40_000,
   );
 
-  it('migrates its database and answers the health route', async () => {
+  it('migrates its database and answers over HTTP and GraphQL', async () => {
     const postgres = await startPostgres();
     const port = await freePort();
     const api = startApi({
@@ -81,6 +81,15 @@ describe('starting the video API', () => {
       }
 
       expect(answer).toEqual({ status: 'ok' });
+      const service = await fetch(`http://localhost:${port}/api/graphql`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: '{ _service { sdl } }' }),
+      });
+      expect(await service.json()).toEqual({
+        data: { _service: { sdl: expect.stringContaining('federation') } },
+      });
+
       const database = new Client({
         connectionString: postgres.getConnectionUri(),
       });
