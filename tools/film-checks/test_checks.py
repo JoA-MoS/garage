@@ -436,16 +436,10 @@ def test_hook_says_what_to_do_without_python(tmp_path):
 # The one exception: the settings schema names a game's keys and holds no game.
 
 SCHEMA_PATH = "apps/soccer-stats/video-api/settings.schema.json"
-SCHEMA = {
-    "$defs": {"Team": {"properties": {"display_name": {"type": "string"}}, "type": "object"}},
-    "additionalProperties": False,
-    "properties": {"game_id": {"title": "Game Id", "type": "string"}},
-    "required": ["game_id"],
-    "title": "GameSettings",
-    "type": "object",
-}
-GAME = {"game_id": "made-up-game", "sources": ["part-1.mp4"], "us": {"display_name": "Yaks"}}
+# The committed file itself: a changed schema without a new fingerprint fails here.
+SCHEMA = (HERE.parents[1] / SCHEMA_PATH).read_text()
 HOLDS_GAME = "holds the settings or the results of a game"
+TEAM = {"display_name": "Yaks", "numbers": [7, 9]}
 
 
 def checked(mode, tmp_path, files):
@@ -460,12 +454,19 @@ def checked(mode, tmp_path, files):
     return commits(root, f"{base}..HEAD")
 
 
+def with_property(name, **added):
+    """The schema, with something written into one of its properties."""
+    schema = json.loads(SCHEMA)
+    schema["properties"][name] |= added
+    return json.dumps(schema, indent=2)
+
+
 MODES = pytest.mark.parametrize("mode", ["--staged", "--commits"])
 
 
 @MODES
-def test_the_blank_settings_schema_passes(mode, tmp_path):
-    result = checked(mode, tmp_path, {SCHEMA_PATH: json.dumps(SCHEMA, indent=2)})
+def test_the_committed_settings_schema_passes(mode, tmp_path):
+    result = checked(mode, tmp_path, {SCHEMA_PATH: SCHEMA})
     assert result.returncode == 0, result.stderr
 
 
@@ -473,22 +474,34 @@ def test_the_blank_settings_schema_passes(mode, tmp_path):
 @pytest.mark.parametrize(
     "text",
     [
-        json.dumps(GAME),
-        json.dumps(SCHEMA | {"game_id": "made-up-game"}),
-        json.dumps(SCHEMA | {"us": {"display_name": "Yaks"}}),
-        json.dumps(SCHEMA | {"title": GAME}),
-        json.dumps(SCHEMA | {"properties": {"b_src": []}}),
-        # A second key of the same name would hide the first from a plain reading
-        '{"properties": {"game_id": "made-up-game"}, "properties": {}}',
-        json.dumps([SCHEMA]),
-        '{"game_id": ',
+        with_property("game_id", default="made-up-game"),
+        with_property("game_id", const="made-up-game"),
+        json.dumps(
+            json.loads(SCHEMA)
+            | {"properties": {"game_id": {}, "us": TEAM, "sources": ["yaks.mp4"]}}
+        ),
+        with_property("us", default=TEAM),
+        json.dumps(json.loads(SCHEMA) | {"title": {"us": TEAM}}),
+        json.dumps(
+            {
+                "properties": {
+                    "game_id": {"x": "made-up-game"},
+                    "sources": ["a.mp4"],
+                    "us": {"display_name": "Yaks"},
+                }
+            }
+        ),
+        SCHEMA + "\n",
     ],
-    ids=["game", "game key", "team", "game inside", "results inside", "hidden", "list", "broken"],
+    ids=["default", "const", "values", "team default", "title", "document", "one byte"],
 )
-def test_anything_of_a_game_at_the_schema_path_is_refused(mode, tmp_path, text):
+def test_other_content_at_the_schema_path_is_refused(mode, tmp_path, text):
     result = checked(mode, tmp_path, {SCHEMA_PATH: text})
     assert result.returncode == 1
     assert SCHEMA_PATH in result.stderr and HOLDS_GAME in result.stderr
+    # It says how a new version gets accepted, and quotes nothing of the file.
+    assert "ACCEPTED_SCHEMAS" in result.stderr and "sha256sum" in result.stderr
+    assert "yaks" not in output(result) and "made-up-game" not in output(result)
 
 
 @MODES
@@ -502,14 +515,16 @@ def test_anything_of_a_game_at_the_schema_path_is_refused(mode, tmp_path, text):
     ],
 )
 def test_the_settings_schema_is_refused_anywhere_else(mode, tmp_path, path):
-    result = checked(mode, tmp_path, {path: json.dumps(SCHEMA)})
+    result = checked(mode, tmp_path, {path: SCHEMA})
     assert result.returncode == 1
     assert path in result.stderr and HOLDS_GAME in result.stderr
+    assert "ACCEPTED_SCHEMAS" not in result.stderr
 
 
 def test_staged_finds_a_name_in_the_settings_schema(tmp_path):
-    text = json.dumps(SCHEMA | {"title": "Zebediah"}, indent=2)
-    result = staged(repo(tmp_path, {SCHEMA_PATH: text}), roster(tmp_path))
+    # A word the schema holds, as if it were somebody's name.
+    data = roster(tmp_path, "number,name\n7,Shirt Quill\n")
+    result = staged(repo(tmp_path, {SCHEMA_PATH: SCHEMA}), data)
     assert result.returncode == 1
     assert f"{SCHEMA_PATH}:" in result.stderr and "contains a roster name" in result.stderr
     assert HOLDS_GAME not in result.stderr

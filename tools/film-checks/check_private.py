@@ -12,12 +12,12 @@ Names come from the `name` column of $GAME_FILM_DATA/_private/roster*.csv
 _private/allowed_words.txt. With no roster there, names are not checked, and a note says so.
 Names are searched for in the paths of new files and in added lines, except package checksums in
 the root pnpm-lock.yaml. A name is never printed.
-The video API's settings.schema.json may name a game's keys, only while it is a schema: nothing but
-schema keys at the top, and each key of a game described, never given a value.
+The video API's settings.schema.json may name a game's keys, only with content that somebody has read
+and listed here by its fingerprint.
 """
 
 import csv
-import json
+import hashlib
 import os
 import re
 import subprocess
@@ -50,9 +50,13 @@ COMMON_NAMES = {
 }
 # A key that only the settings of a game have, and one that only the files of its clips have.
 GAME_KEYS = re.compile(rb'"(?:game_id|b_src)"\s*:')
-# The JSON Schema of the settings, and what may stand at its top.
+# The JSON Schema of the settings names a game's keys and holds no game. It passes only with content
+# that somebody has read: SHA-256 of the bytes in git. Before adding one, read the whole file and see
+# that it is blank. Keep the older ones, for `--commits` looks at every commit of a range.
 SETTINGS_SCHEMA = "apps/soccer-stats/video-api/settings.schema.json"
-SCHEMA_KEYS = {"$defs", "additionalProperties", "properties", "required", "title", "type"}
+ACCEPTED_SCHEMAS = {
+    "98a89e48e07dfbb3df83a8f8545a8078ea15b35e1bcedece440b844a3ef00518",
+}
 # A file named roster* is data, unless it is source code about rosters.
 SOURCE_SUFFIXES = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".css"}
 LETTERS = r"[^\W\d_]"
@@ -190,32 +194,24 @@ def _without_checksums(path: str, text: str) -> str:
     return CHECKSUM.sub("", text) if path == "pnpm-lock.yaml" else text
 
 
-def _is_blank_schema(data: bytes) -> bool:
-    described = []  # what each key of a game is given, at any depth
-
-    def collect(pairs: list) -> dict:
-        # Every pair, for a later key of the same name hides an earlier one in the result.
-        described.extend(value for key, value in pairs if key in ("game_id", "b_src"))
-        return dict(pairs)
-
-    try:
-        document = json.loads(data, object_pairs_hook=collect)
-    except ValueError:
-        return False
-    return (
-        isinstance(document, dict)
-        and document.keys() <= SCHEMA_KEYS
-        and all(isinstance(value, dict) for value in described)
-    )
-
-
 def _holds_game(path: str, blob: str) -> bool:
     if not path.lower().endswith(".json"):
         return False
     data = _git("cat-file", "blob", blob)
-    if not GAME_KEYS.search(data):
+    if path == SETTINGS_SCHEMA and hashlib.sha256(data).hexdigest() in ACCEPTED_SCHEMAS:
         return False
-    return not (path == SETTINGS_SCHEMA and _is_blank_schema(data))
+    return bool(GAME_KEYS.search(data))
+
+
+def _game_hit(path: str, blob: str) -> str:
+    hit = "holds the settings or the results of a game"
+    if path != SETTINGS_SCHEMA:
+        return hit
+    return (
+        f"{hit}. If this is a new version of the blank schema, read all of it, then add its "
+        f"fingerprint (git show {blob} | sha256sum) to ACCEPTED_SCHEMAS in "
+        "tools/film-checks/check_private.py"
+    )
 
 
 def check_commits(span: str) -> list[str]:
@@ -240,7 +236,7 @@ def check_commits(span: str) -> list[str]:
             hits.add(f"{path} (in {short}): this kind of file is never committed")
         for path in paths:
             if _holds_game(path, f"{at}:{path}"):
-                hits.add(f"{path} (in {short}): holds the settings or the results of a game")
+                hits.add(f"{path} (in {short}): {_game_hit(path, f'{short}:{path}')}")
     return sorted(hits)
 
 
@@ -258,7 +254,7 @@ def check_staged() -> list[str]:
         for path in blocked_paths(paths)
     ]
     hits += [
-        f"{_redact(path, names)}: holds the settings or the results of a game"
+        f"{_redact(path, names)}: {_game_hit(path, f':{path}')}"
         for path in paths
         if _holds_game(path, f":{path}")
     ]
