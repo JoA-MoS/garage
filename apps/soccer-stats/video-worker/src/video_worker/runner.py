@@ -1,36 +1,23 @@
 """Runs the steps of one game, reusing every earlier result that still applies.
 
-Each running step has a thread; only the calling thread changes states, moves results into
-storage and calls `on_event`. So a step that was cancelled can never publish anything.
+Each running step has a thread; only the calling thread changes states, publishes results and
+calls `on_event`. What happens to a single step is in execute.py.
 """
 
 import json
 import queue
-import shutil
 import threading
 import time
-import traceback
 from collections.abc import Callable, Iterable
-from dataclasses import asdict, dataclass, field, replace
-from datetime import UTC, datetime
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
-from typing import get_args
 
-from pydantic import ValidationError
-
-from film_core.settings import GameSettings, MarkName, json_schema
+from film_core.settings import GameSettings
 from video_worker import cache
-from video_worker.steps import (
-    NeedsInput,
-    Progress,
-    Question,
-    State,
-    Step,
-    StepContext,
-    StepError,
-    in_order,
-)
-from video_worker.storage import Storage, StorageError
+from video_worker.execute import Finished, StepJob
+from video_worker.steps import Progress, Question, State, Step, StepError, in_order
+from video_worker.storage import Storage
 
 WORKERS = 8
 WORKERS_BESIDE_ANOTHER_STEP = 4
@@ -64,11 +51,7 @@ class _ListenerFailed(BaseException):
 
 @dataclass
 class _Running:
-    step: Step
-    key: str
-    context: StepContext
-    folder: Path
-    started: datetime
+    job: StepJob
     thread: threading.Thread
 
 
@@ -102,10 +85,9 @@ class _Run:
         self.force: set[str] = force
         self.folder: Path = folder
         self.keys = cache.Keys(settings, storage)
-        self.ready: dict[str, str] = {}  # step id -> cache key
+        self.ready: dict[str, StepJob] = {}
         self.running: dict[str, _Running] = {}
-        self.inbox: queue.SimpleQueue = queue.SimpleQueue()  # (step id, what happened)
-        self.cancelled = threading.Event()
+        self.inbox: queue.SimpleQueue = queue.SimpleQueue()  # (step id, progress or None: it ended)
         self.result = RunResult({step.id: State.WAITING for step in steps})
 
     def go(self) -> RunResult:
@@ -146,152 +128,81 @@ class _Run:
         states = self.result.states
         for step in self.steps:  # in order, so one pass also settles what a reused step frees
             if states[step.id] is State.WAITING and all(states[n] in FINISHED for n in step.needs):
-                self._attempt(step, self._reuse_or_ready)
-            busy = {running.step.resource for running in self.running.values()}
+                self._reuse_or_ready(step)
+            busy = {running.job.step.resource for running in self.running.values()}
             if states[step.id] is State.READY and step.resource not in busy:
-                self._attempt(step, self._start)
-
-    def _attempt(self, step: Step, action: Callable[[Step], None]) -> None:
-        try:
-            action(step)
-        except Exception as error:  # noqa: BLE001 - this step's problem, not the run's
-            # It never ran, so an earlier result is as good as it was.
-            self._fail(step.id, error, keep_result=True)
+                self._start(step)
 
     def _reuse_or_ready(self, step: Step) -> None:
-        key = self.keys.key(step, self.result.records)
-        if step.id in self.force:
-            cache.forget_result(
-                self.storage, step.id
-            )  # or a failure would leave the old result valid
-        record = cache.load_record(self.storage, step.id)
-        if cache.matches(record, step, key):
-            self.storage.delete(f"{step.id}/error.txt")
-            self.result.records[step.id] = record
-            self._set(step.id, State.REUSED)
+        job = StepJob(
+            step,
+            self.settings,
+            self.storage,
+            self.result.records,
+            self.folder,
+            workers=WORKERS,
+            force=step.id in self.force,
+            on_progress=lambda progress: self.inbox.put((step.id, progress)),
+            keys=self.keys,
+        )
+        finished = job.check()
+        if finished is not None:
+            self._settle(step.id, finished)
         else:
-            self.ready[step.id] = key
+            self.ready[step.id] = job
             self._set(step.id, State.READY)
 
     def _start(self, step: Step) -> None:
-        folder = self.folder / step.id
-        folder.mkdir()
-        context = StepContext(
-            step,
-            self.settings,
-            workers=WORKERS_BESIDE_ANOTHER_STEP if self.running else WORKERS,
-            inputs={
-                f"{need}/{name}": self.storage.path(f"{need}/{name}")
-                for need in step.needs
-                for name in self.result.records[need].outputs
-            },
-            sources=[self.storage.source(name) for name in self.settings.sources],
-            folder=folder,
-            on_progress=lambda progress: self.inbox.put((step.id, progress)),
-            cancelled=self.cancelled,
-            earlier_warnings={need: self.result.records[need].warnings for need in step.needs},
-        )
+        job = self.ready[step.id]
+        if self.running:
+            job.workers = WORKERS_BESIDE_ANOTHER_STEP
         # A daemon, so a step that ignores a cancel cannot keep the program alive.
-        thread = threading.Thread(
-            target=self._work, args=(step, context, folder), name=step.id, daemon=True
-        )
-        self.running[step.id] = _Running(
-            step, self.ready[step.id], context, folder, datetime.now(UTC), thread
-        )
+        thread = threading.Thread(target=self._work, args=(job,), name=step.id, daemon=True)
+        self.running[step.id] = _Running(job, thread)
         try:
             thread.start()
-        except Exception:
+        except Exception as error:  # noqa: BLE001 - this step's problem, not the run's
             del self.running[step.id]  # nothing will ever be heard from it
-            raise
-        self._set(step.id, State.RUNNING)
+            self._settle(step.id, job.fail(error))
+        else:
+            self._set(step.id, State.RUNNING)
 
-    def _work(self, step: Step, context: StepContext, folder: Path) -> None:
+    def _work(self, job: StepJob) -> None:
         """Runs in the step's own thread."""
-        try:
-            step.run(context)
-            ended = cache.hash_outputs(step, folder)
-        except BaseException as error:  # noqa: BLE001 - whatever it is, the run has to hear of it
-            ended = error
-        self.inbox.put((step.id, ended))
+        job.work()
+        self.inbox.put((job.step.id, None))
 
     # Ending
 
-    def _receive(self, step_id: str, what: Progress | dict | BaseException) -> None:
-        if isinstance(what, Progress):
-            self._tell(Event(step_id, State.RUNNING, progress=what))
+    def _receive(self, step_id: str, progress: Progress | None) -> None:
+        if progress is not None:
+            self._tell(Event(step_id, State.RUNNING, progress=progress))
             return
-        running = self.running[step_id]
-        try:
-            if isinstance(what, NeedsInput):
-                self._ask(running, what.question)
-            elif isinstance(what, BaseException):
-                self._fail(step_id, what)
-            else:
-                self._finish(running, what)
-        except Exception as error:  # noqa: BLE001 - it could not be saved
-            self._fail(step_id, error)
+        self._settle(step_id, self.running[step_id].job.publish())
         del self.running[step_id]
-        shutil.rmtree(running.folder, ignore_errors=True)
 
-    def _finish(self, running: _Running, outputs: dict[str, cache.Output]) -> None:
-        step, finished = running.step, datetime.now(UTC)
-        record = cache.Record(
-            key=running.key,
-            step=step.id,
-            version=step.version,
-            started=running.started.isoformat(),
-            finished=finished.isoformat(),
-            outputs=outputs,
-            measurements=running.context.measurements,
-            warnings=running.context.warnings,
-        )
-        try:
-            cache.forget(self.storage, step.id)
-            for name in outputs:
-                self.storage.put(f"{step.id}/{name}", running.folder / name)
-            self._put_text(f"{step.id}/done.json", record.to_json())
-        except BaseException:
-            cache.forget(self.storage, step.id)
-            raise
-        self.result.records[step.id] = record
-        seconds = (finished - running.started).total_seconds()
-        self._set(step.id, State.DONE, f"{seconds:.1f} s")
-
-    def _ask(self, running: _Running, question: Question) -> None:
-        step_id = running.step.id
-        question = replace(question, step=step_id)
-        text = json.dumps(asdict(question) | {"key": running.key}, indent=1)
-        pictures = {name: running.folder / "question" / name for name in question.pictures}
-        if any(path.is_symlink() or not path.is_file() for path in pictures.values()):
-            raise StepError("a picture of the question was not written")
-        cache.forget(self.storage, step_id)
-        for name, path in pictures.items():
-            self.storage.put(f"{step_id}/question/{name}", path)
-        self._put_text(f"{step_id}/question/question.json", text)
-        self.result.questions[step_id] = question
-        where = f"see {step_id}/question, answer in settings {question.settings_path}"
-        message = f"{question.message} ({where})" if question.message else where
-        self._set(step_id, State.NEEDS_INPUT, f"{question.kind}: {message}")
-
-    def _fail(self, step_id: str, error: BaseException, keep_result: bool = False) -> None:
-        message = describe(error)
-        try:
-            if not keep_result:
-                cache.forget_result(self.storage, step_id)
-            details = "".join(traceback.format_exception(error))
-            self._put_text(f"{step_id}/error.txt", details)
-        except Exception as second:  # noqa: BLE001 - the first error is the one to report
-            message += f" (details could not be saved: {type(second).__name__})"
-        self.result.errors[step_id] = message
-        self._set(step_id, State.FAILED, message)
-
-    def _put_text(self, key: str, text: str) -> None:
-        unfinished = self.folder / "text.tmp"
-        unfinished.write_text(text)
-        self.storage.put(key, unfinished)
+    def _settle(self, step_id: str, finished: Finished) -> None:
+        """Take over how a step ended."""
+        record, question, error = finished.record, finished.question, finished.error
+        if error is not None:
+            self.result.errors[step_id] = error
+            self._set(step_id, State.FAILED, error)
+        elif question is not None:
+            self.result.questions[step_id] = question
+            where = f"see {step_id}/question, answer in settings {question.settings_path}"
+            message = f"{question.message} ({where})" if question.message else where
+            self._set(step_id, State.NEEDS_INPUT, f"{question.kind}: {message}")
+        else:
+            self.result.records[step_id] = record
+            if finished.reused:
+                self._set(step_id, State.REUSED)
+            else:
+                began, ended = map(datetime.fromisoformat, (record.started, record.finished))
+                self._set(step_id, State.DONE, f"{(ended - began).total_seconds():.1f} s")
 
     def _cancel(self) -> None:
-        self.cancelled.set()
+        for running in self.running.values():
+            running.job.cancel()
         states = self.result.states
         stopped = [id for id in self.running if states[id] in (State.READY, State.RUNNING)]
         states.update(dict.fromkeys(stopped, State.CANCELLED))
@@ -307,45 +218,6 @@ class _Run:
                     running.thread.join(max(0, end - time.monotonic()))
         except KeyboardInterrupt:
             pass  # asked twice: stop waiting
-
-
-def describe(error: BaseException) -> str:
-    """One error as text that holds nothing from the settings.
-
-    Only our own errors are quoted: another's text may hold a path, a name or a number.
-    """
-    text = ""
-    if isinstance(error, StepError | StorageError):
-        text = str(error)
-    elif isinstance(error, ValidationError):
-        text = "; ".join(validation_problems(error))
-    elif isinstance(error, OSError):
-        text = cache.os_reason(error)
-    kind = type(error).__name__
-    return f"{kind}: {text}" if text else kind
-
-
-def _known_keys() -> set[str]:
-    """Every key the settings model itself names."""
-    schema = json_schema()
-    models = [schema, *schema["$defs"].values()]
-    return {key for model in models for key in model.get("properties", {})} | {*get_args(MarkName)}
-
-
-def validation_problems(error: ValidationError) -> list[str]:
-    """Where a settings file is wrong and why, without quoting it."""
-    known = _known_keys()
-    problems = []
-    for item in error.errors(include_url=False, include_context=False, include_input=False):
-        where, why = list(item["loc"]), item["msg"]
-        if item["type"] == "extra_forbidden":
-            where, why = where[:-1], "has a key that is not known"  # the key could be a name
-        elif item["type"] == "value_error":
-            why = "is not valid"  # the message of our own checks may quote the value
-        # A key somebody made up could be a name too.
-        shown = [str(part) for part in where if isinstance(part, int) or part in known]
-        problems.append(f"{'.'.join(shown) or 'the file'}: {why}")
-    return list(dict.fromkeys(problems))
 
 
 def status(steps: Iterable[Step], settings: GameSettings, storage: Storage) -> dict[str, State]:

@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from film_core import scoring
 from film_core.settings import GameSettings, json_schema
-from video_worker import answers, cache, pipeline, runner, steps
+from video_worker import answers, cache, execute, pipeline, runner, steps
 from video_worker.steps import State
 from video_worker.storage import LocalStorage, StorageError
 
@@ -40,7 +40,7 @@ def _load(path: Path) -> GameSettings:
     except OSError as error:
         _stop(f"cannot read the settings file: {error.strerror}")
     except ValidationError as error:
-        problems = "\n  ".join(runner.validation_problems(error))
+        problems = "\n  ".join(execute.validation_problems(error))
         _stop(f"the settings file is not valid\n  {problems}")
 
 
@@ -86,7 +86,7 @@ def run(
     except (ValueError, StorageError) as error:
         _stop(str(error))
     except OSError as error:
-        _stop(runner.describe(error))
+        _stop(execute.describe(error))
     states = result.states.values()
     if result.cancelled:
         raise typer.Exit(EXIT_CANCELLED)
