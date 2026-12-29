@@ -1,8 +1,13 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { GraphQLError } from 'graphql';
 import { Client, createClient } from 'graphql-ws';
 
-import { FakeSubgraph, startFakeSubgraph } from './support/fake-subgraph';
+import {
+  FakeSubgraph,
+  Faults,
+  startFakeSubgraph,
+} from './support/fake-subgraph';
 import { fakeToken } from './support/fake-token';
 import { startGateway } from './support/gateway-process';
 
@@ -29,6 +34,7 @@ describe('gateway', () => {
   }, 120_000);
 
   afterEach(async () => {
+    video.setFaults();
     await Promise.all(browsers.map((browser) => browser.dispose()));
     browsers = [];
     await stats.waitForSubscribers(0);
@@ -266,17 +272,123 @@ describe('gateway', () => {
     },
   );
 
+  it('a restarted subgraph can be followed again on the same socket', async () => {
+    const browser = await openBrowser(fakeToken('user-a'));
+    const closed = jest.fn();
+    browser.on('closed', closed);
+    const follower = follow(browser, video);
+    await receive(video, [follower], 1);
+
+    const ended = expect(follower.next()).rejects.toMatchObject({
+      extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+    });
+    await video.restart();
+    await ended;
+
+    const again = follow(browser, video, fakeToken('user-a'));
+    expect(await receive(video, [again], 1)).toMatchObject([
+      [{ user: 'user-a' }],
+    ]);
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('unsubscribing ends the subscription, though the socket stays open', async () => {
+    const browser = await openBrowser(fakeToken('user-a'));
+    const closed = jest.fn();
+    browser.on('closed', closed);
+    const follower = follow(browser, video);
+    await receive(video, [follower], 1);
+
+    await follower.return(undefined);
+    // No event is sent: a quiet game must not keep the subscription either
+    await video.waitForSubscribers(0);
+    expect(closed).not.toHaveBeenCalled();
+  });
+
   it('a subgraph that never acknowledges does not hang the client', async () => {
-    video.acknowledgeConnections(false);
+    video.setFaults({ onConnect: () => undefined });
+    const browser = await openBrowser(fakeToken('user-a'));
+    await expect(follow(browser, video).next()).rejects.toMatchObject({
+      extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+    });
+    await waitForLog(video, 'code: 4504');
+  });
+
+  it('a subgraph that never opens the websocket does not hang the client', async () => {
+    video.setFaults({ ignoresUpgrades: true });
+    const browser = await openBrowser(fakeToken('user-a'));
+    await expect(follow(browser, video).next()).rejects.toMatchObject({
+      message: 'Could not connect to video',
+      extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+    });
+    // Only possible once the gateway has hung up
+    await video.restart();
+  });
+
+  it('a subgraph that is down is reported as such', async () => {
+    const browser = await openBrowser(fakeToken('user-a'));
+    await video.stop();
     try {
-      const browser = await openBrowser(fakeToken('user-a'));
       await expect(follow(browser, video).next()).rejects.toMatchObject({
+        message: 'Could not connect to video',
         extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
       });
-      await waitForLog(video, 'code: 4504');
     } finally {
-      video.acknowledgeConnections(true);
+      await video.restart();
     }
+  });
+
+  describe('a failure that is no lost connection', () => {
+    it.each<[string, (detail: string) => Faults, string, string]>([
+      [
+        'a refused subscription',
+        (detail) => ({ refusal: new GraphQLError(detail) }),
+        'video refused the subscription',
+        'INTERNAL_SERVER_ERROR',
+      ],
+      [
+        'a refused subscription with a code',
+        (detail) => ({
+          refusal: new GraphQLError(detail, {
+            extensions: { code: 'FORBIDDEN', detail },
+          }),
+        }),
+        'video refused the subscription',
+        'FORBIDDEN',
+      ],
+      [
+        // The video API does this while it cannot check who is asking
+        'an error in the subgraph',
+        (detail) => ({ onConnect: (socket) => socket.close(4500, detail) }),
+        'video had an internal error',
+        'DOWNSTREAM_SERVICE_ERROR',
+      ],
+      [
+        'an unreadable answer',
+        (detail) => ({
+          onConnect: (socket) => socket.send(JSON.stringify({ type: detail })),
+        }),
+        'Could not understand video',
+        'INTERNAL_SERVER_ERROR',
+      ],
+      [
+        'a gateway the subgraph cannot read',
+        (detail) => ({ onConnect: (socket) => socket.close(4400, detail) }),
+        'Could not understand video',
+        'INTERNAL_SERVER_ERROR',
+      ],
+    ])('%s is reported as such', async (what, faults, message, code) => {
+      // Such as an address: for the log, not for the client
+      const detail = `internal detail of ${what}`;
+      video.setFaults(faults(detail));
+      const browser = await openBrowser(fakeToken('user-a'));
+      const error = await follow(browser, video)
+        .next()
+        .catch((reason) => reason);
+      expect(error).toMatchObject({ message, extensions: { code } });
+      expect(JSON.stringify(error)).not.toContain(detail);
+      await waitForLog(video, `[^}]*${detail}`);
+    });
   });
 
   it('a subgraph that falls silent does not hang the client', async () => {

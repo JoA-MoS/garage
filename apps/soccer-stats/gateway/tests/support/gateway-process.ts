@@ -6,10 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import {
-  composeServices,
-  compositionHasErrors,
-} from '@theguild/federation-composition';
+import { compose } from '../../src/compose';
 
 import { FakeSubgraph } from './fake-subgraph';
 
@@ -20,17 +17,35 @@ const GATEWAY_BIN = join(
 );
 
 const START_MS = 60_000;
+const READINESS_MS = 5_000;
+
+/** Node code that ends the gateway when the tests' end of its stdin closes. */
+const EXIT_WITH_TESTS =
+  "process.stdin.on('end', () => process.exit()).resume();";
 
 /** Runs the real gateway, with this project's config, in front of the subgraphs. */
 export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
   const folder = await mkdtemp(join(tmpdir(), 'gateway-'));
   const supergraph = join(folder, 'supergraph.graphql');
-  await writeFile(supergraph, compose([stats, video]));
+  // Not the real address, so the tests show that *_API_URL is used
+  const url = 'http://subgraph.invalid/api/graphql';
+  const composed = compose([
+    { name: stats.name, sdl: stats.sdl, url },
+    { name: video.name, sdl: video.sdl, url },
+  ]);
+  await writeFile(supergraph, composed.supergraph);
 
   const port = await freePort();
   const gateway = spawn(
     process.execPath,
-    [GATEWAY_BIN, 'supergraph', '--config-path', 'gateway.config.ts'],
+    [
+      // Even a killed test run leaves no gateway behind
+      `--import=data:text/javascript,${encodeURIComponent(EXIT_WITH_TESTS)}`,
+      GATEWAY_BIN,
+      'supergraph',
+      '--config-path',
+      'gateway.config.ts',
+    ],
     {
       cwd: PROJECT,
       // Nothing from process.env: settings such as LOG_JSON change the log,
@@ -48,18 +63,17 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
   gateway.stdout.on('data', (chunk) => (output += chunk));
   gateway.stderr.on('data', (chunk) => (output += chunk));
 
-  // Even if Jest stops before stop() is called
-  const kill = () => gateway.kill('SIGKILL');
-  process.once('exit', kill);
-
   const stop = async () => {
-    process.off('exit', kill);
-    if (gateway.exitCode === null && kill()) await once(gateway, 'exit');
+    if (gateway.exitCode === null && gateway.kill('SIGKILL')) {
+      await once(gateway, 'exit');
+    }
     await rm(folder, { recursive: true });
   };
 
   const isUp = () =>
-    fetch(`http://localhost:${port}/readiness`).then(
+    fetch(`http://localhost:${port}/readiness`, {
+      signal: AbortSignal.timeout(READINESS_MS),
+    }).then(
       ({ ok }) => ok,
       () => false,
     );
@@ -78,21 +92,6 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
     output: () => output,
     stop,
   };
-}
-
-function compose(subgraphs: FakeSubgraph[]): string {
-  const result = composeServices(
-    // Not the real address, so the tests show that *_API_URL is used
-    subgraphs.map(({ name, typeDefs }) => ({
-      name,
-      typeDefs,
-      url: 'http://subgraph.invalid/api/graphql',
-    })),
-  );
-  if (compositionHasErrors(result)) {
-    throw new Error(result.errors.map(({ message }) => message).join('\n'));
-  }
-  return result.supergraphSdl;
 }
 
 async function freePort(): Promise<number> {

@@ -1,13 +1,20 @@
 import type { HTTPTransport } from '@graphql-hive/gateway';
 import { GraphQLError, print } from 'graphql';
-import { createClient } from 'graphql-ws';
+import { CloseCode, createClient } from 'graphql-ws';
 
+const OPEN_MS = 10_000;
 const ACKNOWLEDGE_MS = 10_000;
 const PING_EVERY_MS = 12_000;
 const PONG_MS = 5_000;
 
 /** Close codes a subgraph uses for a missing, bad or expired token. */
-const REFUSED = [4401, 4403];
+const SIGN_IN_REFUSED = [CloseCode.Unauthorized, CloseCode.Forbidden];
+
+/** Close codes a subgraph uses when it cannot read the gateway's messages. */
+const MISUNDERSTOOD = [
+  CloseCode.BadRequest,
+  CloseCode.SubprotocolNotAcceptable,
+];
 
 /**
  * Carries live updates from the subgraphs, in place of Hive's own "ws"
@@ -23,7 +30,9 @@ export const subgraphSubscriptions: Pick<
   getSubgraphExecutor:
     ({ transportEntry, subgraphName, log }) =>
     ({ context, document, variables }) => {
+      let openTimeout: NodeJS.Timeout;
       let pongTimeout: NodeJS.Timeout;
+      let connected = false;
       const client = createClient({
         url: String(transportEntry.location).replace(/^http/, 'ws'),
         connectionParams: { authorization: context?.subgraphAuthorization },
@@ -31,6 +40,14 @@ export const subgraphSubscriptions: Pick<
         connectionAckWaitTimeout: ACKNOWLEDGE_MS,
         keepAlive: PING_EVERY_MS,
         on: {
+          // graphql-ws only limits the wait once the websocket is open
+          connecting: () => {
+            openTimeout = setTimeout(() => client.terminate(), OPEN_MS);
+          },
+          opened: () => clearTimeout(openTimeout),
+          connected: () => {
+            connected = true;
+          },
           // graphql-ws sends the pings but does nothing when no pong comes
           ping: (received) => {
             if (!received) {
@@ -40,7 +57,10 @@ export const subgraphSubscriptions: Pick<
           pong: (received) => {
             if (received) clearTimeout(pongTimeout);
           },
-          closed: () => clearTimeout(pongTimeout),
+          closed: () => {
+            clearTimeout(openTimeout);
+            clearTimeout(pongTimeout);
+          },
         },
       });
       const events = client.iterate({ query: print(document), variables });
@@ -48,13 +68,7 @@ export const subgraphSubscriptions: Pick<
       const explain = (failure: unknown): never => {
         const { code, reason } = describe(failure);
         log.warn({ subgraph: subgraphName, code, reason }, 'Live update ended');
-        throw REFUSED.includes(Number(code))
-          ? new GraphQLError('Sign in again', {
-              extensions: { code: 'UNAUTHENTICATED' },
-            })
-          : new GraphQLError(`Lost the connection to ${subgraphName}`, {
-              extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
-            });
+        throw errorForClient(failure, subgraphName, connected);
       };
       // Not an async generator: its return() would wait for the next event,
       // so unsubscribing from a quiet game would leave the connection open.
@@ -75,4 +89,46 @@ function describe(failure: unknown): { code?: number; reason?: string } {
   }
   const { code, reason, message } = failure as Partial<CloseEvent & Error>;
   return { code, reason: reason || message };
+}
+
+/**
+ * Says what happened without the subgraph's own words, which are in the log.
+ * DOWNSTREAM_SERVICE_ERROR means that subscribing again may help.
+ */
+function errorForClient(
+  failure: unknown,
+  subgraph: string,
+  connected: boolean,
+): GraphQLError {
+  const error = (message: string, code: string) =>
+    new GraphQLError(message, { extensions: { code } });
+
+  if (Array.isArray(failure)) {
+    return error(
+      `${subgraph} refused the subscription`,
+      failure[0]?.extensions?.code ?? 'INTERNAL_SERVER_ERROR',
+    );
+  }
+  const code = Number(describe(failure).code);
+  if (SIGN_IN_REFUSED.includes(code)) {
+    return error('Sign in again', 'UNAUTHENTICATED');
+  }
+  if (code === CloseCode.InternalServerError) {
+    return error(
+      `${subgraph} had an internal error`,
+      'DOWNSTREAM_SERVICE_ERROR',
+    );
+  }
+  // graphql-ws throws an Error without a code for a message it cannot read; a
+  // failed connection gives an error event, which is no Error
+  const unreadable = failure instanceof Error && !('code' in failure);
+  if (unreadable || MISUNDERSTOOD.includes(code)) {
+    return error(`Could not understand ${subgraph}`, 'INTERNAL_SERVER_ERROR');
+  }
+  return error(
+    connected
+      ? `Lost the connection to ${subgraph}`
+      : `Could not connect to ${subgraph}`,
+    'DOWNSTREAM_SERVICE_ERROR',
+  );
 }
