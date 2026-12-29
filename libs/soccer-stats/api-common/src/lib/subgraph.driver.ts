@@ -1,11 +1,17 @@
-import { ApolloFederationDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import {
+  ApolloFederationDriver,
+  ApolloFederationDriverConfig,
+} from '@nestjs/apollo';
 import { Injectable } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
 import { GraphQLFederationFactory } from '@nestjs/graphql';
 import { buildSubgraphSchema } from '@apollo/subgraph';
 import { GraphQLError, GraphQLSchema } from 'graphql';
 
-import { getFederationEnabled } from '../../app/environment';
+export interface SubgraphDriverConfig extends ApolloFederationDriverConfig {
+  /** Whether to answer `_service` and `_entities`, which only a gateway needs. */
+  federationEnabled: boolean;
+}
 
 /**
  * ApolloFederationDriver that can refuse what only a gateway needs, and with
@@ -26,11 +32,11 @@ export class SubgraphDriver extends ApolloFederationDriver {
     super(schemaFactory, modulesContainer);
   }
 
-  override async generateSchema(options: ApolloDriverConfig) {
+  override async generateSchema(options: SubgraphDriverConfig) {
     const schema = await this.schemaFactory.generateSchema(options, (module) =>
       buildSubgraphSchema([module]),
     );
-    if (getFederationEnabled()) separateLookups(schema);
+    if (options.federationEnabled) separateLookups(schema);
     else refuseFederation(schema);
     return schema;
   }

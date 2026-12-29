@@ -7,10 +7,13 @@ import {
   GraphQLModule,
   SubscriptionConfig,
 } from '@nestjs/graphql';
-import { ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin/landingPage/default';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Request } from 'express';
+import {
+  SubgraphDriver,
+  SubgraphDriverConfig,
+} from '@garage/soccer-stats/api-common';
 // @nestjs/apollo's ApolloDriver loads this integration dynamically at
 // runtime, so webpack's static analysis (and Nx's generatePackageJson,
 // which relies on it) never sees it as used and omits it from the
@@ -30,7 +33,6 @@ import { TeamMembersModule } from '../modules/team-members/team-members.module';
 import { TeamStatsModule } from '../modules/team-stats/team-stats.module';
 import { CalendarSyncModule } from '../modules/calendar-sync/calendar-sync.module';
 import { FederationModule } from '../modules/federation/federation.module';
-import { SubgraphDriver } from '../modules/federation/subgraph.driver';
 import { MyModule } from '../modules/my/my.module';
 import { PubSubModule } from '../modules/pubsub/pubsub.module';
 import { DataLoadersModule, DataLoadersService } from '../modules/dataloaders';
@@ -58,6 +60,7 @@ import { ConfigController } from './config.controller';
 import {
   API_PREFIX,
   isProduction,
+  getFederationEnabled,
   getGraphqlIntrospection,
 } from './environment';
 
@@ -82,7 +85,7 @@ interface AuthenticatedRequest extends Request {
     // Observability module provides logging, metrics, and monitoring
     ObservabilityModule,
     // GraphQL configured async to inject DataLoadersService and observability plugin
-    GraphQLModule.forRootAsync<ApolloFederationDriverConfig>({
+    GraphQLModule.forRootAsync<SubgraphDriverConfig>({
       driver: SubgraphDriver,
       imports: [AuthModule, DataLoadersModule, ObservabilityModule],
       inject: [
@@ -101,6 +104,7 @@ interface AuthenticatedRequest extends Request {
           path: join(__dirname, 'schema.gql'),
           federation: 2,
         },
+        federationEnabled: getFederationEnabled(),
         sortSchema: true,
         // A subgraph's schema is rebuilt from its text, which loses how these
         // read and write values: an enum needs this if it is a field's default

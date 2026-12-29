@@ -56,7 +56,7 @@ import { StatsTrackingLevel } from '@garage/soccer-stats/graphql-codegen';
 
 **`@garage/soccer-stats/api-common`** (non-buildable)
 
-- NestJS code the APIs share: Clerk token verification and the Postgres LISTEN/NOTIFY pub/sub
+- NestJS code the APIs share: Clerk token verification, the Postgres LISTEN/NOTIFY pub/sub, and the driver that makes an API a federation subgraph
 - Reads no environment variables; each API reads its own and passes values in
 
 **`@garage/soccer-stats/infra`**
