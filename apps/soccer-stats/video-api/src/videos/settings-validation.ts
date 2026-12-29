@@ -7,15 +7,15 @@ import schema from '../../settings.schema.json';
 
 export interface TeamDocument {
   display_name: string;
-  numbers: number[];
+  numbers?: number[];
 }
 
 /** A game's settings, as settings.schema.json describes them. */
 export interface GameSettingsDocument {
-  schema_version: 1;
+  schema_version?: 1;
   game_id: string;
   sources: string[];
-  players_on_field: number;
+  players_on_field?: number;
   us: TeamDocument;
   them: TeamDocument;
   /** The sections that the coach and the pipeline add. */
@@ -47,6 +47,9 @@ const KNOWN_KEYS = new Set<string>([
   ...schema.$defs.FieldSettings.properties.marks.propertyNames.enum,
 ]);
 
+/** Sections whose keys are made up by whoever writes them. */
+const MAPS = new Set(['tuning', 'marks']);
+
 /** @throws SettingsError unless `document` is valid and keeps what `fixed` says */
 export function assertValidSettings(
   document: unknown,
@@ -74,9 +77,14 @@ function isTelling({ keyword, params }: ErrorObject): boolean {
  * hold a made-up key, which could be a person's name.
  */
 function problemOf({ keyword, instancePath, message }: ErrorObject): string {
-  const where = instancePath
-    .split('/')
-    .filter((part) => KNOWN_KEYS.has(part) || /^\d+$/.test(part))
+  const parts = instancePath.split('/');
+  const where = parts
+    .filter(
+      (part, i) =>
+        KNOWN_KEYS.has(part) ||
+        // A place in a list. In a map, digits could be a shirt number
+        (/^\d+$/.test(part) && !MAPS.has(parts[i - 1])),
+    )
     .join('.');
   const why =
     keyword === 'additionalProperties'

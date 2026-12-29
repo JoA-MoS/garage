@@ -45,7 +45,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/soccer-stats/video-worker",
-        "command": "uv run film schema > ../video-api/settings.schema.json"
+        "command": "uv run film schema > ../video-api/settings.schema.tmp.json && ../../../node_modules/.bin/prettier --write ../video-api/settings.schema.tmp.json && mv ../video-api/settings.schema.tmp.json ../video-api/settings.schema.json"
       }
     }
   }

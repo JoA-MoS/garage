@@ -97,12 +97,12 @@ describe('game settings', () => {
       Zed: 1,
       us: { ...document.us, Yan: 1 },
       // The only places where a key is made up by whoever writes the settings
-      tuning: { Xia: 'much' },
+      tuning: { Xia: 'much', '12': 'much' },
       field: {
         length_m: 60,
         width_m: 40,
         snap_lines: [],
-        marks: { Wim: { x: 1, y: 2 } },
+        marks: { Wim: { x: 1, y: 2 }, '34': { x: 'far', y: 2 } },
       },
     };
 
@@ -113,11 +113,14 @@ describe('game settings', () => {
         'the file: has a key that is not known',
         'us: has a key that is not known',
         'tuning: must be number',
+        'field.marks.x: must be number',
       ]),
     );
     expect(problems.some((line) => line.startsWith('field.marks: '))).toBe(
       true,
     );
+    // A made-up key of digits could be a shirt number
+    expect(problems.join()).not.toMatch(/12|34/);
     const refusal = await settings.save(video.id, changed).catch((e) => e);
     expect(refusal).toBeInstanceOf(SettingsError);
     expect(JSON.stringify([refusal.message, refusal.extensions])).not.toMatch(
@@ -169,6 +172,23 @@ describe('game settings', () => {
       });
     }
     expect((await stored(video.id))?.document).toEqual(document);
+  });
+
+  it('takes settings without what has a default', async () => {
+    const { video, document } = await newSettings();
+    const bare = {
+      game_id: document.game_id,
+      sources: document.sources,
+      us: { display_name: 'Lions' },
+      them: { display_name: 'Bears' },
+    };
+
+    await settings.save(video.id, bare);
+
+    expect(await stored(video.id)).toMatchObject({
+      document: bare,
+      schemaVersion: 1,
+    });
   });
 
   it('saving again replaces the settings of the video', async () => {

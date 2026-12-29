@@ -61,7 +61,7 @@ export class SettingsService {
       ...stored,
       videoId,
       document,
-      schemaVersion: document.schema_version,
+      schemaVersion: document.schema_version ?? 1,
     });
   }
 }
