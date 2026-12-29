@@ -1,6 +1,7 @@
 import { EventEmitter, on } from 'node:events';
 import { createServer, IncomingMessage } from 'node:http';
 import { AddressInfo } from 'node:net';
+import { Duplex } from 'node:stream';
 import { json } from 'node:stream/consumers';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -13,6 +14,8 @@ import { verifyFakeToken } from './fake-token';
 
 const PATH = '/api/graphql';
 const QUERY_MS = 200;
+// Less than the 12 to 24 s after which this subgraph itself drops a dead one
+const RELEASE_MS = 5_000;
 
 /** Who is asking, and over which subgraph connection. */
 type Caller = { user?: string; connection?: number };
@@ -44,6 +47,8 @@ export async function startFakeSubgraph({
   let connections = 0;
   let sent = 0;
   let faults: Faults = {};
+  /** The connections under the websockets, until both sides have hung up. */
+  const websockets = new Set<Duplex>();
 
   const sdl = /* GraphQL */ `
     extend schema
@@ -98,6 +103,10 @@ export async function startFakeSubgraph({
       });
       response.setHeader('content-type', 'application/json');
       response.end(JSON.stringify(result));
+    });
+    server.on('upgrade', (_request, socket) => {
+      websockets.add(socket);
+      socket.on('close', () => websockets.delete(socket));
     });
     const sockets = new WebSocketServer({
       server,
@@ -157,11 +166,22 @@ export async function startFakeSubgraph({
     },
     /** Replaces the faults there were; without any, all works again. */
     setFaults: (value: Faults = {}) => (faults = value),
-    /** Stops answering, as if the machine vanished, but closes nothing. */
-    pauseConnections: () =>
-      running.sockets.clients.forEach((socket) => socket.pause()),
-    resumeConnections: () =>
-      running.sockets.clients.forEach((socket) => socket.resume()),
+    waitForWebsocket: async () => {
+      while (websockets.size === 0) await delay(20);
+    },
+    /** Waits until the gateway has let go of every websocket's connection. */
+    waitForRelease: async () => {
+      const deadline = Date.now() + RELEASE_MS;
+      while (websockets.size > 0) {
+        if (Date.now() > deadline) throw new Error('Still connected');
+        await delay(20);
+      }
+    },
+    /** Open websockets ignore all they get, even a close, but stay open. */
+    goSilent: () =>
+      websockets.forEach((socket) =>
+        socket.removeAllListeners('data').resume(),
+      ),
     stop,
     restart: async () => {
       await stop();

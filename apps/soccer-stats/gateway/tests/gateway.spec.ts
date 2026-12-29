@@ -20,6 +20,8 @@ interface LiveEvent {
 jest.setTimeout(30_000);
 // Well under that, so that a test which waits in vain can still clean up
 const LOG_MS = 5_000;
+// How long the gateway waits for a subgraph to open the websocket
+const OPEN_MS = 10_000;
 
 describe('gateway', () => {
   let stats: FakeSubgraph;
@@ -314,6 +316,44 @@ describe('gateway', () => {
     await waitForLog(video, 'code: 4504');
   });
 
+  it('a subgraph that falls silent before acknowledging does not hang the client', async () => {
+    video.setFaults({ onConnect: () => video.goSilent() });
+    const browser = await openBrowser(fakeToken('user-a'));
+    const ended = follow(browser, video)
+      .next()
+      .catch(({ message }) => message);
+    // The subgraph itself would end the connection after 24 s
+    expect(
+      await Promise.race([ended, delay(18_000, 'hanging', { ref: false })]),
+    ).toBe('Could not connect to video');
+    await video.waitForRelease();
+  });
+
+  it('unsubscribing lets go of a subgraph that has fallen silent', async () => {
+    const follower = follow(await openBrowser(fakeToken('user-a')), video);
+    await receive(video, [follower], 1);
+    video.goSilent();
+    await follower.return(undefined);
+    await video.waitForRelease();
+  });
+
+  it('unsubscribing while connecting logs no failure', async () => {
+    video.setFaults({ ignoresUpgrades: true });
+    const browser = await openBrowser(fakeToken('user-a'));
+    const logged = gateway.output().length;
+    const unsubscribe = browser.subscribe(
+      { query: 'subscription { videoEvents { number } }' },
+      { next: jest.fn(), error: jest.fn(), complete: jest.fn() },
+    );
+    await video.waitForWebsocket();
+    unsubscribe();
+    await delay(OPEN_MS);
+    await video.waitForRelease();
+    // For a log entry to arrive
+    await delay(1_000);
+    expect(gateway.output().slice(logged)).not.toContain('Live update ended');
+  });
+
   it('a subgraph that never opens the websocket does not hang the client', async () => {
     video.setFaults({ ignoresUpgrades: true });
     const browser = await openBrowser(fakeToken('user-a'));
@@ -321,8 +361,7 @@ describe('gateway', () => {
       message: 'Could not connect to video',
       extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
     });
-    // Only possible once the gateway has hung up
-    await video.restart();
+    await video.waitForRelease();
   });
 
   it('a subgraph that is down is reported as such', async () => {
@@ -333,6 +372,7 @@ describe('gateway', () => {
         message: 'Could not connect to video',
         extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
       });
+      await waitForLog(video, '[^}]*ECONNREFUSED');
     } finally {
       await video.restart();
     }
@@ -377,6 +417,12 @@ describe('gateway', () => {
         'Could not understand video',
         'INTERNAL_SERVER_ERROR',
       ],
+      [
+        'a protocol the subgraph does not speak',
+        (detail) => ({ onConnect: (socket) => socket.close(4406, detail) }),
+        'Could not understand video',
+        'INTERNAL_SERVER_ERROR',
+      ],
     ])('%s is reported as such', async (what, faults, message, code) => {
       // Such as an address: for the log, not for the client
       const detail = `internal detail of ${what}`;
@@ -394,15 +440,13 @@ describe('gateway', () => {
   it('a subgraph that falls silent does not hang the client', async () => {
     const follower = follow(await openBrowser(fakeToken('user-a')), video);
     await receive(video, [follower], 1);
-    video.pauseConnections();
-    try {
-      await expect(follower.next()).rejects.toMatchObject({
-        extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
-      });
-      await waitForLog(video, 'code: 4499');
-    } finally {
-      video.resumeConnections();
-    }
+    video.goSilent();
+    await expect(follower.next()).rejects.toMatchObject({
+      message: 'Lost the connection to video',
+      extensions: { code: 'DOWNSTREAM_SERVICE_ERROR' },
+    });
+    await waitForLog(video, 'code: 4499');
+    await video.waitForRelease();
   });
 
   it('an idle subscription survives 90 s', async () => {

@@ -1,11 +1,27 @@
 import type { HTTPTransport } from '@graphql-hive/gateway';
 import { GraphQLError, print } from 'graphql';
 import { CloseCode, createClient } from 'graphql-ws';
+import { WebSocket } from 'ws';
 
-const OPEN_MS = 10_000;
 const ACKNOWLEDGE_MS = 10_000;
 const PING_EVERY_MS = 12_000;
 const PONG_MS = 5_000;
+
+const SOCKET_LIMITS = {
+  handshakeTimeout: 10_000,
+  // After this, a close the subgraph has not answered cuts the connection
+  closeTimeout: 2_000,
+};
+
+/** Node's own WebSocket waits forever for a silent subgraph to agree to close. */
+class SubgraphSocket extends WebSocket {
+  constructor(url: string, protocol: string) {
+    super(url, protocol, SOCKET_LIMITS);
+    // graphql-ws stops listening when it gives up on a socket, and an error
+    // that nobody listens for would end the gateway
+    this.on('error', () => undefined);
+  }
+}
 
 /** Close codes a subgraph uses for a missing, bad or expired token. */
 const SIGN_IN_REFUSED = [CloseCode.Unauthorized, CloseCode.Forbidden];
@@ -30,21 +46,17 @@ export const subgraphSubscriptions: Pick<
   getSubgraphExecutor:
     ({ transportEntry, subgraphName, log }) =>
     ({ context, document, variables }) => {
-      let openTimeout: NodeJS.Timeout;
       let pongTimeout: NodeJS.Timeout;
       let connected = false;
+      let unsubscribed = false;
       const client = createClient({
         url: String(transportEntry.location).replace(/^http/, 'ws'),
         connectionParams: { authorization: context?.subgraphAuthorization },
+        webSocketImpl: SubgraphSocket,
         retryAttempts: 0,
         connectionAckWaitTimeout: ACKNOWLEDGE_MS,
         keepAlive: PING_EVERY_MS,
         on: {
-          // graphql-ws only limits the wait once the websocket is open
-          connecting: () => {
-            openTimeout = setTimeout(() => client.terminate(), OPEN_MS);
-          },
-          opened: () => clearTimeout(openTimeout),
           connected: () => {
             connected = true;
           },
@@ -57,17 +69,19 @@ export const subgraphSubscriptions: Pick<
           pong: (received) => {
             if (received) clearTimeout(pongTimeout);
           },
-          closed: () => {
-            clearTimeout(openTimeout);
-            clearTimeout(pongTimeout);
-          },
+          closed: () => clearTimeout(pongTimeout),
         },
       });
       const events = client.iterate({ query: print(document), variables });
 
       const explain = (failure: unknown): never => {
-        const { code, reason } = describe(failure);
-        log.warn({ subgraph: subgraphName, code, reason }, 'Live update ended');
+        if (!unsubscribed) {
+          const { code, reason } = describe(failure);
+          log.warn(
+            { subgraph: subgraphName, code, reason },
+            'Live update ended',
+          );
+        }
         throw errorForClient(failure, subgraphName, connected);
       };
       // Not an async generator: its return() would wait for the next event,
@@ -75,7 +89,10 @@ export const subgraphSubscriptions: Pick<
       const explained = {
         [Symbol.asyncIterator]: () => explained,
         next: () => events.next().catch(explain),
-        return: () => events.return?.(),
+        return: () => {
+          unsubscribed = true;
+          return events.return?.();
+        },
       };
       // graphql-ws and Hive type the same results slightly differently
       return explained as unknown as AsyncIterable<never>;
@@ -87,8 +104,11 @@ function describe(failure: unknown): { code?: number; reason?: string } {
   if (Array.isArray(failure)) {
     return { reason: failure.map(({ message }) => message).join('; ') };
   }
-  const { code, reason, message } = failure as Partial<CloseEvent & Error>;
-  return { code, reason: reason || message };
+  const { code, reason, message, error } = failure as Partial<
+    CloseEvent & ErrorEvent
+  >;
+  // The message is empty when a host name has several addresses and all fail
+  return { code, reason: reason || message || error?.code };
 }
 
 /**
