@@ -25,14 +25,16 @@ describe('writeLocalSecrets', () => {
   const put = (file: string, content: string) =>
     writeFile(join(workspace, file), content);
 
-  it('gives the API and the worker the same new secrets', async () => {
+  it('gives the worker the token it shares with the API, and no more', async () => {
     const report = await writeLocalSecrets(workspace, {});
 
     const api = await values(API);
     expect(api['VIDEO_WORKER_TOKEN']).toMatch(/^[\w-]{43}$/);
     expect(api['MEDIA_SECRET']).toMatch(/^[\w-]{43}$/);
     expect(api['MEDIA_SECRET']).not.toBe(api['VIDEO_WORKER_TOKEN']);
-    expect(await values(WORKER)).toEqual(api);
+    expect(await values(WORKER)).toEqual({
+      VIDEO_WORKER_TOKEN: api['VIDEO_WORKER_TOKEN'],
+    });
 
     const printed = report.join('\n');
     expect(printed).not.toContain(api['VIDEO_WORKER_TOKEN']);
@@ -59,6 +61,28 @@ describe('writeLocalSecrets', () => {
     expect(api['VIDEO_WORKER_TOKEN']).toBe('already-here');
     expect(api['MEDIA_SECRET']).toBeTruthy();
     expect((await values(WORKER))['VIDEO_WORKER_TOKEN']).toBe('already-here');
+  });
+
+  // Values that only read back whole if they are quoted
+  it.each([
+    `'with # a hash'`,
+    `' spaces at the edges '`,
+    `"an ' apostrophe # too"`,
+    '`both \' and " quotes`',
+  ])('copies the token %s without changing it', async (written) => {
+    const token = written.slice(1, -1);
+    for (const [from, to] of [
+      [API, WORKER],
+      [WORKER, API],
+    ]) {
+      await put(from, `VIDEO_WORKER_TOKEN=${written}\n`);
+      await put(to, '');
+
+      await writeLocalSecrets(workspace, {});
+
+      expect((await values(from))['VIDEO_WORKER_TOKEN']).toBe(token);
+      expect((await values(to))['VIDEO_WORKER_TOKEN']).toBe(token);
+    }
   });
 
   it('says so, without the values, when the two files disagree', async () => {
