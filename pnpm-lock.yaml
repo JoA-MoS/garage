@@ -103,6 +103,9 @@ importers:
       '@types/pg':
         specifier: ^8.15.5
         version: 8.15.5
+      ajv:
+        specifier: ^8.17.1
+        version: 8.17.1
       aws-lambda:
         specifier: ^1.0.7
         version: 1.0.7

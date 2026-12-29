@@ -187,6 +187,7 @@
     "@swc/helpers": "0.5.17",
     "@theguild/federation-composition": "^0.30.0",
     "@types/pg": "^8.15.5",
+    "ajv": "^8.17.1",
     "aws-lambda": "^1.0.7",
     "axios": "^1.6.0",
     "class-transformer": "^0.5.1",

@@ -33,11 +33,19 @@
         "{workspaceRoot}/pyproject.toml",
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/tools/film-checks/check_private.py",
-        "{workspaceRoot}/.github/actions/setup/action.yml"
+        "{workspaceRoot}/.github/actions/setup/action.yml",
+        "{workspaceRoot}/apps/soccer-stats/video-api/settings.schema.json"
       ],
       "options": {
         "cwd": "apps/soccer-stats/video-worker",
         "command": "uv run pytest -m \"not gpu and not local\""
+      }
+    },
+    "export-schema": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/soccer-stats/video-worker",
+        "command": "uv run film schema > ../video-api/settings.schema.json"
       }
     }
   }
