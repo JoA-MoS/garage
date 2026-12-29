@@ -9,6 +9,7 @@ import type { VideoFile } from '../entities';
 import { linkTo } from '../media/signed-links';
 import { FILM_EXTENSIONS, FilmFiles, isVideoId } from '../storage/film-files';
 
+import { lockVideo } from './lock-video';
 import { SettingsService } from './settings.service';
 import { uploadId, UploadLocks } from './upload-locks';
 import { VideoError } from './video-error';
@@ -293,12 +294,6 @@ const uploadsEndAt = ({ createdAt }: Video): Date =>
 
 const uploadsOf = ({ id, files }: Video): string[] =>
   files.map(({ key }) => uploadId(id, key));
-
-const lockVideo = (manager: EntityManager, id: string) =>
-  manager.findOne(Video, {
-    where: { id },
-    lock: { mode: 'pessimistic_write' },
-  });
 
 /** Also true for a moment after a cancel, while a worker may still write. */
 const isInUse = (manager: EntityManager, videoId: string): Promise<boolean> =>

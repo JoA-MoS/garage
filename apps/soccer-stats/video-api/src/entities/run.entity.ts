@@ -2,6 +2,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from './base.entity';
 import { Video } from './video.entity';
+import type { Manifest } from './worker.entity';
 
 export enum RunState {
   QUEUED = 'QUEUED',
@@ -42,7 +43,7 @@ export class Run extends BaseEntity {
 
   /** The pipeline's steps, as the first worker to take the run listed them. */
   @Column('jsonb', { nullable: true })
-  manifest: Record<string, unknown> | null;
+  manifest: Manifest | null;
 
   /** Steps to run even if the cache has their result. */
   @Column('text', { array: true, default: () => "'{}'" })
