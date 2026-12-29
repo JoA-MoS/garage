@@ -1,22 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import {
+import fs, {
   access,
   mkdir,
   readdir,
   readFile,
   rename,
+  rm,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { EntityManager } from 'typeorm';
+
 import { Video, VideoState } from '../src/entities';
 import { linkTo } from '../src/media/signed-links';
+import { FilmFiles } from '../src/storage/film-files';
 import { uploadId, UploadLocks } from '../src/videos/upload-locks';
 import { VideosService } from '../src/videos/videos.service';
 
+import { diskError, watchDisk } from './support/disk';
 import {
   sha256,
   someBytes,
@@ -34,6 +40,18 @@ describe('uploads', () => {
     api = await startVideoApi();
   }, 120_000);
   afterAll(() => api?.stop());
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  /** What the API logs as an error from now on, instead of showing it. */
+  const catchErrors = () => {
+    const errors: string[] = [];
+    jest
+      .spyOn(process.stderr, 'write')
+      .mockImplementation((text) => Boolean(errors.push(String(text))));
+    return errors;
+  };
 
   const fileOf = (path: string) => join(api.filmData, path);
   const exists = (path: string) =>
@@ -261,6 +279,173 @@ describe('uploads', () => {
     expect(stored.equals(bytes)).toBe(true);
   });
 
+  it('keeps what has arrived when the disk fails for a moment', async () => {
+    const { video, uploadUrls } = await api.create(someBytes(10));
+    await api.post(uploadUrls[0], 10);
+    await api.patch(uploadUrls[0], someBytes(9));
+    const staged = fileOf(`_uploads/${video.id}/part-1.mp4`);
+    const errors = catchErrors();
+    const real = fs.stat.bind(fs);
+    const spy = jest
+      .spyOn(fs, 'stat')
+      .mockImplementation(((path: string) =>
+        path === staged
+          ? Promise.reject(diskError('EMFILE'))
+          : real(path)) as typeof fs.stat);
+
+    expect((await api.post(uploadUrls[0], 10)).status).toBe(500);
+    spy.mockRestore();
+
+    expect((await stat(staged)).size).toBe(9);
+    expect(errors.join()).toContain('EMFILE');
+  });
+
+  it('begins anew when the notes about an upload are damaged', async () => {
+    const bytes = someBytes(10);
+    const { video, uploadUrls } = await api.create(bytes);
+    await api.post(uploadUrls[0], 10);
+    await writeFile(fileOf(`_uploads/${video.id}/part-1.mp4.json`), '{"si');
+
+    await api.upload(uploadUrls[0], bytes);
+
+    expect(await find(video.id)).toMatchObject({ state: 'READY' });
+  });
+
+  describe('being safe on the disk', () => {
+    it('comes before being ready', async () => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes);
+      await api.post(uploadUrls[0], 10);
+      const events = watchDisk(api.filmData);
+      const update = jest.spyOn(EntityManager.prototype, 'update');
+      update.mockImplementationOnce(async function (
+        this: EntityManager,
+        ...args
+      ) {
+        events.push('database');
+        update.mockRestore();
+        return this.update(...args);
+      });
+
+      expect((await api.patch(uploadUrls[0], bytes)).status).toBe(204);
+
+      // The long sync comes first of all, when nothing is locked yet
+      expect(events).toEqual([
+        `sync _uploads/${video.id}/part-1.mp4`,
+        `sync _uploads/${video.id}/part-1.mp4`,
+        `rename _uploads/${video.id}/part-1.mp4`,
+        `sync ${video.id}`,
+        'sync .',
+        'database',
+      ]);
+      expect(await find(video.id)).toMatchObject({ state: 'READY' });
+    });
+
+    it('is waited for once by two that finish the same file', async () => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes);
+      await api.post(uploadUrls[0], 10);
+      await writeFile(fileOf(`_uploads/${video.id}/part-1.mp4`), bytes);
+      const events = watchDisk(api.filmData);
+      const videos = api.app.get(VideosService);
+
+      const kept = await Promise.all([
+        videos.finishFile(video.id, 'part-1.mp4'),
+        videos.finishFile(video.id, 'part-1.mp4'),
+      ]);
+
+      expect(kept).toEqual([true, true]);
+      expect(events).toHaveLength(5);
+    });
+
+    it('leaves a finished file alone when it is finished again', async () => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes);
+      await api.upload(uploadUrls[0], bytes);
+      const events = watchDisk(api.filmData, 'part-1.mp4');
+
+      const videos = api.app.get(VideosService);
+      expect(await videos.finishFile(video.id, 'part-1.mp4')).toBe(true);
+
+      expect(events).toEqual([]);
+      expect(await exists(`${video.id}/part-1.mp4`)).toBe(true);
+    });
+
+    it('locks nothing in the database for the long sync', async () => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes);
+      await api.post(uploadUrls[0], 10);
+      let isFree = false;
+      const files = api.app.get(FilmFiles);
+      const sync = files.sync.bind(files);
+      jest.spyOn(files, 'sync').mockImplementationOnce(async (...args) => {
+        const rows = await api.database.query(
+          'SELECT id FROM videos WHERE id = $1 FOR UPDATE SKIP LOCKED',
+          [video.id],
+        );
+        isFree = rows.length === 1;
+        await sync(...args);
+      });
+
+      await api.patch(uploadUrls[0], bytes);
+
+      expect(isFree).toBe(true);
+    });
+
+    it.each(['part-1.mp4', 'its folder'])(
+      'fails with the sync of %s, and the video is not ready',
+      async (what) => {
+        const bytes = someBytes(10);
+        const { video, uploadUrls } = await api.create(bytes);
+        await api.post(uploadUrls[0], 10);
+        const errors = catchErrors();
+        watchDisk(api.filmData, what === 'its folder' ? video.id : what);
+
+        expect((await api.patch(uploadUrls[0], bytes)).status).toBe(500);
+
+        expect(await find(video.id)).toMatchObject({
+          state: 'UPLOADING',
+          files: [{ uploaded: false }],
+        });
+        expect(errors.join()).toContain('EIO');
+        jest.restoreAllMocks();
+        // The disk is well again
+        if (what === 'part-1.mp4') {
+          await api.app.get(VideosService).cleanUp();
+          expect(await find(video.id)).toMatchObject({ state: 'UPLOADING' });
+          await api.upload(uploadUrls[0], bytes);
+        } else {
+          await api.app.get(VideosService).cleanUp();
+        }
+        expect(await find(video.id)).toMatchObject({ state: 'READY' });
+      },
+    );
+  });
+
+  it.each(['missing', 'short'])(
+    'is not ready while another file is %s, which can be sent again',
+    async (fault) => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes, bytes);
+      await api.upload(uploadUrls[0], bytes);
+      const first = fileOf(`${video.id}/part-1.mp4`);
+      if (fault === 'missing') await rm(first);
+      else await writeFile(first, bytes.subarray(0, 4));
+      const errors = catchErrors();
+
+      await api.upload(uploadUrls[1], bytes);
+
+      expect(await find(video.id)).toMatchObject({
+        state: 'UPLOADING',
+        files: [{ uploaded: false }, { uploaded: true }],
+      });
+      expect(errors.join()).toContain(video.id);
+      await api.upload(uploadUrls[0], bytes);
+      expect(await find(video.id)).toMatchObject({ state: 'READY' });
+      expect((await readFile(first)).equals(bytes)).toBe(true);
+    },
+  );
+
   it('begins an unfinished file anew', async () => {
     const bytes = someBytes(10);
     const { video, uploadUrls } = await api.create(bytes);
@@ -391,6 +576,28 @@ describe('uploads', () => {
       expect(await exists(`_uploads/${video.id}`)).toBe(false);
     });
 
+    it('keeps film whose last byte came while it waited to remove it', async () => {
+      const bytes = someBytes(10);
+      const { video, uploadUrls } = await api.create(bytes, bytes);
+      await api.upload(uploadUrls[0], bytes);
+      await api.post(uploadUrls[1], 10);
+      const locks = api.app.get(UploadLocks);
+      const id = uploadId(video.id, 'part-2.mp4');
+
+      // As the last PATCH does, which finishes the file only after its lock
+      const check = await locks.hold([id], async () => {
+        const done = cleanUp(new Date(Date.now() + DAY));
+        while (!locks.locker.locks.get(id)?.waiters.size) await delay(10);
+        await writeFile(fileOf(`_uploads/${id}`), bytes);
+        return { done };
+      });
+      await check.done;
+
+      expect(await find(video.id)).toMatchObject({ state: 'READY' });
+      const stored = await readFile(fileOf(`${video.id}/part-2.mp4`));
+      expect(stored.equals(bytes)).toBe(true);
+    });
+
     it('never touches a video that is ready, nor anything else', async () => {
       const bytes = someBytes(10);
       const { video, uploadUrls } = await api.create(bytes);
@@ -450,13 +657,9 @@ describe('uploads', () => {
         `UPDATE videos SET files = '"broken"' WHERE id = $1`,
         [bad.video.id],
       );
-      const errors: string[] = [];
-      const spy = jest
-        .spyOn(process.stderr, 'write')
-        .mockImplementation((text) => Boolean(errors.push(String(text))));
+      const errors = catchErrors();
 
       await cleanUp();
-      spy.mockRestore();
 
       expect(await find(good.video.id)).toBeNull();
       expect(await find(bad.video.id)).not.toBeNull();

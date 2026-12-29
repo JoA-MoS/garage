@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, symlink, writeFile } from 'node:fs/promises';
+import fs from 'node:fs';
+import fsPromises, { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { get, IncomingMessage } from 'node:http';
 import { join } from 'node:path';
+import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 
 import { linkTo, mediaLink } from '../src/media/signed-links';
 
+import { diskError } from './support/disk';
 import {
   sha256,
   someBytes,
@@ -83,6 +86,44 @@ describe('media', () => {
     const beyond = await read(link, { range: 'bytes=1000-' });
     expect(beyond.status).toBe(416);
     expect(beyond.headers.get('content-range')).toBe('bytes */1000');
+  });
+
+  it.each([
+    [
+      'finding',
+      () =>
+        jest.spyOn(fsPromises, 'realpath').mockRejectedValue(diskError('EIO')),
+    ],
+    [
+      'reading',
+      () =>
+        jest.spyOn(fs, 'createReadStream').mockImplementation(
+          () =>
+            new Readable({
+              read() {
+                this.destroy(diskError('EIO'));
+              },
+            }) as fs.ReadStream,
+        ),
+    ],
+  ])('logs only the code when %s a file fails', async (_name, breakDisk) => {
+    let logged = '';
+    jest.spyOn(process.stderr, 'write').mockImplementation((text) => {
+      logged += text;
+      return true;
+    });
+    breakDisk();
+
+    const answer = await read(mediaLink(videoId, 'field/check.jpg'));
+    const body = await answer.text();
+    jest.restoreAllMocks();
+
+    expect(answer.status).toBe(500);
+    expect(body).not.toContain('path');
+    expect(logged).toContain('EIO');
+    for (const secret of ['a message', 'signature', 'check.jpg', videoId]) {
+      expect(logged).not.toContain(secret);
+    }
   });
 
   it('gives links for four hours', async () => {

@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 
 import { FilmFiles } from '../src/storage/film-files';
 
+import { watchDisk } from './support/disk';
+
 describe('FilmFiles.find', () => {
   const video = randomUUID();
   let base: string;
@@ -103,5 +105,79 @@ describe('FilmFiles.find', () => {
     await symlink(folder, link);
 
     expect(await new FilmFiles(link).find(video, 'part-1.mp4')).toBe(file);
+  });
+});
+
+describe('FilmFiles.store', () => {
+  const video = randomUUID();
+  let base: string;
+  let folder: string;
+  let files: FilmFiles;
+
+  const write = async (path: string) => {
+    await mkdir(dirname(join(folder, path)), { recursive: true });
+    await writeFile(join(folder, path), 'film');
+  };
+
+  beforeEach(async () => {
+    base = await mkdtemp(join(tmpdir(), 'film-files-'));
+    folder = join(base, 'new/data');
+    files = new FilmFiles(folder);
+  });
+  afterEach(async () => {
+    jest.restoreAllMocks();
+    await rm(base, { recursive: true });
+  });
+
+  it('has film on the disk before it moves it, and then its place', async () => {
+    await write(`_uploads/${video}/part-1.mp4`);
+    const events = watchDisk(folder);
+
+    await files.store(video, 'part-1.mp4');
+
+    expect(events).toEqual([
+      `sync _uploads/${video}/part-1.mp4`,
+      `rename _uploads/${video}/part-1.mp4`,
+      `sync ${video}`,
+      'sync .',
+    ]);
+  });
+
+  it('syncs what a crash left moved, and leaves an empty upload aside', async () => {
+    await write(`${video}/part-1.mp4`);
+    await mkdir(join(folder, '_uploads', video), { recursive: true });
+    await writeFile(join(folder, '_uploads', video, 'part-1.mp4'), '');
+    const events = watchDisk(folder);
+
+    await files.store(video, 'part-1.mp4');
+
+    expect(events).toEqual([
+      `sync ${video}/part-1.mp4`,
+      `sync ${video}`,
+      'sync .',
+    ]);
+    expect(await files.storedSize(video, 'part-1.mp4')).toBe(4);
+  });
+
+  it('gives up film that could not be synced', async () => {
+    await write(`_uploads/${video}/part-1.mp4`);
+    watchDisk(folder, 'part-1.mp4');
+
+    await expect(files.store(video, 'part-1.mp4')).rejects.toMatchObject({
+      code: 'EIO',
+    });
+
+    // The system may report success for a second sync of lost bytes
+    expect(await files.receivedSize(video, 'part-1.mp4')).toBe(0);
+  });
+
+  it('syncs the folders that it makes at the start', async () => {
+    const events = watchDisk(base);
+
+    await files.onModuleInit();
+    expect(events).toEqual(['sync new/data', 'sync new', 'sync .']);
+
+    await files.onModuleInit();
+    expect(events).toHaveLength(3);
   });
 });

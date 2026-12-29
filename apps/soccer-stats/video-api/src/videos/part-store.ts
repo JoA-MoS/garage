@@ -15,10 +15,14 @@ export class PartStore extends FileStore {
 
   /**
    * Begins an upload, or begins it anew. Checked here, for this runs while the
-   * upload is locked: it may have been finished or deleted a moment ago.
+   * upload is locked: nobody writes to it or deletes its video meanwhile.
+   *
+   * It can still be moved to its place in that time, because a file is finished
+   * after its lock. Then this leaves an empty upload beside the source, which
+   * is always preferred to it.
    */
   override async create(upload: Upload): Promise<Upload> {
-    const present = await this.getUpload(upload.id).catch(() => undefined);
+    const present = await this.getUpload(upload.id).catch(ifMissing);
     if (present && present.offset === present.size) {
       throw { status_code: 409, body: 'This file is already uploaded\n' };
     }
@@ -37,4 +41,12 @@ export class PartStore extends FileStore {
       ? super.getUpload(id)
       : new Upload({ id, size, offset: size });
   }
+}
+
+/** Any other failure may hide an upload, and beginning anew would empty it. */
+function ifMissing(error: unknown): undefined {
+  // tus also reports notes of its own that it can't read as FILE_NOT_FOUND
+  if (error === ERRORS.FILE_NOT_FOUND) return;
+  if (error === ERRORS.FILE_NO_LONGER_EXISTS) return;
+  throw error;
 }

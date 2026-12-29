@@ -1,5 +1,13 @@
-import { mkdir, realpath, rename, rm, stat, statfs } from 'node:fs/promises';
-import { join } from 'node:path';
+import {
+  mkdir,
+  open,
+  realpath,
+  rename,
+  rm,
+  stat,
+  statfs,
+} from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 
 import { Injectable, OnModuleInit } from '@nestjs/common';
 
@@ -27,12 +35,22 @@ export class FilmFiles implements OnModuleInit {
   /** On the same disk as the sources, so that moving a file is a rename. */
   readonly uploads: string;
 
-  constructor(private readonly folder: string) {
-    this.uploads = join(folder, '_uploads');
+  private readonly folder: string;
+
+  constructor(folder: string) {
+    this.folder = resolve(folder);
+    this.uploads = join(this.folder, '_uploads');
   }
 
   async onModuleInit(): Promise<void> {
-    await mkdir(this.uploads, { recursive: true });
+    const firstMade = await mkdir(this.uploads, { recursive: true });
+    if (!firstMade) return;
+    // A new folder is safe once the one that lists it is
+    let folder = this.uploads;
+    do {
+      folder = dirname(folder);
+      await syncFolder(folder);
+    } while (folder !== dirname(firstMade));
   }
 
   async freeBytes(): Promise<number> {
@@ -69,14 +87,39 @@ export class FilmFiles implements OnModuleInit {
     );
   }
 
-  /** Makes a complete upload a source. Does nothing if it already is one. */
+  /**
+   * Waits until what has arrived of a source is on the disk. That can take a
+   * while for film. Does nothing if nothing has arrived.
+   */
+  async sync(videoId: string, key: string): Promise<void> {
+    const isStored = (await this.storedSize(videoId, key)) !== null;
+    const file = join(isStored ? this.folder : this.uploads, videoId, key);
+    try {
+      await syncFile(file);
+    } catch (error) {
+      if (isMissing(error)) return;
+      throw error;
+    }
+  }
+
+  /**
+   * Makes a complete upload a source, and returns once a power cut can't undo
+   * that. All of it again if it already is one: a crash may have come between.
+   */
   async store(videoId: string, key: string): Promise<void> {
-    if ((await this.storedSize(videoId, key)) !== null) return;
-    await mkdir(this.folderOf(videoId), { recursive: true });
-    await rename(
-      join(this.uploads, videoId, key),
-      join(this.folder, videoId, key),
-    );
+    const folder = this.folderOf(videoId);
+    await this.sync(videoId, key);
+    if ((await this.storedSize(videoId, key)) === null) {
+      await mkdir(folder, { recursive: true });
+      await rename(join(this.uploads, videoId, key), join(folder, key));
+    }
+    await syncFolder(folder);
+    await syncFolder(this.folder);
+  }
+
+  /** Gives up a source that is not whole, so that it can be sent again. */
+  async discard(videoId: string, key: string): Promise<void> {
+    await rm(join(this.folderOf(videoId), key), { force: true });
   }
 
   async removeUploads(videoId: string): Promise<void> {
@@ -103,6 +146,29 @@ function placeOf(path: string): string | null {
   if (PART.test(path)) return path;
   const name = RESULT.exec(path)?.[2];
   return name && !NOTES.includes(name) ? join('artifacts', path) : null;
+}
+
+async function syncFile(file: string): Promise<void> {
+  const handle = await open(file, 'r');
+  try {
+    await handle.sync();
+  } catch (error) {
+    // The bytes may be lost, and a second try could still report success
+    await rm(file, { force: true });
+    throw error;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** Waits until a folder's list of names is on the disk. */
+async function syncFolder(folder: string): Promise<void> {
+  const handle = await open(folder, 'r');
+  try {
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
 }
 
 async function sizeOf(file: string): Promise<number | null> {
