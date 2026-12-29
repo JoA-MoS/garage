@@ -7,6 +7,7 @@ import { StatsClient } from '../src/access/stats-client';
 
 import {
   FakeStatsApi,
+  membership,
   startFakeStatsApi,
   viewerAnswer,
 } from './support/fake-stats-api';
@@ -136,12 +137,29 @@ describe('StatsClient', () => {
       ]);
     });
 
+    it('reads a refusal whatever its HTTP status', async () => {
+      Object.assign(stats, { status: 403, answer: errors('FORBIDDEN') });
+
+      await expect(
+        new StatsClient(stats.url).game(AUTHORIZATION, 'game'),
+      ).rejects.toMatchObject({ extensions: { code: 'FORBIDDEN' } });
+    });
+
     const errors = (code: string) => ({
       data: null,
       errors: [{ message: 'secret-body', extensions: { code } }],
     });
     it.each<[string, Partial<FakeStatsApi>]>([
       ['fails', { status: 500, answer: 'secret-body' }],
+      [
+        'fails, though with data',
+        { status: 502, answer: viewerAnswer(membership('team', 'COACH')) },
+      ],
+      ['answers null', { answer: 'null' }],
+      [
+        'leaves out the teams',
+        { answer: { data: { my: { user: { id: 'secret-id' } } } } },
+      ],
       ['answers with an error', { answer: errors('INTERNAL_SERVER_ERROR') }],
       // This API has checked the token, so the person need not sign in again
       ['refuses the token', { answer: errors('UNAUTHENTICATED') }],

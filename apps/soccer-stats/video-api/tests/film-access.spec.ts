@@ -31,6 +31,7 @@ describe('FilmAccess', () => {
 
   beforeEach(async () => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    jest.spyOn(Logger.prototype, 'debug').mockImplementation();
     stats = await startFakeStatsApi();
     access = new FilmAccess(
       new ClerkService({ secretKey: 'sk_test_local', apiUrl: signIn.url }),
@@ -156,14 +157,21 @@ describe('FilmAccess', () => {
   });
 
   it('remembers a limited number of people, the latest ones', async () => {
-    const clerk = { verifyToken: async (sub: string) => ({ sub }) };
+    const clerk = {
+      verifyToken: async (token: string) =>
+        JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()),
+    };
     const client = { viewer: jest.fn().mockResolvedValue({}) };
     access = new FilmAccess(
       clerk as unknown as ClerkService,
       client as unknown as StatsClient,
     );
-    const ask = (id: number) =>
-      access.viewer({ authorization: `Bearer person-${id}` });
+    const ask = (id: number) => {
+      const [header, claims] = [{}, { sub: `person-${id}` }].map((part) =>
+        Buffer.from(JSON.stringify(part)).toString('base64url'),
+      );
+      return access.viewer({ authorization: `Bearer ${header}.${claims}.` });
+    };
 
     for (let id = 0; id <= 1000; id++) await ask(id);
     expect(client.viewer).toHaveBeenCalledTimes(1001);

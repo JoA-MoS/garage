@@ -82,6 +82,7 @@ describe('signing in to the video API', () => {
       VIDEO_WORKER_TOKEN: WORKER_TOKEN,
     };
     jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    jest.spyOn(Logger.prototype, 'debug').mockImplementation();
     // Apollo says that it traces for a gateway
     jest.spyOn(console, 'info').mockImplementation();
     app = await NestFactory.create(TestModule, { logger: ['error', 'warn'] });

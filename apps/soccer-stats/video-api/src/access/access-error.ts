@@ -7,6 +7,15 @@ const MESSAGES = {
 };
 
 /**
+ * What went wrong, without the error's message: that can quote a token, or
+ * what another service answered.
+ */
+export function failureOf(error: unknown): string {
+  const { name, cause } = error as Error & { cause?: { code?: string } };
+  return cause?.code ?? name;
+}
+
+/**
  * Why someone gets no answer. GraphQL sends `extensions` to the caller.
  * Intrinsic, so that Nest does not log each one as a fault of its own.
  */
