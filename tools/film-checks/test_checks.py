@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -430,3 +431,85 @@ def test_hook_says_what_to_do_without_python(tmp_path):
     result = hook(root, path=str(tmp_path / "empty"))
     assert result.returncode == 1
     assert "python3" in result.stderr and "install" in result.stderr
+
+
+# The one exception: the settings schema names a game's keys and holds no game.
+
+SCHEMA_PATH = "apps/soccer-stats/video-api/settings.schema.json"
+SCHEMA = {
+    "$defs": {"Team": {"properties": {"display_name": {"type": "string"}}, "type": "object"}},
+    "additionalProperties": False,
+    "properties": {"game_id": {"title": "Game Id", "type": "string"}},
+    "required": ["game_id"],
+    "title": "GameSettings",
+    "type": "object",
+}
+GAME = {"game_id": "made-up-game", "sources": ["part-1.mp4"], "us": {"display_name": "Yaks"}}
+HOLDS_GAME = "holds the settings or the results of a game"
+
+
+def checked(mode, tmp_path, files):
+    """The files, as what is about to be committed or as the last commit."""
+    if mode == "--staged":
+        return staged(repo(tmp_path, files), tmp_path / "none")
+    root = repo(tmp_path, {"a.py": "x = 1\n"})
+    base = commit(root)
+    for path in files:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+    commit(root, files)
+    return commits(root, f"{base}..HEAD")
+
+
+MODES = pytest.mark.parametrize("mode", ["--staged", "--commits"])
+
+
+@MODES
+def test_the_blank_settings_schema_passes(mode, tmp_path):
+    result = checked(mode, tmp_path, {SCHEMA_PATH: json.dumps(SCHEMA, indent=2)})
+    assert result.returncode == 0, result.stderr
+
+
+@MODES
+@pytest.mark.parametrize(
+    "text",
+    [
+        json.dumps(GAME),
+        json.dumps(SCHEMA | {"game_id": "made-up-game"}),
+        json.dumps(SCHEMA | {"us": {"display_name": "Yaks"}}),
+        json.dumps(SCHEMA | {"title": GAME}),
+        json.dumps(SCHEMA | {"properties": {"b_src": []}}),
+        # A second key of the same name would hide the first from a plain reading
+        '{"properties": {"game_id": "made-up-game"}, "properties": {}}',
+        json.dumps([SCHEMA]),
+        '{"game_id": ',
+    ],
+    ids=["game", "game key", "team", "game inside", "results inside", "hidden", "list", "broken"],
+)
+def test_anything_of_a_game_at_the_schema_path_is_refused(mode, tmp_path, text):
+    result = checked(mode, tmp_path, {SCHEMA_PATH: text})
+    assert result.returncode == 1
+    assert SCHEMA_PATH in result.stderr and HOLDS_GAME in result.stderr
+
+
+@MODES
+@pytest.mark.parametrize(
+    "path",
+    [
+        "settings.schema.json",
+        "apps/soccer-stats/video-api/other.schema.json",
+        f"libs/{SCHEMA_PATH}",
+        SCHEMA_PATH.replace("video-api", "Video-API"),
+    ],
+)
+def test_the_settings_schema_is_refused_anywhere_else(mode, tmp_path, path):
+    result = checked(mode, tmp_path, {path: json.dumps(SCHEMA)})
+    assert result.returncode == 1
+    assert path in result.stderr and HOLDS_GAME in result.stderr
+
+
+def test_staged_finds_a_name_in_the_settings_schema(tmp_path):
+    text = json.dumps(SCHEMA | {"title": "Zebediah"}, indent=2)
+    result = staged(repo(tmp_path, {SCHEMA_PATH: text}), roster(tmp_path))
+    assert result.returncode == 1
+    assert f"{SCHEMA_PATH}:" in result.stderr and "contains a roster name" in result.stderr
+    assert HOLDS_GAME not in result.stderr
