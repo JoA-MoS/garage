@@ -153,7 +153,7 @@ class _Run:
             self._set(step.id, State.READY)
 
     def _start(self, step: Step) -> None:
-        job = self.ready[step.id]
+        job = self.ready.pop(step.id)
         if self.running:
             job.workers = WORKERS_BESIDE_ANOTHER_STEP
         # A daemon, so a step that ignores a cancel cannot keep the program alive.

@@ -1,5 +1,6 @@
 import json
 import threading
+import weakref
 
 import pytest
 from fakes import GAME, go, settings, step, write
@@ -201,14 +202,26 @@ def test_a_step_that_never_ran_keeps_its_earlier_result(storage, folder):
     finish(job_of(step("a"), storage, folder))
     before = stored(storage)
     (folder / "a").write_text("in the way of the step's folder")
-    finished = finish(job_of(step("a", version=2), storage, folder))
+    finished = job_of(step("a", version=2), storage, folder).check()
     assert finished.error == "FileExistsError: File exists"
     assert before.items() <= stored(storage).items()
+    (folder / "a").unlink()
 
     not_started = job_of(step("a", version=2), storage, folder)
     assert not_started.check() is None
     assert not_started.fail(RuntimeError("can't start new thread")).error == "RuntimeError"
     assert before.items() <= stored(storage).items()
+    assert not (folder / "a").exists()  # so the step can be tried again
+
+
+def test_a_step_without_a_folder_never_shows_as_running(storage):
+    def block_b(ctx):
+        ctx.output("out.txt").parent.with_name("b").write_text("in the way")
+        ctx.output("out.txt").write_text("a")
+
+    result, seen = go([step("a", run=block_b), step("b", ["a"])], storage)
+    assert result.errors == {"b": "FileExistsError: File exists"}
+    assert ("b", "RUNNING") not in seen.changes()
 
 
 def test_an_error_quotes_no_settings(storage, folder):
@@ -227,6 +240,55 @@ def test_an_error_quotes_no_settings(storage, folder):
         for word in (GAME, "yaks-away", "Yaks", "Yolanda"):
             assert word not in error
     assert "them.numbers" in error
+
+
+# --- memory
+
+
+class Model:
+    """Stands for something large, such as a detector in GPU memory."""
+
+
+def holding(models, run):
+    """A step that has a model in a local while it ends as `run` does."""
+
+    def run_step(ctx):
+        model = Model()
+        models.append(weakref.ref(model))
+        run(ctx)
+
+    return run_step
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+@pytest.mark.parametrize("run", [fail, ask])
+def test_publish_frees_what_the_step_held(storage, folder, run, cancel):
+    models = []
+    job = job_of(step("a", run=holding(models, run)), storage, folder)
+    assert job.check() is None
+    work(job).join(WAIT)
+    assert models[0]() is not None  # the error still holds it
+    if cancel:
+        job.cancel()
+        with pytest.raises(Cancelled):
+            job.publish()
+    else:
+        finished = job.publish()
+        assert finished.error or finished.question
+    assert models[0]() is None
+
+
+@pytest.mark.parametrize("run", [fail, ask])
+def test_a_run_frees_a_steps_memory_before_the_next_step(storage, run):
+    models, freed = [], []
+
+    def look(ctx):
+        freed.append(models[0]() is None)
+        ctx.output("out.txt").write_text("x")
+
+    people = step("people", run=holding(models, run), resource="gpu")
+    go([people, step("ball", run=look, resource="gpu")], storage)
+    assert freed == [True]
 
 
 # --- cancelling
@@ -275,6 +337,47 @@ def test_a_cancel_wins_from_a_step_that_ends_at_the_same_moment(storage, folder,
         with pytest.raises(Cancelled):
             job.publish()
         assert stored(storage) == before
+
+
+def test_publishing_too_early_is_refused_and_touches_nothing(storage, folder):
+    started, go_on = threading.Event(), threading.Event()
+
+    def run(ctx):
+        started.set()
+        assert go_on.wait(WAIT)
+        ctx.output("out.txt").write_text("done")
+
+    for cancel in (False, True):
+        started.clear()
+        go_on.clear()
+        job = job_of(step("a", run=run, version=1 + cancel), storage, folder)
+        assert job.check() is None
+        thread = work(job)
+        assert started.wait(WAIT)
+        before = stored(storage)
+        if cancel:
+            job.cancel()
+        with pytest.raises(Cancelled if cancel else RuntimeError):
+            job.publish()
+        assert stored(storage) == before
+        assert (folder / "a").is_dir()
+        go_on.set()
+        thread.join(WAIT)
+        if cancel:
+            with pytest.raises(Cancelled):
+                job.publish()
+        else:
+            assert job.publish().record is not None
+        assert not (folder / "a").exists()
+
+
+def test_a_job_cancelled_before_it_worked_leaves_no_folder(storage, folder):
+    job = job_of(step("a"), storage, folder)
+    assert job.check() is None
+    job.cancel()
+    with pytest.raises(Cancelled):
+        job.publish()
+    assert not (folder / "a").exists()
 
 
 def test_cancelling_one_job_leaves_another_alone(storage, folder):

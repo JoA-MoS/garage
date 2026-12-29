@@ -82,7 +82,15 @@ class StepJob:
         self._on_progress = on_progress
         self._keys = keys or cache.Keys(settings, storage)
         self._cancelled = threading.Event()
+        # Set by check()
+        self._key = ""
+        self._inputs: dict[str, Path] = {}
+        self._sources: list[Path] = []
+        # Set by work()
+        self._started: datetime | None = None
+        self._context: StepContext | None = None
         self._ran = False
+        self._ended: dict[str, cache.Output] | BaseException | None = None  # None: not yet
 
     def check(self) -> Finished | None:
         """The earlier result if it still fits, an error if the step cannot run, or None: work."""
@@ -101,15 +109,15 @@ class StepJob:
                 for name in self._records[need].outputs
             }
             self._sources = [storage.source(name) for name in self._settings.sources]
+            self._folder.mkdir()  # last, so an error here leaves none behind
         except Exception as error:  # noqa: BLE001 - this step's problem, not the caller's
-            return self.fail(error)
+            return self._fail(error)
         return None
 
     def work(self) -> None:
         """Run the step. Never raises: publish() tells what went wrong."""
         self._started = datetime.now(UTC)
         try:
-            self._folder.mkdir()
             self._context = StepContext(
                 self.step,
                 self._settings,
@@ -129,18 +137,22 @@ class StepJob:
 
     def publish(self) -> Finished:
         """Store what came of work(), once that has ended. Raises Cancelled after a cancel."""
+        working = self._started is not None and self._ended is None
+        if self._ended is None and not self._cancelled.is_set():
+            raise RuntimeError("publish() can be called once, after work() has ended")
         try:
             if self._cancelled.is_set():
                 raise Cancelled
             if isinstance(self._ended, NeedsInput):
                 return self._ask(self._ended.question)
             if isinstance(self._ended, BaseException):
-                return self.fail(self._ended)
+                return self._fail(self._ended)
             return self._finish(self._ended)
         except Exception as error:  # noqa: BLE001 - it could not be saved
-            return self.fail(error)
+            return self._fail(error)
         finally:
-            shutil.rmtree(self._folder, ignore_errors=True)
+            if not working:  # a cancelled step may still be writing to its folder
+                self._tidy()
 
     def cancel(self) -> None:
         """Ask the step to stop. publish() then raises Cancelled, even if the work was done.
@@ -150,7 +162,18 @@ class StepJob:
         self._cancelled.set()
 
     def fail(self, error: BaseException) -> Finished:
-        """Store the error. For callers: when they could not start a thread for work()."""
+        """Store why the caller could not start a thread for work(), in place of publish()."""
+        try:
+            return self._fail(error)
+        finally:
+            self._tidy()
+
+    def _tidy(self) -> None:
+        # An error holds every local of the step, such as a model in GPU memory.
+        self._ended = None
+        shutil.rmtree(self._folder, ignore_errors=True)
+
+    def _fail(self, error: BaseException) -> Finished:
         step_id, message = self.step.id, describe(error)
         try:
             if self._ran:  # otherwise an earlier result is as good as it was
