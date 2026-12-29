@@ -1,0 +1,265 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
+
+import { AccessError } from '../access/access-error';
+import { FilmAccess, FilmContext } from '../access/film-access.service';
+import { StatsClient } from '../access/stats-client';
+import { Run, RunState, StepRun, Video, VideoState } from '../entities';
+import type { VideoFile } from '../entities';
+import { linkTo } from '../media/signed-links';
+import { FILM_EXTENSIONS, FilmFiles, isVideoId } from '../storage/film-files';
+
+import { SettingsService } from './settings.service';
+import { uploadId, UploadLocks } from './upload-locks';
+import { VideoError } from './video-error';
+import type { NewVideoFile } from './video.types';
+
+const UPLOAD_LINK_MS = 24 * 3_600_000;
+
+const UNFINISHED = [RunState.QUEUED, RunState.RUNNING, RunState.NEEDS_INPUT];
+
+@Injectable()
+export class VideosService {
+  private readonly logger = new Logger(VideosService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly access: FilmAccess,
+    private readonly stats: StatsClient,
+    private readonly settings: SettingsService,
+    private readonly files: FilmFiles,
+    private readonly locks: UploadLocks,
+  ) {}
+
+  /**
+   * The video, if the caller is on its team's staff.
+   *
+   * @throws FORBIDDEN also if there is no such video, so that nobody can find
+   *   out which ones there are
+   */
+  async get(context: FilmContext, id: string): Promise<Video> {
+    const video = isVideoId(id)
+      ? await this.dataSource.manager.findOneBy(Video, { id })
+      : null;
+    if (!video) throw new AccessError('FORBIDDEN');
+    await this.access.assertTeam(context, video.teamId);
+    return video;
+  }
+
+  async create(
+    context: FilmContext,
+    gameId: string,
+    teamId: string,
+    files: NewVideoFile[],
+  ): Promise<Video> {
+    await this.access.assertTeam(context, teamId);
+    assertFilm(files);
+
+    // Asked before the transaction, which would else wait for the stats API
+    const { authorization = '' } = context;
+    const [{ userId }, game, numbers] = await Promise.all([
+      this.access.viewer(context),
+      this.stats.game(authorization, gameId),
+      this.stats.shirtNumbers(authorization, teamId),
+    ]);
+    if (!game.teams.some((team) => team.teamId === teamId)) {
+      throw new VideoError(
+        'BAD_USER_INPUT',
+        'This team does not play in that game',
+      );
+    }
+
+    return this.dataSource.transaction(async (manager) => {
+      await this.assertSpace(manager, files);
+      const video = await manager.save(Video, {
+        gameId: game.id,
+        teamId,
+        ownerId: userId,
+        files: files.map(({ size, extension }, i) => ({
+          key: `part-${i + 1}.${extension}`,
+          size,
+          uploaded: false,
+        })),
+        state: VideoState.UPLOADING,
+      });
+      const document = this.settings.create(video, game, numbers);
+      await this.settings.save(video.id, document, manager);
+      return video;
+    });
+  }
+
+  /** For each file, in order. */
+  uploadLinks(video: Video): string[] {
+    return video.files.map(({ key }) =>
+      linkTo('upload', video.id, key, uploadsEndAt(video)),
+    );
+  }
+
+  async delete(context: FilmContext, id: string): Promise<void> {
+    const video = await this.get(context, id);
+    const isRemoved = await this.remove(
+      video,
+      async (manager) => !(await isInUse(manager, id)),
+    );
+    if (!isRemoved) {
+      throw new VideoError(
+        'VIDEO_IN_USE',
+        'This video is being processed. Cancel that first, or try again in a minute.',
+      );
+    }
+  }
+
+  /** What `createVideo` was told about a file. */
+  async declaredFile(
+    videoId: string,
+    key: string,
+  ): Promise<VideoFile | undefined> {
+    const video = await this.dataSource.manager.findOneBy(Video, {
+      id: videoId,
+    });
+    return video?.files.find((file) => file.key === key);
+  }
+
+  /**
+   * Takes a file that has arrived completely; with the last one, the video is
+   * ready. May be called again for the same file.
+   *
+   * @returns false if the video has been deleted
+   */
+  async finishFile(videoId: string, key: string): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      // Locked, so that of two files that finish together, one is the last
+      const video = await lockVideo(manager, videoId);
+      if (!video) return false;
+      if (video.files.find((file) => file.key === key)?.uploaded) return true;
+
+      await this.files.store(videoId, key);
+      const files = video.files.map((file) =>
+        file.key === key ? { ...file, uploaded: true } : file,
+      );
+      const isReady = files.every(({ uploaded }) => uploaded);
+      if (isReady) await this.files.removeUploads(videoId);
+      await manager.update(Video, videoId, {
+        files,
+        state: isReady ? VideoState.READY : VideoState.UPLOADING,
+      });
+      return true;
+    });
+  }
+
+  /**
+   * Removes videos whose upload links have expired before all files arrived,
+   * for nobody can complete them. First finishes files that a crash or an
+   * outage kept from being finished: their client believes that they are.
+   */
+  async cleanUp(now = new Date()): Promise<void> {
+    const videos = await this.dataSource.manager.findBy(Video, {
+      state: VideoState.UPLOADING,
+    });
+    for (const video of videos) {
+      try {
+        for (const { key, size, uploaded } of video.files) {
+          const received = await this.files.receivedSize(video.id, key);
+          if (!uploaded && received === size) {
+            await this.finishFile(video.id, key);
+          }
+        }
+        if (uploadsEndAt(video) <= now) {
+          await this.remove(
+            video,
+            async (_manager, { state }) => state !== VideoState.READY,
+          );
+        }
+      } catch (error) {
+        const { code, name } = error as Error & { code?: string };
+        this.logger.error(
+          `Could not check the upload of video ${video.id}: ${code ?? name}`,
+        );
+      }
+    }
+  }
+
+  /** @returns false if `mayRemove` said no */
+  private remove(
+    { id, files }: Video,
+    mayRemove: (manager: EntityManager, video: Video) => Promise<boolean>,
+  ): Promise<boolean> {
+    const uploads = files.map(({ key }) => uploadId(id, key));
+    return this.locks.hold(uploads, () =>
+      this.dataSource.transaction(async (manager) => {
+        // Locked, so that no run can begin and no file can finish meanwhile
+        const video = await lockVideo(manager, id);
+        if (!video) return true;
+        if (!(await mayRemove(manager, video))) return false;
+
+        // Files first: without its row, nothing would find what is left
+        await this.files.remove(id);
+        await manager.delete(Video, id);
+        return true;
+      }),
+    );
+  }
+
+  /** The pipeline's results need about as much space as the film itself. */
+  private async assertSpace(
+    manager: EntityManager,
+    files: NewVideoFile[],
+  ): Promise<void> {
+    // One at a time, or the same space could be promised to two videos
+    await manager.query(
+      `SELECT pg_advisory_xact_lock(hashtext('film disk space'))`,
+    );
+    const uploading = await manager.findBy(Video, {
+      state: VideoState.UPLOADING,
+    });
+    let promised = 0;
+    for (const video of uploading) {
+      for (const { key, size } of video.files) {
+        promised += size - (await this.files.receivedSize(video.id, key));
+      }
+    }
+
+    const needed = 2 * files.reduce((sum, { size }) => sum + size, 0);
+    if ((await this.files.freeBytes()) - promised < needed) {
+      throw new VideoError(
+        'NOT_ENOUGH_SPACE',
+        'There is not enough free disk space for this video',
+      );
+    }
+  }
+}
+
+/** When its links expire. From the video itself, so that both always agree. */
+const uploadsEndAt = ({ createdAt }: Video): Date =>
+  new Date(createdAt.getTime() + UPLOAD_LINK_MS);
+
+const lockVideo = (manager: EntityManager, id: string) =>
+  manager.findOne(Video, {
+    where: { id },
+    lock: { mode: 'pessimistic_write' },
+  });
+
+/** Also true for a moment after a cancel, while a worker may still write. */
+const isInUse = (manager: EntityManager, videoId: string): Promise<boolean> =>
+  manager
+    .createQueryBuilder(Run, 'run')
+    .leftJoin(StepRun, 'step', 'step.runId = run.id')
+    .where('run.videoId = :videoId', { videoId })
+    .andWhere(
+      '(run.state IN (:...unfinished) OR (step.lease IS NOT NULL AND step.leaseExpiresAt > now()))',
+      { unfinished: UNFINISHED },
+    )
+    .getExists();
+
+function assertFilm(files: NewVideoFile[]): void {
+  const isFilm = ({ size, extension }: NewVideoFile) =>
+    FILM_EXTENSIONS.includes(extension) &&
+    Number.isSafeInteger(size) &&
+    size > 0;
+  if (!files.length || !files.every(isFilm)) {
+    throw new VideoError(
+      'BAD_USER_INPUT',
+      `A video needs files that are not empty, each one ${FILM_EXTENSIONS.join(', ')}`,
+    );
+  }
+}

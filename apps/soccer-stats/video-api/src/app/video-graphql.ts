@@ -26,9 +26,6 @@ export const videoGraphQL = GraphQLModule.forRootAsync<SubgraphDriverConfig>({
     path: `/${API_PREFIX}/graphql`,
     autoSchemaFile: { federation: 2 },
     federationEnabled: getFederationEnabled(),
-    // Nest refuses a schema without queries before federation adds `_service`.
-    // Remove this with the first query.
-    buildSchemaOptions: { skipCheck: true },
     playground: false,
     subscriptions: {
       'graphql-ws': {

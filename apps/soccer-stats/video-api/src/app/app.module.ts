@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { schemaOptions } from '../database/schema-options';
+import { VideosModule } from '../videos/videos.module';
 
 import { AppController } from './app.controller';
 import { getDatabaseConnection } from './environment';
@@ -18,6 +19,7 @@ import { videoGraphQL } from './video-graphql';
       }),
     }),
     videoGraphQL,
+    VideosModule,
   ],
   controllers: [AppController],
 })

@@ -88,8 +88,10 @@ describe('every operation is for signed-in people or for the worker', () => {
   });
 
   it('finds none in the video API', async () => {
-    const { unguarded } = await findOperations(AppModule);
+    const { operations, unguarded } = await findOperations(AppModule);
 
+    // Else this would pass by finding nothing at all
+    expect(operations).not.toEqual([]);
     expect(unguarded).toEqual([]);
   });
 });

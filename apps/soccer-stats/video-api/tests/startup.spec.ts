@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
@@ -11,6 +13,8 @@ import { startPostgres } from './support/database';
 // The built API, so this project's `test` depends on its `build`
 const WORKSPACE = join(__dirname, '../../../..');
 const API = join(WORKSPACE, 'dist/apps/soccer-stats/video-api/main.js');
+// Not a folder, so that an API that was given none can't use a real one
+const NO_FOLDER = '/dev/null';
 const SECRETS = {
   CLERK_SECRET_KEY: 'sk_test_local',
   VIDEO_WORKER_TOKEN: 'test-worker-token',
@@ -21,7 +25,7 @@ function startApi(env: NodeJS.ProcessEnv) {
   // Nothing from process.env: Nx puts the developer's database in there
   const api = spawn(process.execPath, [API], {
     cwd: WORKSPACE,
-    env: { LOG_FORMAT: 'json', ...env },
+    env: { LOG_FORMAT: 'json', GAME_FILM_DATA: NO_FOLDER, ...env },
   });
   let output = '';
   api.stdout.on('data', (chunk) => (output += chunk));
@@ -55,8 +59,11 @@ describe('starting the video API', () => {
   it('migrates its database and answers over HTTP and GraphQL', async () => {
     const postgres = await startPostgres();
     const port = await freePort();
+    // The API makes and clears folders in there: never the developer's film
+    const filmData = await mkdtemp(join(tmpdir(), 'film-startup-'));
     const api = startApi({
       ...SECRETS,
+      GAME_FILM_DATA: filmData,
       PORT: String(port),
       DB_HOST: postgres.getHost(),
       DB_PORT: String(postgres.getPort()),
@@ -103,6 +110,7 @@ describe('starting the video API', () => {
       api.process.kill('SIGKILL');
       await api.closed;
       await postgres.stop();
+      await rm(filmData, { recursive: true });
     }
   }, 120_000);
 });
