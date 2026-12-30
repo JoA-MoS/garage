@@ -144,6 +144,17 @@ describe('subscriptions', () => {
       expect(tokensSent()).toEqual([`Bearer token-${tokens}`]);
     });
 
+    it('sends only what GraphQL defines, for the gateway refuses the rest', async () => {
+      const results = await subscribe('true');
+      await vi.waitFor(() => expect(results).toEqual([{ changed: 'ok' }]));
+      expect(Object.keys(subscribes()[0].payload ?? {}).sort()).toEqual([
+        'extensions',
+        'operationName',
+        'query',
+        'variables',
+      ]);
+    });
+
     it('a second one on the same socket gets a new token', async () => {
       const results = await subscribe('true');
       await vi.waitFor(() => expect(results).toHaveLength(1));

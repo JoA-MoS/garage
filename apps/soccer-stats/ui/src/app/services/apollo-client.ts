@@ -15,7 +15,10 @@ import { createClient } from 'graphql-ws';
 import { cacheTypePolicies } from './cache-type-policies';
 import { ObservableInMemoryCache } from './cache-persistence';
 import { API_PREFIX, getApiUrl, isFilmEnabled } from './environment';
-import { subscriptionsWithFreshTokens } from './fresh-token-subscriptions';
+import {
+  subscriptionsWithFreshTokens,
+  withStandardFields,
+} from './fresh-token-subscriptions';
 
 /**
  * Get the HTTP URL for GraphQL queries/mutations.
@@ -136,29 +139,31 @@ const freshTokens = isFilmEnabled
   ? subscriptionsWithFreshTokens(getConnectionParams)
   : null;
 
-// Create WebSocket link for subscriptions
-const socketLink = new GraphQLWsLink(
-  createClient({
-    url: wsUrl,
-    connectionParams: freshTokens?.connectionParams ?? getConnectionParams,
-    // Reconnect on connection loss
-    shouldRetry: () => true,
-    retryAttempts: Infinity,
-    // WebSocket connection event handlers for debugging/monitoring
-    on: {
-      connected: () => {
-        console.log('[WebSocket] Connected to', wsUrl);
-      },
-      closed: (event) => {
-        console.warn('[WebSocket] Connection closed:', event);
-      },
-      error: (error) => {
-        console.error('[WebSocket] Connection error:', error);
-      },
+// WebSocket client for subscriptions
+const socketClient = createClient({
+  url: wsUrl,
+  connectionParams: freshTokens?.connectionParams ?? getConnectionParams,
+  // Reconnect on connection loss
+  shouldRetry: () => true,
+  retryAttempts: Infinity,
+  // WebSocket connection event handlers for debugging/monitoring
+  on: {
+    connected: () => {
+      console.log('[WebSocket] Connected to', wsUrl);
     },
-  }),
-);
-const wsLink = freshTokens ? freshTokens.link.concat(socketLink) : socketLink;
+    closed: (event) => {
+      console.warn('[WebSocket] Connection closed:', event);
+    },
+    error: (error) => {
+      console.error('[WebSocket] Connection error:', error);
+    },
+  },
+});
+
+// Create WebSocket link for subscriptions
+const wsLink = freshTokens
+  ? freshTokens.link.concat(new GraphQLWsLink(withStandardFields(socketClient)))
+  : new GraphQLWsLink(socketClient);
 
 // Auth link that adds the token to HTTP requests
 const authLink = setContext(async (_, { headers }) => {

@@ -1,6 +1,7 @@
 import { ApolloLink } from '@apollo/client';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import type { GraphQLFormattedError } from 'graphql';
+import type { Client } from 'graphql-ws';
 import { defer, retry, switchMap, tap, throwError, timer } from 'rxjs';
 
 type SignIn = { authorization?: string };
@@ -67,3 +68,10 @@ export function subscriptionsWithFreshTokens(getSignIn: () => Promise<SignIn>) {
 
   return { link, connectionParams: refresh };
 }
+
+/** Apollo Client adds a field of its own, and the gateway refuses it. */
+export const withStandardFields = (client: Client): Client => ({
+  ...client,
+  subscribe: ({ query, variables, operationName, extensions }, sink) =>
+    client.subscribe({ query, variables, operationName, extensions }, sink),
+});
