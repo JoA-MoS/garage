@@ -781,7 +781,13 @@ describe('runs', () => {
           },
         );
 
-      expect(await saveHalves('\u0000')).toHaveProperty('error');
+      // Refused by the scalar, not by the database
+      expect(await saveHalves('\u0000')).toMatchObject({
+        ...refusedWith('INTERNAL_SERVER_ERROR'),
+        message: expect.stringMatching(
+          '^Argument "document" has invalid value',
+        ),
+      });
       expect(await settingsOf(videoId)).toEqual({ version, document });
 
       expect(await saveHalves('Goal')).toMatchObject({
