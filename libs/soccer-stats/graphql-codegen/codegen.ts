@@ -1,7 +1,8 @@
 import { CodegenConfig } from '@graphql-codegen/cli';
 
 const config: CodegenConfig = {
-  schema: 'http://localhost:3333/api/graphql',
+  // What the gateway serves: the stats and video APIs in one
+  schema: '../../../apps/soccer-stats/gateway/public.graphql',
   documents: [
     '../../../apps/soccer-stats/ui/src/**/*.tsx',
     '../../../apps/soccer-stats/ui/src/**/*.ts',

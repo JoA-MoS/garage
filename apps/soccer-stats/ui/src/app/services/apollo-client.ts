@@ -14,7 +14,8 @@ import { createClient } from 'graphql-ws';
 
 import { cacheTypePolicies } from './cache-type-policies';
 import { ObservableInMemoryCache } from './cache-persistence';
-import { API_PREFIX, getApiUrl } from './environment';
+import { API_PREFIX, getApiUrl, isFilmEnabled } from './environment';
+import { subscriptionsWithFreshTokens } from './fresh-token-subscriptions';
 
 /**
  * Get the HTTP URL for GraphQL queries/mutations.
@@ -103,35 +104,43 @@ const errorLink = new ErrorLink(({ error, operation }) => {
   }
 });
 
+// Sign-in for the subscriptions' WebSocket
+const getConnectionParams = async (): Promise<{ authorization?: string }> => {
+  // No token getter configured - allow anonymous connection
+  if (!getToken) {
+    return {};
+  }
+
+  try {
+    const token = await getToken();
+    return {
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    };
+  } catch (error) {
+    console.error(
+      '[WebSocket] Failed to retrieve authentication token:',
+      error,
+    );
+    // Notify UI about auth failure so user can take action
+    if (onAuthError) {
+      onAuthError();
+    }
+    // Return empty params - server will reject if auth required
+    // The onAuthError handler should prompt user to re-authenticate
+    return {};
+  }
+};
+
+// The gateway wants a fresh token with each subscription
+const freshTokens = isFilmEnabled
+  ? subscriptionsWithFreshTokens(getConnectionParams)
+  : null;
+
 // Create WebSocket link for subscriptions
-const wsLink = new GraphQLWsLink(
+const socketLink = new GraphQLWsLink(
   createClient({
     url: wsUrl,
-    connectionParams: async () => {
-      // No token getter configured - allow anonymous connection
-      if (!getToken) {
-        return {};
-      }
-
-      try {
-        const token = await getToken();
-        return {
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
-        };
-      } catch (error) {
-        console.error(
-          '[WebSocket] Failed to retrieve authentication token:',
-          error,
-        );
-        // Notify UI about auth failure so user can take action
-        if (onAuthError) {
-          onAuthError();
-        }
-        // Return empty params - server will reject if auth required
-        // The onAuthError handler should prompt user to re-authenticate
-        return {};
-      }
-    },
+    connectionParams: freshTokens?.connectionParams ?? getConnectionParams,
     // Reconnect on connection loss
     shouldRetry: () => true,
     retryAttempts: Infinity,
@@ -149,6 +158,7 @@ const wsLink = new GraphQLWsLink(
     },
   }),
 );
+const wsLink = freshTokens ? freshTokens.link.concat(socketLink) : socketLink;
 
 // Auth link that adds the token to HTTP requests
 const authLink = setContext(async (_, { headers }) => {

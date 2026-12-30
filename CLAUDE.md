@@ -133,8 +133,11 @@ pnpm nx serve soccer-stats-ui
 
 # Or manually control each piece
 pnpm nx serve:dev soccer-stats-api  # Starts DB + API
-pnpm nx graphql-codegen-watch soccer-stats-ui  # Watch mode for codegen
+pnpm nx codegen-watch soccer-stats-graphql-codegen  # Watch mode for codegen
 pnpm nx serve soccer-stats-ui        # Dev server with HMR
+
+# With game film: also the video API and the gateway (see apps/soccer-stats/CLAUDE.md)
+pnpm nx serve-film soccer-stats-ui
 ```
 
 The `serve` target for soccer-stats-ui automatically starts its dependencies (API server and GraphQL codegen watch) via the `dependsOn` configuration.

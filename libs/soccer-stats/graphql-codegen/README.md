@@ -4,12 +4,11 @@ Shared library containing GraphQL type generation for the Soccer Stats applicati
 
 ## Purpose
 
-This library provides centralized GraphQL type generation using [GraphQL Code Generator](https://the-guild.dev/graphql/codegen). It introspects the `soccer-stats-api` GraphQL schema and generates type-safe TypeScript types and utilities that can be consumed by client applications.
+This library provides centralized GraphQL type generation using [GraphQL Code Generator](https://the-guild.dev/graphql/codegen). It reads the committed schema of the gateway, `apps/soccer-stats/gateway/public.graphql`, and generates type-safe TypeScript types and utilities that can be consumed by client applications.
 
 ## Features
 
-- **Automatic API Startup**: The codegen targets automatically start the API server when running
-- **Wait-for-Ready**: Health checks ensure the API is ready before schema introspection
+- **No running API**: The schema is a committed file
 - **Type-Safe GraphQL**: Uses The Guild's fragment masking pattern for type safety
 - **Watch Mode**: Continuous regeneration during development
 - **Reusable**: Generated types can be shared across multiple applications
@@ -30,11 +29,7 @@ Generate types with watch mode (continuous):
 nx codegen-watch soccer-stats-graphql-codegen
 ```
 
-Both commands will:
-1. Automatically start the `soccer-stats-api` server
-2. Wait for the API to be ready at `http://localhost:3333/api/graphql`
-3. Introspect the GraphQL schema
-4. Generate TypeScript types in `src/generated/`
+Both commands read `public.graphql` and write TypeScript types to `src/generated/`. After an API's schema has changed, write `public.graphql` first; see `apps/soccer-stats/CLAUDE.md`.
 
 ### Importing Generated Types
 
@@ -76,7 +71,7 @@ interface GameCardProps {
 
 export const GameCard = ({ game: gameFragment }: GameCardProps) => {
   const game = useFragment(GameCardFragment, gameFragment);
-  
+
   return (
     <div>
       <h2>{game.homeTeam.name} vs {game.awayTeam.name}</h2>
@@ -106,7 +101,7 @@ const GetGamesQuery = graphql(/* GraphQL */ `
 
 export const GamesList = () => {
   const { data } = useQuery(GetGamesQuery);
-  
+
   return (
     <div>
       {data?.games?.map((game) => (
@@ -132,13 +127,12 @@ GraphQL Code Generator configuration is defined in `codegen.ts` at the library r
 
 ### Schema Source
 
-The library introspects the schema from the running API server at:
-- **URL**: `http://localhost:3333/api/graphql`
-- **Server**: `soccer-stats-api`
+`apps/soccer-stats/gateway/public.graphql`: the stats and video APIs in one, as the gateway serves them. The live app has only the stats API, so a test in the UI also checks its operations against that API's own schema.
 
 ### Client Preset
 
 Uses the `client` preset from `@graphql-codegen/client-preset` which provides:
+
 - Optimized type generation for Apollo Client
 - Fragment masking for type safety
 - Automatic operation type generation
@@ -146,7 +140,7 @@ Uses the `client` preset from `@graphql-codegen/client-preset` which provides:
 ## Dependencies
 
 This library depends on:
-- `soccer-stats-api` - Must be running for schema introspection
+
 - `@graphql-codegen/cli` - Code generation tool
 - `@graphql-codegen/client-preset` - Client-optimized preset
 
@@ -159,6 +153,7 @@ nx serve soccer-stats-ui
 ```
 
 This command will:
+
 1. Start the API server (`soccer-stats-api:serve`)
 2. Start codegen in watch mode (`soccer-stats-graphql-codegen:codegen-watch`)
 3. Start the UI development server
@@ -167,23 +162,14 @@ The codegen will automatically regenerate types whenever you modify GraphQL oper
 
 ## Troubleshooting
 
-### API Not Starting
+### A New Field Is Missing
 
-If the health check fails, ensure:
-- Port 3333 is not in use
-- Database is accessible
-- Environment variables are properly configured
-
-### Schema Not Found
-
-If schema introspection fails:
-- Verify the API is running at `http://localhost:3333`
-- Check that GraphQL introspection is enabled
-- Ensure the `/api/graphql` endpoint is accessible
+`public.graphql` is out of date. Write it again as described in `apps/soccer-stats/CLAUDE.md`.
 
 ### Type Errors After Regeneration
 
 If you encounter type errors after regenerating:
+
 1. Restart your TypeScript language server
 2. Clear your IDE's cache
 3. Verify all fragments are properly imported and used

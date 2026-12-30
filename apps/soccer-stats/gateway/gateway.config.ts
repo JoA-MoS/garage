@@ -39,7 +39,7 @@ export const gatewayConfig = defineConfig<SignInContext>({
   supergraph: process.env['SUPERGRAPH'] ?? './supergraph.graphql',
   port: Number(process.env['PORT'] ?? 3335),
   graphqlEndpoint: '/api/graphql',
-  // As the video API's own limit. Without it, Hive takes 25 MB.
+  // For HTTP requests, as the video API's own limit. Without it, Hive takes 25 MB.
   maxRequestBodySize: 1024 * 1024,
   plugins: () => [signInPlugin],
   propagateHeaders: {

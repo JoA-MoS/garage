@@ -26,15 +26,15 @@ const EXIT_WITH_TESTS =
 /** Runs the gateway in front of these subgraphs, on a supergraph of their own. */
 export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
   const folder = await mkdtemp(join(tmpdir(), 'gateway-'));
-  const supergraph = join(folder, 'supergraph.graphql');
-  // Not the real address, so the tests show that *_API_URL is used
-  const url = 'http://subgraph.invalid/api/graphql';
-  const composed = compose([
-    { name: stats.name, sdl: stats.sdl, url },
-    { name: video.name, sdl: video.sdl, url },
-  ]);
-  await writeFile(supergraph, composed.supergraph);
   try {
+    const supergraph = join(folder, 'supergraph.graphql');
+    // Not the real address, so the tests show that *_API_URL is used
+    const url = 'http://subgraph.invalid/api/graphql';
+    const composed = compose([
+      { name: stats.name, sdl: stats.sdl, url },
+      { name: video.name, sdl: video.sdl, url },
+    ]);
+    await writeFile(supergraph, composed.supergraph);
     // It watches the file, so that stays until it has stopped
     const gateway = await runGateway({
       SUPERGRAPH: supergraph,

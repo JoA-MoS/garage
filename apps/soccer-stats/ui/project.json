@@ -10,6 +10,13 @@
     },
     "build": {
       "executor": "@nx/vite:build",
+      "inputs": [
+        "production",
+        "^production",
+        {
+          "env": "VITE_FILM"
+        }
+      ],
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
@@ -45,6 +52,21 @@
         "soccer-stats-graphql-codegen:codegen-watch"
       ]
     },
+    "serve-film": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "nx db:start soccer-stats-api",
+          "nx db:create soccer-stats-video-api",
+          "nx run-many -t serve -p soccer-stats-ui soccer-stats-video-api soccer-stats-gateway"
+        ],
+        "env": {
+          "VITE_FILM": "true"
+        },
+        "parallel": false
+      }
+    },
     "preview": {
       "dependsOn": ["build"],
       "executor": "@nx/vite:preview-server",
@@ -63,6 +85,12 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/apps/soccer-stats/api/schema.graphql",
+        "{workspaceRoot}/apps/soccer-stats/gateway/public.graphql"
+      ],
       "outputs": ["{options.reportsDirectory}"],
       "options": {
         "reportsDirectory": "../../../coverage/apps/soccer-stats/ui"

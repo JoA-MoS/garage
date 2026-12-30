@@ -74,8 +74,12 @@
     "db:start": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker compose up -d postgres",
-        "cwd": "{workspaceRoot}"
+        "commands": [
+          "docker start soccer-stats-db || docker compose -p garage up -d postgres",
+          "until docker exec soccer-stats-db pg_isready -q -h localhost -U postgres; do sleep 1; done"
+        ],
+        "cwd": "{workspaceRoot}",
+        "parallel": false
       }
     },
     "db:stop": {

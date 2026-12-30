@@ -10,6 +10,12 @@
 export const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? 'api';
 
 /**
+ * Whether the app uses game film, which the live app does not have. Requests
+ * then go through the gateway that joins the stats and video APIs.
+ */
+export const isFilmEnabled = import.meta.env.VITE_FILM === 'true';
+
+/**
  * Gets the API base URL.
  *
  * Priority:

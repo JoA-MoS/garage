@@ -7,7 +7,7 @@ The soccer-stats domain has shared libraries with distinct purposes:
 - Auto-generated TypeScript types from GraphQL schema
 - Contains enums like `StatsTrackingLevel`, `GameStatus`, etc.
 - Used by the UI app for type-safe GraphQL operations
-- Regenerated via `pnpm nx graphql-codegen soccer-stats-ui`
+- Regenerated via `pnpm nx codegen soccer-stats-graphql-codegen`
 
 **`@garage/soccer-stats/ui-components`** (buildable)
 
