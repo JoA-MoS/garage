@@ -9,9 +9,10 @@ import { DataSource } from 'typeorm';
 
 import { AppModule } from '../../src/app/app.module';
 import { API_PREFIX } from '../../src/app/environment';
+import { Video, VideoState } from '../../src/entities';
 
-import { startPostgres } from './database';
 import { membership, startFakeStatsApi, viewerAnswer } from './fake-stats-api';
+import { startPostgres } from './postgres';
 import { startFakeSignIn } from './stats-api';
 
 export type VideoApi = Awaited<ReturnType<typeof startVideoApi>>;
@@ -42,6 +43,7 @@ export async function startVideoApi() {
     CLERK_API_URL: signIn.url,
     STATS_API_URL: stats.url,
     MEDIA_SECRET: 'test-media-secret',
+    VIDEO_WORKER_TOKEN: WORKER_TOKEN,
     GAME_FILM_DATA: filmData,
     DB_HOST: postgres.getHost(),
     DB_PORT: String(postgres.getPort()),
@@ -64,11 +66,30 @@ export async function startVideoApi() {
   };
   let app = await start();
 
-  const team = randomUUID();
+  const team: string = randomUUID();
   const rivals = randomUUID();
   const game = { id: randomUUID(), playersPerTeam: 7 };
 
+  /** Gives the data, or the first error. */
+  const send = async (
+    authorization: string,
+    query: string,
+    variables: Record<string, unknown>,
+  ) => {
+    const response = await fetch(`${api.url}/api/graphql`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization },
+      body: JSON.stringify({ query, variables }),
+    });
+    const { data, errors } = await response.json();
+    return errors
+      ? { error: errors[0].extensions, message: errors[0].message }
+      : data;
+  };
+
   const api = {
+    /** The shirt numbers on the team's roster. */
+    numbers: ['7', '12'],
     team,
     rivals,
     game,
@@ -103,23 +124,19 @@ export async function startVideoApi() {
               { teamId: team, team: { name: 'Lions' } },
             ],
           },
-          team: { roster: [{ jerseyNumber: '7' }, { jerseyNumber: '12' }] },
+          team: {
+            roster: api.numbers.map((jerseyNumber) => ({ jerseyNumber })),
+          },
         },
       };
-      const response = await fetch(`${api.url}/api/graphql`, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          // One person for each team, for the API remembers people's teams
-          authorization: `Bearer ${signIn.tokenFor(`coach-of-${coachOf}`)}`,
-        },
-        body: JSON.stringify({ query, variables }),
-      });
-      const { data, errors } = await response.json();
-      return errors
-        ? { error: errors[0].extensions, message: errors[0].message }
-        : data;
+      // One person for each team, for the API remembers people's teams
+      const token = signIn.tokenFor(`coach-of-${coachOf}`);
+      return send(`Bearer ${token}`, query, variables);
     },
+
+    /** Asks as the video worker. */
+    worker: (query: string, variables: Record<string, unknown>) =>
+      send(`Worker ${WORKER_TOKEN}`, query, variables),
 
     tryToCreate: (
       files: { size: number; extension: string }[],
@@ -143,6 +160,15 @@ export async function startVideoApi() {
       );
       if (!createVideo) throw new Error(message);
       return createVideo;
+    },
+
+    /** A new video that counts as uploaded, though it has no files. */
+    async readyVideo(): Promise<string> {
+      const { video } = await api.create(Buffer.from('film'));
+      await api.database
+        .getRepository(Video)
+        .update(video.id, { state: VideoState.READY });
+      return video.id;
     },
 
     /** Begins the upload of a part. */
@@ -189,6 +215,8 @@ export async function startVideoApi() {
   };
   return api;
 }
+
+const WORKER_TOKEN = 'test-worker-token';
 
 /** Who the fake stats API says is asking. */
 export const OWNER = randomUUID();

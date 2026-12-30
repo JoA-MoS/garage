@@ -66,8 +66,9 @@ export class StepRun extends BaseEntity {
   @Column('jsonb', { nullable: true })
   outputs: unknown;
 
+  /** One is null if it came out as no number. */
   @Column('jsonb', { nullable: true })
-  measurements: Record<string, number> | null;
+  measurements: Record<string, number | null> | null;
 
   @Column('text', { array: true, default: () => "'{}'" })
   warnings: string[];

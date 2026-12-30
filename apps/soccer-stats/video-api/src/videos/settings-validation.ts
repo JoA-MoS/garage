@@ -1,9 +1,9 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import { IntrinsicException } from '@nestjs/common';
 import { Ajv2020, ErrorObject } from 'ajv/dist/2020';
 
 import schema from '../../settings.schema.json';
+import { InputError } from '../app/input-error';
 
 export interface TeamDocument {
   display_name: string;
@@ -27,15 +27,17 @@ const FIXED = ['game_id', 'sources'] as const;
 
 export type FixedSettings = Pick<GameSettingsDocument, (typeof FIXED)[number]>;
 
-/** Why settings were refused. GraphQL sends `extensions` to the caller. */
-export class SettingsError extends IntrinsicException {
-  readonly extensions: { code: 'BAD_USER_INPUT'; problems: string[] };
-
+/** Why settings were refused. */
+export class SettingsError extends InputError {
   constructor(problems: string[]) {
-    super(`These settings are not valid: ${problems.join('; ')}`);
-    this.extensions = { code: 'BAD_USER_INPUT', problems };
+    super(problems, 'These settings are not valid');
   }
 }
+
+/** The sections that an answer can go into. */
+export const OPEN_SECTIONS = Object.keys(schema.properties).filter(
+  (key) => !['schema_version', ...FIXED].includes(key),
+);
 
 const validate = new Ajv2020({ allErrors: true }).compile(schema);
 

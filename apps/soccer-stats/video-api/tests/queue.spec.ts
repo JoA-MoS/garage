@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 import { DataSource, EntityManager, QueryRunner } from 'typeorm';
 
@@ -18,7 +17,7 @@ import type { Manifest, Resource } from '../src/entities';
 import { Claim, QueueService } from '../src/runs/queue.service';
 import { SettingsService } from '../src/videos/settings.service';
 
-import { testDatabase } from './support/database';
+import { testDatabase, waitForLocks } from './support/database';
 
 const { WAITING, READY, RUNNING, NEEDS_INPUT, DONE, REUSED, FAILED } =
   StepState;
@@ -101,18 +100,7 @@ describe('the film job queue', () => {
     });
   };
 
-  /** Until this many statements wait for a lock. */
-  const waiting = async (count = 1) => {
-    for (let i = 0; i < 250; i++) {
-      const [{ blocked }] = await dataSource.query(
-        `SELECT count(*)::int AS blocked FROM pg_stat_activity
-         WHERE datname = current_database() AND wait_event_type = 'Lock'`,
-      );
-      if (blocked >= count) return;
-      await sleep(20);
-    }
-    throw new Error(`There are not ${count} statements that wait for a lock`);
-  };
+  const waiting = (count = 1) => waitForLocks(dataSource, count);
 
   const lockRun = (manager: EntityManager, id: string) =>
     manager.query('SELECT FROM runs WHERE id = $1 FOR UPDATE', [id]);
@@ -257,6 +245,13 @@ describe('the film job queue', () => {
       expect(again.updatedAt.getTime()).toBeGreaterThan(
         first.updatedAt.getTime(),
       );
+    });
+
+    it('one without steps is refused, for its run would never end', async () => {
+      await expect(addWorker([])).rejects.toMatchObject({
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+      expect(await dataSource.getRepository(Worker).count()).toBe(0);
     });
 
     it('one that never registered is told so', async () => {
@@ -860,6 +855,22 @@ describe('the film job queue', () => {
 
       expect(third.answer).toBeNull();
       expect(third.settings).toMatchObject({ halves: HALVES });
+    });
+
+    it('an answer is still offered after something else was saved', async () => {
+      const worker = await addWorker();
+      await addRun();
+      const first = await answered(worker);
+      await queue.saveSettings(first.lease, { clips: CLIPS });
+      // As if the worker died before it could save the answer
+      await expire(first.lease);
+
+      const second = await claim(worker);
+
+      expect(second.answer).toEqual(first.answer);
+      await queue.saveSettings(second.lease, { clips: [], halves: HALVES });
+      await expire(second.lease);
+      expect((await claim(worker)).answer).toBeNull();
     });
 
     it('an answer that was no use never comes back', async () => {

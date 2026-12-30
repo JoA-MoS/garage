@@ -53,6 +53,18 @@
         "jestConfig": "apps/soccer-stats/video-api/jest.config.ts"
       }
     },
+    "schema:export": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["build"],
+      "options": {
+        "commands": [
+          "tsx apps/soccer-stats/video-api/tests/support/export-schema.ts",
+          "prettier --write apps/soccer-stats/video-api/schema.graphql"
+        ],
+        "cwd": "{workspaceRoot}",
+        "parallel": false
+      }
+    },
     "setup": {
       "executor": "nx:run-commands",
       "options": {

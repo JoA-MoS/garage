@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, EntityNotFoundError } from 'typeorm';
 
+import { AccessError } from '../access/access-error';
 import { StatsGame } from '../access/stats-client';
 import { GameSettings, Video } from '../entities';
 
@@ -9,7 +10,9 @@ import {
   assertValidSettings,
   FixedSettings,
   GameSettingsDocument,
+  TeamDocument,
 } from './settings-validation';
+import { VideoError } from './video-error';
 
 @Injectable()
 export class SettingsService {
@@ -32,10 +35,7 @@ export class SettingsService {
       players_on_field: game.playersPerTeam,
       us: {
         display_name: nameOf(true),
-        // Stats allows any number, the pipeline reads two digits
-        numbers: numbers.filter(
-          (number) => Number.isInteger(number) && number >= 0 && number <= 99,
-        ),
+        numbers: readable(numbers),
       },
       them: { display_name: nameOf(false), numbers: [] },
     };
@@ -69,7 +69,59 @@ export class SettingsService {
       videoId,
       document,
       schemaVersion: document.schema_version ?? 1,
+      version: (stored?.version ?? 0) + 1,
     });
+  }
+
+  /**
+   * Stores a person's edit, unless the settings have changed since the version
+   * that it is based on: that could undo an answer which a worker has saved.
+   *
+   * @throws SETTINGS_CHANGED, or SettingsError
+   */
+  replace(
+    videoId: string,
+    document: unknown,
+    basedOn: number,
+  ): Promise<GameSettings> {
+    return this.dataSource.transaction(async (manager) => {
+      if (!(await lockVideo(manager, videoId))) {
+        throw new AccessError('FORBIDDEN');
+      }
+      const { version } = await manager.findOneByOrFail(GameSettings, {
+        videoId,
+      });
+      if (version !== basedOn) {
+        throw new VideoError(
+          'SETTINGS_CHANGED',
+          'The settings have changed meanwhile. Load them again first.',
+        );
+      }
+      return this.save(videoId, document, manager);
+    });
+  }
+
+  /**
+   * Gives our team the shirt numbers it has now.
+   *
+   * @returns the settings with them
+   * @throws SettingsError
+   */
+  async refreshNumbers(
+    videoId: string,
+    numbers: number[],
+    manager: EntityManager,
+  ): Promise<Record<string, unknown>> {
+    await lockVideo(manager, videoId);
+    const { document } = await manager.findOneByOrFail(GameSettings, {
+      videoId,
+    });
+    const us = document['us'] as TeamDocument;
+    // Not saved for nothing, or a page that is open could no longer save
+    const now = readable(numbers);
+    if (JSON.stringify(us.numbers) === JSON.stringify(now)) return document;
+    const changes = { us: { ...us, numbers: now } };
+    return (await this.change(videoId, changes, manager)).document;
   }
 
   /**
@@ -97,6 +149,15 @@ export function fixedSettings(
 ): FixedSettings {
   return { game_id: video.id, sources: sourcesOf(video) };
 }
+
+/**
+ * Stats allows any number, the pipeline reads two digits. In order, because
+ * stats gives them in any.
+ */
+const readable = (numbers: number[]): number[] =>
+  numbers
+    .filter((number) => Number.isInteger(number) && number >= 0 && number <= 99)
+    .sort((a, b) => a - b);
 
 /** The stored files, in playing order. */
 function sourcesOf({ files }: Pick<Video, 'files'>): string[] {

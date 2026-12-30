@@ -2,11 +2,13 @@ import {
   Field,
   Float,
   ID,
+  Int,
   InputType,
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
 
+import { Json } from '../app/json.scalar';
 import { VideoState } from '../entities';
 
 registerEnumType(VideoState, { name: 'VideoState' });
@@ -40,6 +42,18 @@ export class VideoType {
 
   @Field(() => [VideoFileType], { description: 'In playing order' })
   files: VideoFileType[];
+}
+
+@ObjectType('VideoSettings', {
+  description:
+    'What the coach has said about the game, as the pipeline reads it',
+})
+export class VideoSettingsType {
+  @Field(() => Int, { description: 'Changes each time they are saved' })
+  version: number;
+
+  @Field(() => Json)
+  document: Record<string, unknown>;
 }
 
 @InputType()

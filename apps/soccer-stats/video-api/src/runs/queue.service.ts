@@ -5,6 +5,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 
 import {
+  isUuid,
   Question,
   Run,
   RunState,
@@ -17,6 +18,12 @@ import { lockVideo } from '../videos/lock-video';
 import { assertValidSettings } from '../videos/settings-validation';
 import { fixedSettings, SettingsService } from '../videos/settings.service';
 
+import {
+  assertManifest,
+  assertMeasurements,
+  assertObject,
+  assertQuestion,
+} from './input-validation';
 import { QueueError } from './queue-error';
 import { nowReady, runState } from './run-state';
 
@@ -92,12 +99,17 @@ export class QueueService {
     private readonly settings: SettingsService,
   ) {}
 
-  /** To be called each time a worker starts. Its name says which one it is. */
+  /**
+   * To be called each time a worker starts. Its name says which one it is.
+   *
+   * @throws InputError
+   */
   async register(
     name: string,
-    manifest: Manifest,
+    manifest: unknown,
     resources: Resource[],
   ): Promise<Worker> {
+    assertManifest(manifest);
     const { manager } = this.dataSource;
     await manager.query(
       `INSERT INTO workers (name, manifest, resources, "lastSeenAt")
@@ -117,7 +129,8 @@ export class QueueService {
    *
    * @throws QueueError UNKNOWN_WORKER
    */
-  claim(workerId: string, free: Resource[]): Promise<Claim | null> {
+  async claim(workerId: string, free: Resource[]): Promise<Claim | null> {
+    if (!isUuid(workerId)) throw new QueueError('UNKNOWN_WORKER');
     return this.dataSource.transaction(async (manager) => {
       // Also makes the claims of one worker take turns, or two at once could
       // give it two runs
@@ -156,7 +169,9 @@ export class QueueService {
     );
   }
 
-  ask(lease: string, question: NewQuestion): Promise<void> {
+  /** @throws InputError */
+  async ask(lease: string, question: NewQuestion): Promise<void> {
+    assertQuestion(question);
     return this.report(lease, async ({ manager, step }) => {
       await manager.save(Question, { ...question, stepRunId: step.id });
       await endLease(manager, step, {
@@ -168,10 +183,12 @@ export class QueueService {
     });
   }
 
-  complete(
+  /** @throws InputError */
+  async complete(
     lease: string,
     { reused, cacheKey, outputs, measurements, warnings }: StepResult,
   ): Promise<void> {
+    assertMeasurements(measurements);
     return this.report(lease, async ({ manager, step }) => {
       await endLease(manager, step, {
         state: reused ? StepState.REUSED : StepState.DONE,
@@ -215,9 +232,10 @@ export class QueueService {
   /**
    * Replaces whole sections of the settings, in the run and for later runs.
    *
-   * @throws SettingsError
+   * @throws InputError
    */
-  saveSettings(lease: string, changes: Record<string, unknown>): Promise<void> {
+  async saveSettings(lease: string, changes: unknown): Promise<void> {
+    assertObject('changes', changes);
     return this.report(
       lease,
       async ({ manager, step, videoId }) => {
@@ -233,7 +251,9 @@ export class QueueService {
         });
 
         const answer = await openAnswer(manager, step.id);
-        if (answer) {
+        // A step may save something else first. If it died then, and the answer
+        // counted as saved, the answer would be lost.
+        if (answer && answer.settingsPath in changes) {
           await manager.update(Question, answer.id, { appliedAt: NOW });
         }
         await manager.update(StepRun, step.id, { leaseExpiresAt: IN_A_LEASE });
@@ -249,11 +269,12 @@ export class QueueService {
    *
    * @throws QueueError LEASE_LOST
    */
-  private report<T>(
+  private async report<T>(
     lease: string,
     work: (leased: Leased) => Promise<T>,
     { evenIfCancelled = false, locksVideo = false } = {},
   ): Promise<T> {
+    if (!isUuid(lease)) throw new QueueError('LEASE_LOST');
     return this.dataSource.transaction(async (manager) => {
       const [run] = await manager.query(
         `SELECT run.id, run."videoId", run."workerId" FROM runs run

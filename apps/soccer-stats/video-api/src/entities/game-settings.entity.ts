@@ -19,4 +19,8 @@ export class GameSettings extends BaseEntity {
 
   @Column('int')
   schemaVersion: number;
+
+  /** Goes up each time they are saved, to notice an edit of older ones. */
+  @Column('int', { default: 1 })
+  version: number;
 }

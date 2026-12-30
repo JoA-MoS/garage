@@ -2,7 +2,7 @@ import { Client } from 'pg';
 
 import { createDatabaseIfMissing } from '../src/database/create-database';
 
-import { startPostgres } from './support/database';
+import { startPostgres } from './support/postgres';
 
 describe('createDatabaseIfMissing', () => {
   let postgres: Awaited<ReturnType<typeof startPostgres>>;

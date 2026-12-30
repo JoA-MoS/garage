@@ -15,6 +15,14 @@ import {
 import { FilmFiles } from '../src/storage/film-files';
 
 import { findOperations } from './support/operations';
+import {
+  COACH,
+  HALVES,
+  manifest,
+  QUESTION,
+  step,
+  WORKER,
+} from './support/run-operations';
 import { OWNER, someBytes, startVideoApi, VideoApi } from './support/video-api';
 
 const VIDEO = `query ($id: ID!) {
@@ -184,48 +192,163 @@ describe('videos', () => {
   });
 
   describe("another team's coach", () => {
+    interface Ids {
+      videoId: string;
+      runId: string;
+      questionId: string;
+    }
     // By operation: a new one must be added here
-    const OPERATIONS: Record<string, (id: string) => Promise<unknown>> = {
-      'VideosResolver.createVideo': () =>
-        api.tryToCreate([{ size: 1, extension: 'mp4' }], {
-          coachOf: api.rivals,
-        }),
-      'VideosResolver.video': (id) => api.graphql(VIDEO, { id }, api.rivals),
-      'VideosResolver.deleteVideo': (id) =>
-        api.graphql(DELETE, { id }, api.rivals),
+    const OPERATIONS: Record<
+      string,
+      (ids: Ids, coachOf?: string) => Promise<unknown>
+    > = {
+      'VideosResolver.createVideo': (_ids, coachOf) =>
+        api.tryToCreate([{ size: 1, extension: 'mp4' }], { coachOf }),
+      'VideosResolver.video': ({ videoId }, coachOf) =>
+        api.graphql(COACH.video, { id: videoId }, coachOf),
+      'VideosResolver.deleteVideo': ({ videoId }, coachOf) =>
+        api.graphql(DELETE, { id: videoId }, coachOf),
+      'VideosResolver.saveSettings': ({ videoId }, coachOf) =>
+        api.graphql(
+          COACH.saveSettings,
+          { videoId, document: {}, basedOn: 1 },
+          coachOf,
+        ),
+      'RunsResolver.run': ({ runId }, coachOf) =>
+        api.graphql(COACH.run, { id: runId }, coachOf),
+      'RunsResolver.startRun': ({ videoId }, coachOf) =>
+        api.graphql(COACH.startRun, { videoId }, coachOf),
+      'RunsResolver.cancelRun': ({ runId }, coachOf) =>
+        api.graphql(COACH.cancelRun, { id: runId }, coachOf),
+      'RunsResolver.rerunFrom': ({ runId }, coachOf) =>
+        api.graphql(COACH.rerunFrom, { runId, stepId: 'halves' }, coachOf),
+      'RunsResolver.answerQuestion': ({ questionId }, coachOf) =>
+        api.graphql(
+          COACH.answerQuestion,
+          { id: questionId, answer: HALVES },
+          coachOf,
+        ),
     };
 
-    it('is refused by every operation', async () => {
-      const id = await readyVideo();
-      const count = await videos().count();
-      const { operations } = await findOperations(AppModule);
+    /** A video whose run waits for an answer. */
+    const askedVideo = async (): Promise<Ids> => {
+      const videoId = await readyVideo();
+      const { startRun } = await api.graphql(COACH.startRun, { videoId });
+      const { registerWorker: workerId } = await api.worker(
+        WORKER.registerWorker,
+        {
+          name: 'one',
+          manifest: manifest(step('halves')),
+          resources: ['cpu'],
+        },
+      );
+      const { claimStep } = await api.worker(WORKER.claimStep, {
+        workerId,
+        free: ['cpu'],
+      });
+      await api.worker(WORKER.askQuestion, {
+        lease: claimStep.lease,
+        question: QUESTION,
+      });
+      const { run } = await api.graphql(COACH.run, { id: startRun.id });
+      return {
+        videoId,
+        runId: run.id,
+        questionId: run.steps[0].question.id,
+      };
+    };
+    const everything = () =>
+      Promise.all(
+        ['videos', 'game_settings', 'runs', 'step_runs', 'questions'].map(
+          (table) => api.database.query(`SELECT * FROM ${table} ORDER BY id`),
+        ),
+      );
 
-      expect(Object.keys(OPERATIONS).sort()).toEqual(operations.sort());
+    beforeEach(() => api.database.query('TRUNCATE videos, workers CASCADE'));
+
+    it('is refused by every operation', async () => {
+      const ids = await askedVideo();
+      const before = await everything();
+      const { operations, forWorker } = await findOperations(AppModule);
+
+      expect([...Object.keys(OPERATIONS), ...forWorker].sort()).toEqual(
+        operations.sort(),
+      );
       for (const operation of Object.values(OPERATIONS)) {
-        expect(await operation(id)).toMatchObject({
+        expect(await operation(ids, api.rivals)).toMatchObject({
           error: { code: 'FORBIDDEN' },
         });
       }
-      expect(await videos().count()).toBe(count);
-      expect(await exists(`${id}/part-1.mp4`)).toBe(true);
+      expect(await everything()).toEqual(before);
+      expect(await exists(`${ids.videoId}/part-1.mp4`)).toBe(true);
     });
 
-    it.each([VIDEO, DELETE])(
-      'cannot tell whether a video exists: %s',
-      async (operation) => {
-        const id = await readyVideo();
-        const refusal = await api.graphql(operation, { id }, api.rivals);
+    const BY_ID = Object.entries(OPERATIONS).filter(
+      ([name]) => name !== 'VideosResolver.createVideo',
+    );
 
-        for (const missing of [randomUUID(), 'not-an-id', '']) {
-          expect(
-            await api.graphql(operation, { id: missing }, api.rivals),
-          ).toEqual(refusal);
-          expect(await api.graphql(operation, { id: missing })).toEqual(
-            refusal,
-          );
+    it.each(BY_ID)(
+      'cannot tell from %s what exists',
+      async (_name, operation) => {
+        const refusal = await operation(await askedVideo(), api.rivals);
+
+        expect(refusal).toMatchObject({ error: { code: 'FORBIDDEN' } });
+        for (const id of [randomUUID(), 'not-an-id', '']) {
+          const missing = { videoId: id, runId: id, questionId: id };
+          expect(await operation(missing, api.rivals)).toEqual(refusal);
+          expect(await operation(missing)).toEqual(refusal);
         }
       },
     );
+  });
+
+  it("a person cannot call a worker mutation, nor the worker a person's", async () => {
+    const id = randomUUID();
+    const forWorker: Record<string, Record<string, unknown>> = {
+      registerWorker: { name: 'x', manifest: {}, resources: [] },
+      claimStep: { workerId: id, free: [] },
+      reportProgress: { lease: id },
+      askQuestion: { lease: id, question: QUESTION },
+      completeStep: {
+        lease: id,
+        result: {
+          reused: false,
+          cacheKey: '',
+          outputs: [],
+          measurements: {},
+          warnings: [],
+        },
+      },
+      failStep: { lease: id, error: '' },
+      releaseStep: { lease: id },
+      saveRunSettings: { lease: id, changes: {} },
+    };
+    const forPeople: Record<string, Record<string, unknown>> = {
+      video: { id },
+      run: { id },
+      saveSettings: { videoId: id, document: {}, basedOn: 1 },
+      startRun: { videoId: id },
+      cancelRun: { id },
+      rerunFrom: { runId: id, stepId: 'a' },
+      answerQuestion: { id, answer: {} },
+    };
+    const refusal = { error: { code: 'UNAUTHENTICATED' } };
+
+    const found = await findOperations(AppModule);
+    expect(Object.keys(forWorker).sort()).toEqual(
+      found.forWorker.map((name) => name.split('.')[1]).sort(),
+    );
+    for (const [name, mutation] of Object.entries(WORKER)) {
+      expect(await api.graphql(mutation, forWorker[name])).toMatchObject(
+        refusal,
+      );
+    }
+    for (const [name, operation] of Object.entries(COACH)) {
+      expect(await api.worker(operation, forPeople[name])).toMatchObject(
+        refusal,
+      );
+    }
+    expect(await api.worker(DELETE, { id })).toMatchObject(refusal);
   });
 
   describe('deleteVideo', () => {

@@ -7,6 +7,7 @@ export {
   startStatsApi,
   type StatsApi,
 } from '../../../api/tests/support/api-under-test';
+export { normalize } from '../../../api/tests/support/served-schema';
 export { startFakeSignIn } from '../../../api/tests/support/fake-sign-in';
 export {
   addGame,

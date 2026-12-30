@@ -4,7 +4,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { AccessError } from '../access/access-error';
 import { FilmAccess, FilmContext } from '../access/film-access.service';
 import { StatsClient } from '../access/stats-client';
-import { Run, RunState, StepRun, Video, VideoState } from '../entities';
+import { Run, StepRun, UNFINISHED, Video, VideoState } from '../entities';
 import type { VideoFile } from '../entities';
 import { linkTo } from '../media/signed-links';
 import { FILM_EXTENSIONS, FilmFiles, isVideoId } from '../storage/film-files';
@@ -16,8 +16,6 @@ import { VideoError } from './video-error';
 import type { NewVideoFile } from './video.types';
 
 const UPLOAD_LINK_MS = 24 * 3_600_000;
-
-const UNFINISHED = [RunState.QUEUED, RunState.RUNNING, RunState.NEEDS_INPUT];
 
 @Injectable()
 export class VideosService {

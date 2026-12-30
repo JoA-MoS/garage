@@ -8,7 +8,7 @@ import { WorkerGuard } from '../../src/access/worker.guard';
 
 /**
  * Every query, mutation and subscription that a module and its imports offer,
- * and those of them that let anyone in.
+ * those of them that let anyone in, and those for the worker.
  */
 export async function findOperations(module: Type) {
   // Preview: finds all classes but creates none, so it needs no database
@@ -19,6 +19,7 @@ export async function findOperations(module: Type) {
   });
   const operations: string[] = [];
   const unguarded: string[] = [];
+  const forWorker: string[] = [];
 
   for (const { providers } of app.get(ModulesContainer).values()) {
     for (const { metatype } of providers.values()) {
@@ -39,8 +40,9 @@ export async function findOperations(module: Type) {
         if (!guards.includes(SignedInGuard) && !guards.includes(WorkerGuard)) {
           unguarded.push(name);
         }
+        if (guards.includes(WorkerGuard)) forWorker.push(name);
       }
     }
   }
-  return { operations, unguarded };
+  return { operations, unguarded, forWorker };
 }

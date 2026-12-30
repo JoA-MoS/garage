@@ -6,6 +6,7 @@ import { Video } from './video.entity';
 import { Worker } from './worker.entity';
 
 export * from './game-settings.entity';
+export * from './is-uuid';
 export * from './question.entity';
 export * from './run.entity';
 export * from './step-run.entity';

@@ -13,6 +13,12 @@ export enum RunState {
   CANCELLED = 'CANCELLED',
 }
 
+export const UNFINISHED = [
+  RunState.QUEUED,
+  RunState.RUNNING,
+  RunState.NEEDS_INPUT,
+];
+
 /** One pass of the pipeline over a video. */
 @Entity('runs')
 // Of the states, these are the unfinished ones

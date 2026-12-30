@@ -11,16 +11,17 @@ import { dirname, join, resolve } from 'node:path';
 
 import { Injectable, OnModuleInit } from '@nestjs/common';
 
+import { isUuid } from '../entities/is-uuid';
+
 export const FILM_EXTENSIONS = ['mp4', 'mov', 'mkv'];
 
-const VIDEO_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const PART = new RegExp(`^part-[1-9]\\d*\\.(${FILM_EXTENSIONS.join('|')})$`);
 // The names that the worker allows for its steps and their files
 const RESULT = /^[a-z][a-z0-9_]*\/(question\/)?([\w-][\w.-]*)$/;
 /** The worker's own notes. An error text can quote a game's settings. */
 const NOTES = ['done.json', 'error.txt', 'question.json'];
 
-export const isVideoId = (id: string): boolean => VIDEO_ID.test(id);
+export const isVideoId = isUuid;
 
 /**
  * The film folder, which the video worker also uses:
