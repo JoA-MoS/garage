@@ -23,7 +23,7 @@ const READINESS_MS = 5_000;
 const EXIT_WITH_TESTS =
   "process.stdin.on('end', () => process.exit()).resume();";
 
-/** Runs the real gateway, with this project's config, in front of the subgraphs. */
+/** Runs the gateway in front of these subgraphs, on a supergraph of their own. */
 export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
   const folder = await mkdtemp(join(tmpdir(), 'gateway-'));
   const supergraph = join(folder, 'supergraph.graphql');
@@ -34,7 +34,28 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
     { name: video.name, sdl: video.sdl, url },
   ]);
   await writeFile(supergraph, composed.supergraph);
+  try {
+    // It watches the file, so that stays until it has stopped
+    const gateway = await runGateway({
+      SUPERGRAPH: supergraph,
+      STATS_API_URL: stats.url,
+      VIDEO_API_URL: video.url,
+    });
+    return {
+      ...gateway,
+      stop: async () => {
+        await gateway.stop();
+        await rm(folder, { recursive: true });
+      },
+    };
+  } catch (error) {
+    await rm(folder, { recursive: true });
+    throw error;
+  }
+}
 
+/** Runs the real gateway with this project's config, on a free port. */
+export async function runGateway(env: NodeJS.ProcessEnv) {
   const port = await freePort();
   const gateway = spawn(
     process.execPath,
@@ -52,10 +73,8 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
       // which the tests read, and it has colours unless told otherwise
       env: {
         NO_COLOR: '1',
-        SUPERGRAPH: supergraph,
         PORT: String(port),
-        STATS_API_URL: stats.url,
-        VIDEO_API_URL: video.url,
+        ...env,
       },
     },
   );
@@ -67,7 +86,6 @@ export async function startGateway(stats: FakeSubgraph, video: FakeSubgraph) {
     if (gateway.exitCode === null && gateway.kill('SIGKILL')) {
       await once(gateway, 'exit');
     }
-    await rm(folder, { recursive: true });
   };
 
   const isUp = () =>

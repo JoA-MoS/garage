@@ -16,11 +16,36 @@
         "cwd": "{projectRoot}"
       }
     },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "hive-gateway supergraph --config-path gateway.config.ts",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "compose": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "tsx src/compose.cli.ts",
+          "prettier --write supergraph.graphql public.graphql"
+        ],
+        "cwd": "{projectRoot}",
+        "parallel": false
+      }
+    },
     "lint": {
       "executor": "@nx/eslint:lint"
     },
     "test": {
       "executor": "@nx/jest:jest",
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/apps/soccer-stats/api/schema.graphql",
+        "{workspaceRoot}/apps/soccer-stats/video-api/schema.graphql"
+      ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
         "jestConfig": "apps/soccer-stats/gateway/jest.config.ts"

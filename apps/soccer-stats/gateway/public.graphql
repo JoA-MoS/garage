@@ -1,0 +1,2143 @@
+type Query {
+  games: [Game!]!
+  game(id: ID!): Game!
+  teamMembers(teamId: ID!): [TeamMember!]!
+  myTeamMemberships: [TeamMember!]!
+  teamMember(id: ID!): TeamMember
+  myMembershipInTeam(teamId: ID!): TeamMember
+  amITeamMember(teamId: ID!): Boolean!
+  myHighestRoleInTeam(teamId: ID!): TeamRole
+  users: [User!]!
+  user(id: ID!): User!
+  usersByName(name: String!): [User!]!
+  usersByTeam(teamId: ID!): [User!]!
+  players: [User!]!
+  playersByName(name: String!): [User!]!
+  playersByPosition(position: String!): [User!]!
+  playersByTeam(teamId: ID!): [User!]!
+  coaches: [User!]!
+  coachesByName(name: String!): [User!]!
+  coachesByRole(role: String!): [User!]!
+  coachesByTeam(teamId: ID!): [User!]!
+  teams: [Team!]!
+  team(id: ID!): Team!
+  teamsByName(name: String!): [Team!]!
+  managedTeams: [Team!]!
+  unmanagedTeams: [Team!]!
+  teamsByManagedStatus(isManaged: Boolean!): [Team!]!
+
+  """
+  Get teams the current user has access to via team membership
+  """
+  myTeams: [Team!]!
+  gameLineup(gameTeamId: ID!): GameLineup!
+
+  """
+  Get current game roster with player positions
+  """
+  gameRoster(gameTeamId: ID!): GameRoster!
+  gameEvents(gameTeamId: ID!): [GameEvent!]!
+  gameEvent(id: ID!): GameEvent
+  playerPositionStats(gameTeamId: ID!): [PlayerPositionStats!]!
+  playerStats(input: PlayerStatsInput!): [PlayerFullStats!]!
+  playerCareerStats(playerId: ID!): PlayerCareerStats!
+  dependentEvents(gameEventId: ID!): DependentEventsResult!
+  gameFormats: [GameFormat!]!
+  gameFormat(id: ID!): GameFormat!
+  eventTypes: [EventType!]!
+  eventType(id: ID!): EventType
+  eventTypeByName(name: String!): EventType
+  eventTypesByCategory(category: String!): [EventType!]!
+
+  """
+  Get comprehensive team statistics with player breakdown and game-by-game analysis. Supports optional date range filtering for season/period stats.
+  """
+  teamStats(input: TeamStatsInput!): TeamStatsResponse!
+
+  """
+  Get stats for a specific team in a specific game, including per-player breakdown.
+  """
+  gameTeamStats(gameTeamId: ID!): GameStatsSummary!
+
+  """
+  Calendar feeds connected to a team for schedule imports
+  """
+  teamCalendarSources(teamId: ID!): [CalendarSource!]!
+
+  """
+  Get data for the authenticated user. Returns null if not authenticated.
+  """
+  my: MyData
+  video(id: ID!): Video!
+  run(id: ID!): Run!
+}
+
+type Game {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  gameFormatId: ID!
+  name: String
+  scheduledStart: DateTime
+  venue: String
+  weatherConditions: String
+  notes: String
+  status: GameStatus!
+  actualStart: DateTime
+  firstHalfEnd: DateTime
+  secondHalfStart: DateTime
+  actualEnd: DateTime
+
+  """
+  When the game clock was paused (null = not paused)
+  """
+  pausedAt: DateTime
+
+  """
+  Stats feature overrides for this game (null = use team default)
+  """
+  statsFeatures: StatsFeatures
+
+  """
+  Override for game duration in minutes (null = use game format default)
+  """
+  durationMinutes: Float
+  format: GameFormat!
+  teams: [GameTeam!]
+  events: [GameEvent!]
+
+  """
+  Current period of the game (null if not started or at halftime)
+  """
+  currentPeriod: String
+
+  """
+  Seconds elapsed in the current period
+  """
+  currentPeriodSecond: Int!
+
+  """
+  Unix timestamp (ms) when response was generated - for client time sync
+  """
+  serverTimestamp: Float!
+
+  """
+  Effective game duration in minutes (game override or format default)
+  """
+  effectiveDuration: Float!
+
+  """
+  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff. Null, with an error, if that can't be told.
+  """
+  videos: [Video!]
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+"""
+The status of a game
+"""
+enum GameStatus {
+  SCHEDULED
+  FIRST_HALF
+  HALFTIME
+  SECOND_HALF
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+type StatsFeatures {
+  """
+  Record that a goal occurred
+  """
+  trackGoals: Boolean!
+
+  """
+  Record who scored each goal (requires trackGoals)
+  """
+  trackScorer: Boolean!
+
+  """
+  Record who assisted each goal (requires trackScorer)
+  """
+  trackAssists: Boolean!
+
+  """
+  Record player substitutions (in/out) for play time
+  """
+  trackSubstitutions: Boolean!
+
+  """
+  Record player positions during substitutions (requires trackSubstitutions)
+  """
+  trackPositions: Boolean!
+}
+
+type GameFormat {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  description: String
+  playersPerTeam: Int!
+  durationMinutes: Int!
+  numberOfPeriods: Int!
+  periodDurationMinutes: Int!
+  allowsSubstitutions: Boolean!
+  maxSubstitutions: Int
+  games: [Game!]!
+  teamConfigurations: [TeamConfiguration!]!
+}
+
+type TeamConfiguration {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  defaultGameFormatId: ID
+  defaultFormation: String!
+  defaultGameDuration: Int!
+  defaultPlayerCount: Int!
+
+  """
+  Default stats features for this team's games
+  """
+  statsFeatures: StatsFeatures!
+
+  """
+  How this team's players are displayed (e.g. game rosters, stats)
+  """
+  playerNameDisplayFormat: PlayerNameDisplayFormat!
+
+  """
+  Whether to show jersey numbers alongside player names
+  """
+  showJerseyNumber: Boolean!
+  jerseyNumberPosition: JerseyNumberPosition!
+  team: Team!
+  defaultGameFormat: GameFormat
+}
+
+"""
+Controls how a team's players are displayed (e.g. "First Last" vs "Last, First")
+"""
+enum PlayerNameDisplayFormat {
+  FIRST_NAME
+  LAST_NAME
+  FIRST_LAST
+  LAST_COMMA_FIRST
+  FIRST_LASTINITIAL
+  FIRSTINITIAL_LASTINITIAL
+  FIRSTINITIAL_LAST
+}
+
+"""
+Where the jersey number is placed relative to a player name
+"""
+enum JerseyNumberPosition {
+  BEFORE
+  AFTER
+}
+
+type Team {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  isManaged: Boolean!
+  sourceType: SourceType!
+  externalReference: String
+  isActive: Boolean!
+
+  """
+  Clerk user ID of the team creator/owner
+  """
+  createdById: String
+  games: [GameTeam!]
+  teamConfiguration: TeamConfiguration
+  teamMembers: [TeamMember!]
+  playersWithJersey: [TeamPlayerWithJersey!]!
+
+  """
+  The owner of the team (TeamMember with OWNER role)
+  """
+  owner: TeamMember
+
+  """
+  Team's player roster (PLAYER roles only)
+  """
+  roster: [TeamMemberRole!]!
+
+  """
+  Team's coaching staff (COACH and GUEST_COACH roles)
+  """
+  coaches: [TeamMemberRole!]
+
+  """
+  Players on the team (users with PLAYER role)
+  """
+  players: [User!]!
+}
+
+"""
+The source of team data - internal (user created) or external (imported)
+"""
+enum SourceType {
+  INTERNAL
+  EXTERNAL
+}
+
+type GameTeam {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  gameId: ID!
+  teamId: ID!
+  teamType: String!
+  formation: String
+  finalScore: Int!
+  tacticalNotes: String
+
+  """
+  Stats feature overrides for this team in this game (null = use game or team default)
+  """
+  statsFeatures: StatsFeatures
+  game: Game!
+  team: Team!
+  events: [GameEvent!]
+
+  """
+  Player statistics for this team in this game
+  """
+  playerStats: [PlayerFullStats!]!
+    @deprecated(reason: "Use players.stats for nested structure")
+
+  """
+  Players in the game roster for this team
+  """
+  players: [LineupPlayer!]!
+}
+
+type GameEvent {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  gameId: ID!
+  eventTypeId: ID!
+  playerId: ID
+  externalPlayerName: String
+  externalPlayerNumber: String
+  recordedByUserId: ID!
+  gameTeamId: ID!
+  parentEventId: ID
+  period: String
+  periodSecond: Int!
+  occurredAt: DateTime
+  position: String
+
+  """
+  Team formation code for FORMATION_CHANGE events (e.g., "4-3-3")
+  """
+  formation: String
+  description: String
+  conflictId: ID
+  game: Game!
+  eventType: EventType!
+  player: User
+  recordedByUser: User!
+  gameTeam: GameTeam!
+  parentEvent: GameEvent
+  childEvents: [GameEvent!]!
+}
+
+type EventType {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  category: String!
+  description: String
+  requiresPosition: Boolean!
+  allowsParent: Boolean!
+  gameEvents: [GameEvent!]!
+}
+
+type User {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  clerkId: String
+  email: String
+  firstName: String!
+  lastName: String!
+  phone: String
+  dateOfBirth: DateTime
+  isActive: Boolean!
+  lastNameVisibility: LastNameVisibility!
+  performedEvents: [GameEvent!]!
+  recordedEvents: [GameEvent!]!
+  teamMemberships: [TeamMember!]!
+  teams: [Team!]!
+}
+
+"""
+Controls visibility of last name to other users
+"""
+enum LastNameVisibility {
+  PUBLIC
+  TEAM_ONLY
+}
+
+type TeamMember {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  userId: ID!
+  joinedDate: DateTime
+  leftDate: DateTime
+  isActive: Boolean!
+  invitedById: ID
+  invitedAt: DateTime
+  acceptedAt: DateTime
+  team: Team!
+  user: User!
+  invitedBy: User
+  roles: [TeamMemberRole!]
+}
+
+type TeamMemberRole {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamMemberId: ID!
+  role: TeamRole!
+  teamMember: TeamMember!
+
+  """
+  Jersey number (PLAYER role only)
+  """
+  jerseyNumber: String
+
+  """
+  Primary position (PLAYER role only)
+  """
+  primaryPosition: String
+
+  """
+  Coach title (COACH/GUEST_COACH role only)
+  """
+  coachTitle: String
+
+  """
+  Linked player user ID (GUARDIAN/FAN roles)
+  """
+  linkedPlayerId: ID
+}
+
+"""
+Role of a user within a team
+"""
+enum TeamRole {
+  OWNER
+  MANAGER
+  COACH
+  GUEST_COACH
+  PLAYER
+  GUARDIAN
+  FAN
+}
+
+type PlayerFullStats {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  positionTimes: [PositionTime!]!
+  goals: Int!
+  unassistedGoals: Int!
+  assists: Int!
+  gamesPlayed: Int!
+  isOnField: Boolean
+  lastEntryGameSeconds: Int
+  currentPosition: String
+  yellowCards: Int
+  redCards: Int
+  saves: Int
+}
+
+type PositionTime {
+  position: String!
+  minutes: Int!
+  seconds: Int!
+}
+
+type LineupPlayer {
+  gameEventId: ID!
+  playerId: ID
+  playerName: String
+  firstName: String
+  lastName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  position: String
+  isOnField: Boolean!
+
+  """
+  Player statistics for this game (only fetched when queried)
+  """
+  stats: PlayerGameStats
+}
+
+type PlayerGameStats {
+  totalSeconds: Int!
+  positionTimes: [PositionTime!]!
+  goals: Int!
+  assists: Int!
+  lastEntryPeriodSecond: Int
+  currentPosition: String
+}
+
+type TeamPlayerWithJersey {
+  id: ID!
+  name: String!
+  position: String!
+  jersey: Int!
+  depthRank: Int
+  isActive: Boolean!
+}
+
+"""
+A game's film
+"""
+type Video {
+  id: ID!
+  gameId: ID!
+  teamId: ID!
+  ownerId: ID!
+  state: VideoState!
+
+  """
+  In playing order
+  """
+  files: [VideoFile!]!
+  settings: VideoSettings!
+
+  """
+  The latest first
+  """
+  runs: [Run!]!
+}
+
+enum VideoState {
+  UPLOADING
+  READY
+}
+
+type VideoFile {
+  """
+  In bytes
+  """
+  size: Float!
+  uploaded: Boolean!
+}
+
+"""
+What the coach has said about the game, as the pipeline reads it
+"""
+type VideoSettings {
+  """
+  Changes each time they are saved
+  """
+  version: Int!
+  document: JSON!
+}
+
+"""
+Any JSON value
+"""
+scalar JSON
+
+"""
+One pass of the pipeline over a video
+"""
+type Run {
+  id: ID!
+  videoId: ID!
+  state: RunState!
+  createdAt: DateTime!
+  startedAt: DateTime
+  finishedAt: DateTime
+
+  """
+  None until a worker has taken the run
+  """
+  steps: [RunStep!]!
+
+  """
+  Whether there is work, and no worker seen for a minute
+  """
+  waitingForWorker: Boolean!
+}
+
+enum RunState {
+  QUEUED
+  RUNNING
+  NEEDS_INPUT
+  DONE
+  FAILED
+  CANCELLED
+}
+
+type RunStep {
+  """
+  Of this step in this run
+  """
+  id: ID!
+
+  """
+  Of this step in every run, as in `needs`
+  """
+  stepId: String!
+  label: String!
+  description: String!
+
+  """
+  The stepId of each step it needs
+  """
+  needs: [String!]!
+  resource: Resource!
+  state: StepState!
+
+  """
+  Null unless the step has reported some
+  """
+  progress: StepProgress
+
+  """
+  Seconds that its last try took, once it has ended
+  """
+  duration: Float
+  warnings: [String!]!
+  error: String
+
+  """
+  The last one it asked. It needs an answer in NEEDS_INPUT.
+  """
+  question: Question
+}
+
+enum Resource {
+  cpu
+  gpu
+}
+
+enum StepState {
+  WAITING
+  READY
+  RUNNING
+  NEEDS_INPUT
+  DONE
+  REUSED
+  FAILED
+  CANCELLED
+}
+
+type StepProgress {
+  done: Float!
+
+  """
+  Null if not known
+  """
+  total: Float
+  note: String!
+}
+
+"""
+Something a step asks the coach
+"""
+type Question {
+  id: ID!
+
+  """
+  Says what `details`, `proposed` and `answer` hold
+  """
+  kind: String!
+  message: String!
+
+  """
+  Links that work for four hours
+  """
+  pictures: [String!]!
+  details: JSON!
+  proposed: JSON
+  answer: JSON
+  answeredAt: DateTime
+}
+
+type GameLineup {
+  gameTeamId: ID!
+  formation: String
+  gameRoster: [LineupPlayer!]!
+  starters: [LineupPlayer!]!
+  bench: [LineupPlayer!]!
+  currentOnField: [LineupPlayer!]!
+  previousPeriodLineup: [LineupPlayer!]
+}
+
+type GameRoster {
+  gameTeamId: ID!
+  formation: String
+  players: [RosterPlayer!]!
+  previousPeriodLineup: [RosterPlayer!]
+}
+
+type RosterPlayer {
+  gameEventId: ID!
+  playerId: ID
+  playerName: String
+  firstName: String
+  lastName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+
+  """
+  Position on field. null = on bench
+  """
+  position: String
+}
+
+type PlayerPositionStats {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  positionTimes: [PositionTime!]!
+}
+
+input PlayerStatsInput {
+  """
+  Required: Team ID to get player stats for
+  """
+  teamId: ID!
+
+  """
+  Optional: Filter to a single game
+  """
+  gameId: ID
+
+  """
+  Optional: Start date for date range filter (e.g., season start)
+  """
+  startDate: DateTime
+
+  """
+  Optional: End date for date range filter (e.g., season end)
+  """
+  endDate: DateTime
+}
+
+type PlayerCareerStats {
+  playerId: ID!
+  playerName: String!
+  totalGamesPlayed: Int!
+  totalGoals: Int!
+  totalAssists: Int!
+  totalUnassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+  teamStats: [PlayerTeamStats!]!
+  gameHistory: [PlayerGameEntry!]!
+}
+
+type PlayerTeamStats {
+  teamId: ID!
+  teamName: String!
+  gamesPlayed: Int!
+  goals: Int!
+  assists: Int!
+  unassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+}
+
+type PlayerGameEntry {
+  gameId: ID!
+  gameTeamId: ID!
+  gameDate: String
+  teamId: ID!
+  teamName: String!
+  opponentName: String
+  teamScore: Int
+  opponentScore: Int
+  result: String!
+  goals: Int!
+  assists: Int!
+  unassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+}
+
+type DependentEventsResult {
+  dependentEvents: [DependentEvent!]!
+  count: Int!
+  canDelete: Boolean!
+  warningMessage: String
+}
+
+type DependentEvent {
+  id: ID!
+  eventType: String!
+
+  """
+  Period identifier
+  """
+  period: String
+
+  """
+  Seconds elapsed within the period
+  """
+  periodSecond: Int!
+  playerName: String
+  description: String
+}
+
+type TeamStatsResponse {
+  teamId: ID!
+  teamName: String!
+  aggregateStats: TeamAggregateStats!
+  playerStats: [PlayerGameStatsRow!]!
+  gameBreakdown: [GameStatsSummary!]!
+}
+
+type TeamAggregateStats {
+  gamesPlayed: Int!
+  wins: Int!
+  draws: Int!
+  losses: Int!
+  winRate: Float!
+  goalsFor: Int!
+  goalsAgainst: Int!
+  goalDifference: Int!
+  totalAssists: Int!
+  totalYellowCards: Int!
+  totalRedCards: Int!
+  topScoringSquad: String
+  topScoringSquadGoalsFor: Int!
+  topDefensiveSquad: String
+  topDefensiveSquadGoalsAgainst: Int!
+  topScoringSquads: [OnFieldSquadMetric!]!
+  topDefensiveSquads: [OnFieldSquadMetric!]!
+  topComboPlayers: [PlayerComboMetric!]!
+}
+
+type OnFieldSquadMetric {
+  squad: String!
+  goalsFor: Int!
+  goalsAgainst: Int!
+}
+
+type PlayerComboMetric {
+  player1: String!
+  player2: String!
+  goals: Int!
+}
+
+type PlayerGameStatsRow {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  goals: Int!
+  unassistedGoals: Int!
+  assists: Int!
+  yellowCards: Int!
+  redCards: Int!
+  ownGoals: Int!
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  gamesPlayed: Int!
+}
+
+type GameStatsSummary {
+  gameId: ID!
+  gameTeamId: ID!
+  gameName: String
+  gameDate: DateTime
+  gameStatus: String!
+  opponentName: String
+  teamScore: Int
+  opponentScore: Int
+  result: String!
+  totalGoals: Int!
+  totalAssists: Int!
+  playerStats: [PlayerGameStatsRow!]!
+}
+
+input TeamStatsInput {
+  """
+  Team ID to get stats for
+  """
+  teamId: ID!
+
+  """
+  Start date for filtering (inclusive)
+  """
+  startDate: DateTime
+
+  """
+  End date for filtering (inclusive)
+  """
+  endDate: DateTime
+}
+
+type CalendarSource {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  provider: CalendarProvider!
+  feedUrl: String!
+  calendarName: String
+  enabled: Boolean!
+  lastSyncedAt: DateTime
+  lastSyncStatus: CalendarSyncStatus!
+  lastSyncError: String
+  team: Team!
+  externalGameMappings: [ExternalGameMapping!]
+}
+
+"""
+External calendar provider used as a team schedule source
+"""
+enum CalendarProvider {
+  PLAYMETRICS
+  SPORTSENGINE
+}
+
+"""
+Most recent sync result for a team calendar source
+"""
+enum CalendarSyncStatus {
+  NEVER_SYNCED
+  SUCCESS
+  ERROR
+}
+
+type ExternalGameMapping {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  calendarSourceId: ID!
+  gameId: ID!
+  externalUid: String!
+  externalSequence: Float
+  externalCreatedAt: DateTime
+  externalLastModified: DateTime
+  calendarSource: CalendarSource!
+  game: Game!
+}
+
+"""
+User-scoped data accessible via the `my` query
+"""
+type MyData {
+  """
+  The authenticated user
+  """
+  user: User!
+
+  """
+  All teams the user belongs to
+  """
+  teams: [Team!]!
+
+  """
+  Teams where the user is OWNER
+  """
+  ownedTeams: [Team!]!
+
+  """
+  Teams where the user is OWNER or MANAGER
+  """
+  managedTeams: [Team!]!
+
+  """
+  Upcoming games across all teams (scheduled, not completed)
+  """
+  upcomingGames(limit: Int): [Game!]!
+
+  """
+  Recent completed games across all teams
+  """
+  recentGames(limit: Int): [Game!]!
+
+  """
+  Games currently in progress across all teams
+  """
+  liveGames: [Game!]!
+}
+
+type Mutation {
+  createGame(createGameInput: CreateGameInput!): Game!
+  updateGame(id: ID!, updateGameInput: UpdateGameInput!): Game!
+  removeGame(id: ID!): Boolean!
+
+  """
+  Reopen a completed game to allow adding missed events. Deletes GAME_END and child events, sets status to SECOND_HALF.
+  """
+  reopenGame(id: ID!): Game!
+
+  """
+  Update game team settings (formation, stats tracking level)
+  """
+  updateGameTeam(
+    gameTeamId: ID!
+    updateGameTeamInput: UpdateGameTeamInput!
+  ): GameTeam!
+  addTeamMember(teamId: ID!, userId: ID!, role: TeamRole!): TeamMember!
+  addRoleToMember(membershipId: ID!, role: TeamRole!): TeamMember!
+  removeRoleFromMember(membershipId: ID!, role: TeamRole!): TeamMember
+
+  """
+  Returns the new owner
+  """
+  transferTeamOwnership(teamId: ID!, newOwnerId: ID!): TeamMember!
+  removeTeamMember(membershipId: ID!): Boolean!
+  promoteGuestCoach(membershipId: ID!): TeamMember!
+  createUser(createUserInput: CreateUserInput!): User!
+  updateUser(id: ID!, updateUserInput: UpdateUserInput!): User!
+  removeUser(id: ID!): Boolean!
+  addPlayerToTeam(addPlayerToTeamInput: AddPlayerToTeamInput!): Team!
+  removePlayerFromTeam(teamId: ID!, playerId: ID!): Team!
+  addCoachToTeam(
+    userId: ID!
+    teamId: ID!
+    coachTitle: String!
+    isGuest: Boolean = false
+  ): TeamMember!
+  removeCoachFromTeam(userId: ID!, teamId: ID!): Boolean!
+  createTeam(createTeamInput: CreateTeamInput!): Team!
+  updateTeam(id: ID!, updateTeamInput: UpdateTeamInput!): Team!
+  removeTeam(id: ID!): Boolean!
+  createUnmanagedTeam(name: String!, shortName: String): Team!
+  findOrCreateUnmanagedTeam(name: String!, shortName: String): Team!
+  upgradeToManagedTeam(id: ID!, upgradeTeamInput: UpgradeTeamInput!): Team!
+
+  """
+  Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated.
+  """
+  backfillMyTeamOwners: [Team!]!
+
+  """
+  Update team configuration settings (defaults for stats tracking, formation, lineup)
+  """
+  updateTeamConfiguration(
+    teamId: ID!
+    input: UpdateTeamConfigurationInput!
+  ): TeamConfiguration!
+
+  """
+  Bring a player onto the field during a game (creates SUBSTITUTION_IN event). Used at halftime or when adding to an empty position mid-game.
+  """
+  bringPlayerOntoField(input: BringPlayerOntoFieldInput!): GameEvent!
+
+  """
+  Remove a player from the field without replacement (injury, red card, etc.). Creates only a SUBSTITUTION_OUT event.
+  """
+  removePlayerFromField(input: RemovePlayerFromFieldInput!): GameEvent!
+
+  """
+  Add a player to the game roster. Creates a GAME_ROSTER event. Without position = bench player (available to sub in). With position = planned starter.
+  """
+  addPlayerToGameRoster(input: AddToGameRosterInput!): GameEvent!
+  removeFromLineup(gameEventId: ID!): Boolean!
+  updatePlayerPosition(
+    gameEventId: ID!
+
+    """
+    Field position code; null moves the player to the bench
+    """
+    position: String
+  ): GameEvent!
+  substitutePlayer(input: SubstitutePlayerInput!): [GameEvent!]!
+  recordGoal(input: RecordGoalInput!): GameEvent!
+
+  """
+  Record a formation change event during a game
+  """
+  recordFormationChange(input: RecordFormationChangeInput!): GameEvent!
+
+  """
+  Record a position change event during a game for accurate position-time tracking
+  """
+  recordPositionChange(input: RecordPositionChangeInput!): GameEvent!
+  deleteGoal(gameEventId: ID!): Boolean!
+  deleteSubstitution(gameEventId: ID!): Boolean!
+  deletePositionSwap(gameEventId: ID!): Boolean!
+  deleteStarterEntry(gameEventId: ID!): Boolean!
+  updateGoal(input: UpdateGoalInput!): GameEvent!
+  swapPositions(input: SwapPositionsInput!): [GameEvent!]!
+
+  """
+  Process multiple lineup changes (substitutions and swaps) in a single request
+  """
+  batchLineupChanges(input: BatchLineupChangesInput!): [GameEvent!]!
+
+  """
+  Set the second half lineup during halftime. Subs everyone out and in with new positions.
+  """
+  setSecondHalfLineup(input: SetSecondHalfLineupInput!): SecondHalfLineupResult!
+
+  """
+  Start a period by creating PERIOD_START event and SUB_IN events for the lineup. SUB_IN events are created as children of the PERIOD_START event.
+  """
+  startPeriod(input: StartPeriodInput!): PeriodResult!
+
+  """
+  End a period by creating PERIOD_END event and SUB_OUT events for all on-field players. Queries current lineup from database. SUB_OUT events are created as children of the PERIOD_END event.
+  """
+  endPeriod(input: EndPeriodInput!): PeriodResult!
+  deleteEventWithCascade(gameEventId: ID!, eventType: String!): Boolean!
+  resolveEventConflict(
+    conflictId: ID!
+    selectedEventId: ID!
+    keepAll: Boolean
+  ): GameEvent!
+  createGameFormat(input: CreateGameFormatInput!): GameFormat!
+  seedGameFormats: Boolean!
+
+  """
+  Connect a team to an external calendar feed, such as PlayMetrics ICS
+  """
+  createTeamCalendarSource(input: CreateCalendarSourceInput!): CalendarSource!
+
+  """
+  Immediately import or update games from a connected team calendar feed
+  """
+  syncTeamCalendarSource(teamId: ID!, sourceId: ID!): CalendarSyncResultType!
+  createVideo(gameId: ID!, teamId: ID!, files: [NewVideoFile!]!): CreatedVideo!
+
+  """
+  Removes the film and everything made from it, for good
+  """
+  deleteVideo(id: ID!): Boolean!
+
+  """
+  Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy.
+  """
+  saveSettings(
+    videoId: ID!
+    document: JSON!
+
+    """
+    VideoSettings.version
+    """
+    basedOn: Int!
+  ): VideoSettings!
+
+  """
+  Processes a video, with its team's shirt numbers of now
+  """
+  startRun(videoId: ID!): Run!
+  cancelRun(id: ID!): Run!
+
+  """
+  Begins a new run that makes this step anew, with the video's settings of now
+  """
+  rerunFrom(
+    runId: ID!
+
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run!
+  answerQuestion(id: ID!, answer: JSON!): Run!
+}
+
+input CreateGameInput {
+  homeTeamId: ID!
+  awayTeamId: ID!
+  gameFormatId: ID!
+  duration: Int! = 90
+}
+
+input UpdateGameInput {
+  homeTeamId: ID
+  awayTeamId: ID
+  gameFormatId: ID
+  duration: Int
+  status: GameStatus
+
+  """
+  Period-relative seconds when status changes (used for timing events)
+  """
+  periodSecond: Int
+  actualStart: DateTime
+  firstHalfEnd: DateTime
+  secondHalfStart: DateTime
+  actualEnd: DateTime
+
+  """
+  When the game clock was paused (null to unpause)
+  """
+  pausedAt: DateTime
+
+  """
+  If true, resets the game to SCHEDULED status and clears all timestamps
+  """
+  resetGame: Boolean
+
+  """
+  If true (with resetGame), also deletes all game events
+  """
+  clearEvents: Boolean
+
+  """
+  Stats feature overrides for this game (null = use team default)
+  """
+  statsFeatures: StatsFeaturesInput
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the current game without applying the change again.
+  """
+  actionId: ID
+
+  """
+  Client wall-clock time of the change. The game clock uses it, so a change that syncs late is still timed correctly.
+  """
+  occurredAt: DateTime
+
+  """
+  Current period when pausing/resuming (e.g. "1", "2"), with periodSecond, to place the stoppage in game time
+  """
+  period: String
+}
+
+input StatsFeaturesInput {
+  """
+  Record that a goal occurred
+  """
+  trackGoals: Boolean!
+
+  """
+  Record who scored each goal (requires trackGoals)
+  """
+  trackScorer: Boolean!
+
+  """
+  Record who assisted each goal (requires trackScorer)
+  """
+  trackAssists: Boolean!
+
+  """
+  Record player substitutions (in/out) for play time
+  """
+  trackSubstitutions: Boolean!
+
+  """
+  Record player positions during substitutions (requires trackSubstitutions)
+  """
+  trackPositions: Boolean!
+}
+
+input UpdateGameTeamInput {
+  formation: String
+
+  """
+  Stats feature overrides for this team in this game (null = use game or team default)
+  """
+  statsFeatures: StatsFeaturesInput
+  tacticalNotes: String
+}
+
+input CreateUserInput {
+  clerkId: String
+  email: String
+  firstName: String!
+  lastName: String!
+  phone: String
+  dateOfBirth: DateTime
+  passwordHash: String
+}
+
+input UpdateUserInput {
+  clerkId: String
+  email: String
+  firstName: String
+  lastName: String
+  phone: String
+  dateOfBirth: DateTime
+  passwordHash: String
+}
+
+input AddPlayerToTeamInput {
+  teamId: ID!
+  playerId: ID!
+  jerseyNumber: String
+  primaryPosition: String
+}
+
+input CreateTeamInput {
+  name: String!
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+}
+
+input TeamPositionInput {
+  id: String!
+  name: String!
+  abbreviation: String!
+  x: Float!
+  y: Float!
+}
+
+input UpdateTeamInput {
+  name: String
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+}
+
+input UpgradeTeamInput {
+  name: String
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+  teamId: ID!
+}
+
+input UpdateTeamConfigurationInput {
+  defaultGameFormatId: ID
+  defaultFormation: String
+  defaultGameDuration: Float
+  defaultPlayerCount: Float
+
+  """
+  Default stats features for this team's games
+  """
+  statsFeatures: StatsFeaturesInput
+  playerNameDisplayFormat: PlayerNameDisplayFormat
+  showJerseyNumber: Boolean
+  jerseyNumberPosition: JerseyNumberPosition
+}
+
+input BringPlayerOntoFieldInput {
+  gameTeamId: ID!
+
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+
+  """
+  Position for the player (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Reason for bringing the player on (e.g., LATE_ARRIVAL)
+  """
+  reason: SubstitutionReason
+
+  """
+  Optional notes about the substitution
+  """
+  notes: String
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event
+  """
+  eventId: ID
+
+  """
+  Client wall-clock time the player was brought on
+  """
+  occurredAt: DateTime
+}
+
+"""
+Reason for an unbalanced substitution (removing or adding a player without a paired event)
+"""
+enum SubstitutionReason {
+  INJURY
+  RED_CARD
+  LATE_ARRIVAL
+  TACTICAL
+  OTHER
+}
+
+input RemovePlayerFromFieldInput {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+
+  """
+  The GameEvent ID of the player to remove (their current on-field event: SUBSTITUTION_IN)
+  """
+  playerEventId: ID!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Reason for removing the player (e.g., INJURY, RED_CARD)
+  """
+  reason: SubstitutionReason
+
+  """
+  Optional notes about the removal
+  """
+  notes: String
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  eventId: ID
+
+  """
+  Client wall-clock time the player was removed
+  """
+  occurredAt: DateTime
+}
+
+input AddToGameRosterInput {
+  gameTeamId: ID!
+
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+
+  """
+  Position if player is a planned starter (e.g., "CM", "ST", "GK"). Omit for bench players.
+  """
+  position: String
+}
+
+input SubstitutePlayerInput {
+  gameTeamId: ID!
+
+  """
+  The GameEvent ID of the player being substituted out
+  """
+  playerOutEventId: ID!
+
+  """
+  Player ID if substituting in a managed roster player
+  """
+  playerInId: ID
+
+  """
+  External player name if substituting in an opponent player
+  """
+  externalPlayerInName: String
+
+  """
+  External player number if substituting in an opponent player
+  """
+  externalPlayerInNumber: String
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  subOutEventId: ID
+
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event, so later queued actions can reference it before it syncs
+  """
+  subInEventId: ID
+
+  """
+  Client wall-clock time the substitution was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input RecordGoalInput {
+  gameTeamId: ID!
+
+  """
+  Player ID for managed team scorer
+  """
+  scorerId: ID
+
+  """
+  External player name for opponent scorer
+  """
+  externalScorerName: String
+
+  """
+  External player jersey number
+  """
+  externalScorerNumber: String
+
+  """
+  Player ID for managed team assister
+  """
+  assisterId: ID
+
+  """
+  External player name for opponent assister
+  """
+  externalAssisterName: String
+
+  """
+  External player jersey number for assister
+  """
+  externalAssisterNumber: String
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original goal without recording it again.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the GOAL event
+  """
+  goalEventId: ID
+
+  """
+  Client-chosen ID for the ASSIST event (child of the goal)
+  """
+  assistEventId: ID
+
+  """
+  Client wall-clock time the goal was recorded
+  """
+  occurredAt: DateTime
+}
+
+input RecordFormationChangeInput {
+  gameTeamId: ID!
+
+  """
+  Formation code (e.g., "4-3-3", "3-5-2")
+  """
+  formation: String!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the FORMATION_CHANGE event
+  """
+  eventId: ID
+
+  """
+  Client wall-clock time the formation change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input RecordPositionChangeInput {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+
+  """
+  The GameEvent ID of the player entry (SUBSTITUTION_IN)
+  """
+  playerEventId: ID!
+
+  """
+  The new position code (e.g., "CM", "ST", "GK")
+  """
+  newPosition: String!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Reason for position change
+  """
+  reason: String
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the POSITION_CHANGE event
+  """
+  eventId: ID
+
+  """
+  Client wall-clock time the position change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input UpdateGoalInput {
+  """
+  The goal event ID to update
+  """
+  gameEventId: ID!
+
+  """
+  Player ID for managed team scorer
+  """
+  scorerId: ID
+
+  """
+  External player name for opponent scorer
+  """
+  externalScorerName: String
+
+  """
+  External player jersey number
+  """
+  externalScorerNumber: String
+
+  """
+  Player ID for managed team assister
+  """
+  assisterId: ID
+
+  """
+  External player name for opponent assister
+  """
+  externalAssisterName: String
+
+  """
+  External player jersey number for assister
+  """
+  externalAssisterNumber: String
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int
+
+  """
+  Set to true to clear the assist
+  """
+  clearAssist: Boolean
+}
+
+input SwapPositionsInput {
+  gameTeamId: ID!
+
+  """
+  The GameEvent ID of the first player (will get player2 position)
+  """
+  player1EventId: ID!
+
+  """
+  The GameEvent ID of the second player (will get player1 position)
+  """
+  player2EventId: ID!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client-chosen ID for the first POSITION_SWAP event
+  """
+  swap1EventId: ID
+
+  """
+  Client-chosen ID for the second POSITION_SWAP event (child of the first)
+  """
+  swap2EventId: ID
+
+  """
+  Client wall-clock time the change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input BatchLineupChangesInput {
+  gameTeamId: ID!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+
+  """
+  List of substitutions to process (processed first)
+  """
+  substitutions: [BatchSubstitutionInput!]! = []
+
+  """
+  List of position swaps to process (processed after substitutions)
+  """
+  swaps: [BatchSwapInput!]! = []
+
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+
+  """
+  Client wall-clock time the change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input BatchSubstitutionInput {
+  """
+  The GameEvent ID of the player being substituted out
+  """
+  playerOutEventId: ID!
+
+  """
+  Player ID if substituting in a managed roster player
+  """
+  playerInId: ID
+
+  """
+  External player name if substituting in an opponent player
+  """
+  externalPlayerInName: String
+
+  """
+  External player number if substituting in an opponent player
+  """
+  externalPlayerInNumber: String
+
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  subOutEventId: ID
+
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event. Swaps in the same batch can reference it by eventId.
+  """
+  subInEventId: ID
+}
+
+input BatchSwapInput {
+  """
+  First player reference (will get player2 position). Use eventId for on-field players, or substitutionIndex to reference an incoming player from a queued substitution.
+  """
+  player1: BatchSwapPlayerRef!
+
+  """
+  Second player reference (will get player1 position). Use eventId for on-field players, or substitutionIndex to reference an incoming player from a queued substitution.
+  """
+  player2: BatchSwapPlayerRef!
+
+  """
+  Client-chosen ID for the first POSITION_SWAP event
+  """
+  swap1EventId: ID
+
+  """
+  Client-chosen ID for the second POSITION_SWAP event (child of the first)
+  """
+  swap2EventId: ID
+}
+
+input BatchSwapPlayerRef {
+  """
+  The GameEvent ID for an on-field player
+  """
+  eventId: ID
+
+  """
+  Index of a substitution in the batch (0-based) to reference the incoming player
+  """
+  substitutionIndex: Int
+}
+
+type SecondHalfLineupResult {
+  """
+  All created events
+  """
+  events: [GameEvent!]!
+
+  """
+  Players subbed out from first half
+  """
+  substitutionsOut: Int!
+
+  """
+  Players subbed in for second half
+  """
+  substitutionsIn: Int!
+}
+
+input SetSecondHalfLineupInput {
+  gameTeamId: ID!
+
+  """
+  Players for second half lineup
+  """
+  lineup: [SecondHalfLineupPlayerInput!]!
+}
+
+input SecondHalfLineupPlayerInput {
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+
+  """
+  Position for second half (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+}
+
+type PeriodResult {
+  """
+  The PERIOD_START or PERIOD_END event
+  """
+  periodEvent: GameEvent!
+
+  """
+  Child substitution events (SUB_IN or SUB_OUT)
+  """
+  substitutionEvents: [GameEvent!]!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Number of substitution events created
+  """
+  substitutionCount: Int!
+}
+
+input StartPeriodInput {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Players to bring onto the field for this period
+  """
+  lineup: [PeriodLineupPlayerInput!]!
+
+  """
+  Seconds elapsed within the period (defaults to 0 for period start)
+  """
+  periodSecond: Int = 0
+}
+
+input PeriodLineupPlayerInput {
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+
+  """
+  Position for this period (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+}
+
+input EndPeriodInput {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+
+  """
+  Period identifier to end (e.g., "1", "2", "OT1")
+  """
+  period: String!
+
+  """
+  Seconds elapsed within the period at end time
+  """
+  periodSecond: Int
+}
+
+input CreateGameFormatInput {
+  name: String!
+  displayName: String!
+  playersPerTeam: Int!
+  minPlayers: Int
+  maxSubstitutions: Int
+  durationMinutes: Int! = 90
+  allowsSubstitutions: Boolean! = true
+  description: String
+}
+
+input CreateCalendarSourceInput {
+  teamId: ID!
+  provider: CalendarProvider! = PLAYMETRICS
+  feedUrl: String!
+  enabled: Boolean
+}
+
+type CalendarSyncResultType {
+  sourceId: ID!
+  created: Int!
+  updated: Int!
+  skipped: Int!
+  errors: [String!]!
+}
+
+type CreatedVideo {
+  video: Video!
+
+  """
+  Where to send each file with tus, in the order of the files. Valid for 24 hours; then a video that is not complete is removed.
+  """
+  uploadUrls: [String!]!
+}
+
+input NewVideoFile {
+  """
+  In bytes
+  """
+  size: Float!
+
+  """
+  mp4, mov or mkv
+  """
+  extension: String!
+}
+
+type Subscription {
+  gameUpdated(gameId: ID!): Game!
+  gameCreated: Game!
+
+  """
+  Subscribe to game team updates (stats tracking level changes)
+  """
+  gameTeamUpdated(gameId: ID!): GameTeam!
+  userUpdated: User!
+  userCreated: User!
+  teamUpdated: Team!
+  teamCreated: Team!
+  gameEventChanged(gameId: ID!): GameEventSubscriptionPayload!
+
+  """
+  The run as it is now, and again after each change, at most about once a second
+  """
+  runUpdated(runId: ID!): Run!
+}
+
+type GameEventSubscriptionPayload {
+  action: GameEventAction!
+  gameId: ID!
+  event: GameEvent
+  deletedEventId: ID
+  conflict: ConflictInfo
+}
+
+"""
+The type of action that occurred on a game event
+"""
+enum GameEventAction {
+  CREATED
+  UPDATED
+  DELETED
+  DUPLICATE_DETECTED
+  CONFLICT_DETECTED
+}
+
+type ConflictInfo {
+  conflictId: ID!
+  eventType: String!
+
+  """
+  Period identifier
+  """
+  period: String
+
+  """
+  Seconds elapsed within the period
+  """
+  periodSecond: Int!
+  conflictingEvents: [ConflictingEvent!]!
+}
+
+type ConflictingEvent {
+  eventId: ID!
+  playerName: String!
+  playerId: ID
+  recordedByUserName: String!
+}

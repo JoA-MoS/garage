@@ -217,6 +217,9 @@ importers:
       typeorm-dynamodb:
         specifier: ^3.0.24
         version: 3.0.50(@aws-sdk/client-dynamodb@3.846.0)(@aws-sdk/lib-dynamodb@3.846.0(@aws-sdk/client-dynamodb@3.846.0))(@aws-sdk/util-dynamodb@3.846.0(@aws-sdk/client-dynamodb@3.846.0))(@smithy/node-http-handler@4.14.2)(babel-plugin-macros@3.1.0)(ioredis@6.2.0)(pg@8.16.3)(reflect-metadata@0.1.14)(ts-node@10.9.1(@swc/core@1.5.7(@swc/helpers@0.5.17))(@types/node@20.19.9)(typescript@5.9.3))
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4(bufferutil@4.0.9)(utf-8-validate@5.0.10)
       zone.js:
         specifier: 0.16.0
         version: 0.16.0
@@ -626,9 +629,6 @@ importers:
       webpack-merge:
         specifier: ^5.8.0
         version: 5.10.0
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
 packages:
   2-thenable@1.0.0:

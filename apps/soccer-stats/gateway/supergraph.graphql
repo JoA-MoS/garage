@@ -1,0 +1,2173 @@
+schema
+  @link(url: "https://specs.apollo.dev/link/v1.0")
+  @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
+  @link(url: "https://specs.apollo.dev/inaccessible/v0.2", for: SECURITY) {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__field(
+  graph: join__Graph
+  requires: join__FieldSet
+  provides: join__FieldSet
+  type: String
+  external: Boolean
+  override: String
+  usedOverridden: Boolean
+) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__implements(
+  graph: join__Graph!
+  interface: String!
+) repeatable on OBJECT | INTERFACE
+
+directive @join__type(
+  graph: join__Graph!
+  key: join__FieldSet
+  extension: Boolean! = false
+  resolvable: Boolean! = true
+  isInterfaceObject: Boolean! = false
+) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(
+  graph: join__Graph!
+  member: String!
+) repeatable on UNION
+
+scalar join__FieldSet
+
+directive @link(
+  url: String
+  as: String
+  for: link__Purpose
+  import: [link__Import]
+) repeatable on SCHEMA
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ENUM | ENUM_VALUE | SCALAR | INPUT_OBJECT | INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
+
+enum join__Graph {
+  STATS @join__graph(name: "stats", url: "http://localhost:3333/api/graphql")
+  VIDEO @join__graph(name: "video", url: "http://localhost:3334/api/graphql")
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime @join__type(graph: STATS) @join__type(graph: VIDEO)
+
+"""
+Any JSON value
+"""
+scalar JSON @join__type(graph: VIDEO)
+
+type CalendarSource @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  provider: CalendarProvider!
+  feedUrl: String!
+  calendarName: String
+  enabled: Boolean!
+  lastSyncedAt: DateTime
+  lastSyncStatus: CalendarSyncStatus!
+  lastSyncError: String
+  team: Team!
+  externalGameMappings: [ExternalGameMapping!]
+}
+
+type CalendarSyncResultType @join__type(graph: STATS) {
+  sourceId: ID!
+  created: Int!
+  updated: Int!
+  skipped: Int!
+  errors: [String!]!
+}
+
+type ConflictInfo @join__type(graph: STATS) {
+  conflictId: ID!
+  eventType: String!
+  """
+  Period identifier
+  """
+  period: String
+  """
+  Seconds elapsed within the period
+  """
+  periodSecond: Int!
+  conflictingEvents: [ConflictingEvent!]!
+}
+
+type ConflictingEvent @join__type(graph: STATS) {
+  eventId: ID!
+  playerName: String!
+  playerId: ID
+  recordedByUserName: String!
+}
+
+type DependentEvent @join__type(graph: STATS) {
+  id: ID!
+  eventType: String!
+  """
+  Period identifier
+  """
+  period: String
+  """
+  Seconds elapsed within the period
+  """
+  periodSecond: Int!
+  playerName: String
+  description: String
+}
+
+type DependentEventsResult @join__type(graph: STATS) {
+  dependentEvents: [DependentEvent!]!
+  count: Int!
+  canDelete: Boolean!
+  warningMessage: String
+}
+
+type EventType @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  category: String!
+  description: String
+  requiresPosition: Boolean!
+  allowsParent: Boolean!
+  gameEvents: [GameEvent!]!
+}
+
+type ExternalGameMapping @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  calendarSourceId: ID!
+  gameId: ID!
+  externalUid: String!
+  externalSequence: Float
+  externalCreatedAt: DateTime
+  externalLastModified: DateTime
+  calendarSource: CalendarSource!
+  game: Game!
+}
+
+type Game
+  @join__type(graph: STATS, key: "id")
+  @join__type(graph: VIDEO, key: "id") {
+  id: ID!
+  createdAt: DateTime! @join__field(graph: STATS)
+  updatedAt: DateTime! @join__field(graph: STATS)
+  gameFormatId: ID! @join__field(graph: STATS)
+  name: String @join__field(graph: STATS)
+  scheduledStart: DateTime @join__field(graph: STATS)
+  venue: String @join__field(graph: STATS)
+  weatherConditions: String @join__field(graph: STATS)
+  notes: String @join__field(graph: STATS)
+  status: GameStatus! @join__field(graph: STATS)
+  actualStart: DateTime @join__field(graph: STATS)
+  firstHalfEnd: DateTime @join__field(graph: STATS)
+  secondHalfStart: DateTime @join__field(graph: STATS)
+  actualEnd: DateTime @join__field(graph: STATS)
+  """
+  When the game clock was paused (null = not paused)
+  """
+  pausedAt: DateTime @join__field(graph: STATS)
+  """
+  Stats feature overrides for this game (null = use team default)
+  """
+  statsFeatures: StatsFeatures @join__field(graph: STATS)
+  """
+  Override for game duration in minutes (null = use game format default)
+  """
+  durationMinutes: Float @join__field(graph: STATS)
+  format: GameFormat! @join__field(graph: STATS)
+  teams: [GameTeam!] @join__field(graph: STATS)
+  events: [GameEvent!] @join__field(graph: STATS)
+  """
+  Current period of the game (null if not started or at halftime)
+  """
+  currentPeriod: String @join__field(graph: STATS)
+  """
+  Seconds elapsed in the current period
+  """
+  currentPeriodSecond: Int! @join__field(graph: STATS)
+  """
+  Unix timestamp (ms) when response was generated - for client time sync
+  """
+  serverTimestamp: Float! @join__field(graph: STATS)
+  """
+  Effective game duration in minutes (game override or format default)
+  """
+  effectiveDuration: Float! @join__field(graph: STATS)
+  """
+  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff. Null, with an error, if that can't be told.
+  """
+  videos: [Video!] @join__field(graph: VIDEO)
+}
+
+type GameEvent @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  gameId: ID!
+  eventTypeId: ID!
+  playerId: ID
+  externalPlayerName: String
+  externalPlayerNumber: String
+  recordedByUserId: ID!
+  gameTeamId: ID!
+  parentEventId: ID
+  period: String
+  periodSecond: Int!
+  occurredAt: DateTime
+  position: String
+  """
+  Team formation code for FORMATION_CHANGE events (e.g., "4-3-3")
+  """
+  formation: String
+  description: String
+  conflictId: ID
+  game: Game!
+  eventType: EventType!
+  player: User
+  recordedByUser: User!
+  gameTeam: GameTeam!
+  parentEvent: GameEvent
+  childEvents: [GameEvent!]!
+}
+
+type GameEventSubscriptionPayload @join__type(graph: STATS) {
+  action: GameEventAction!
+  gameId: ID!
+  event: GameEvent
+  deletedEventId: ID
+  conflict: ConflictInfo
+}
+
+type GameFormat @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  description: String
+  playersPerTeam: Int!
+  durationMinutes: Int!
+  numberOfPeriods: Int!
+  periodDurationMinutes: Int!
+  allowsSubstitutions: Boolean!
+  maxSubstitutions: Int
+  games: [Game!]!
+  teamConfigurations: [TeamConfiguration!]!
+}
+
+type GameLineup @join__type(graph: STATS) {
+  gameTeamId: ID!
+  formation: String
+  gameRoster: [LineupPlayer!]!
+  starters: [LineupPlayer!]!
+  bench: [LineupPlayer!]!
+  currentOnField: [LineupPlayer!]!
+  previousPeriodLineup: [LineupPlayer!]
+}
+
+type GameRoster @join__type(graph: STATS) {
+  gameTeamId: ID!
+  formation: String
+  players: [RosterPlayer!]!
+  previousPeriodLineup: [RosterPlayer!]
+}
+
+type GameStatsSummary @join__type(graph: STATS) {
+  gameId: ID!
+  gameTeamId: ID!
+  gameName: String
+  gameDate: DateTime
+  gameStatus: String!
+  opponentName: String
+  teamScore: Int
+  opponentScore: Int
+  result: String!
+  totalGoals: Int!
+  totalAssists: Int!
+  playerStats: [PlayerGameStatsRow!]!
+}
+
+type GameTeam @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  gameId: ID!
+  teamId: ID!
+  teamType: String!
+  formation: String
+  finalScore: Int!
+  tacticalNotes: String
+  """
+  Stats feature overrides for this team in this game (null = use game or team default)
+  """
+  statsFeatures: StatsFeatures
+  game: Game!
+  team: Team!
+  events: [GameEvent!]
+  """
+  Player statistics for this team in this game
+  """
+  playerStats: [PlayerFullStats!]!
+    @deprecated(reason: "Use players.stats for nested structure")
+  """
+  Players in the game roster for this team
+  """
+  players: [LineupPlayer!]!
+}
+
+type LineupPlayer @join__type(graph: STATS) {
+  gameEventId: ID!
+  playerId: ID
+  playerName: String
+  firstName: String
+  lastName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  position: String
+  isOnField: Boolean!
+  """
+  Player statistics for this game (only fetched when queried)
+  """
+  stats: PlayerGameStats
+}
+
+type Mutation @join__type(graph: STATS) @join__type(graph: VIDEO) {
+  createGame(createGameInput: CreateGameInput!): Game!
+    @join__field(graph: STATS)
+  updateGame(id: ID!, updateGameInput: UpdateGameInput!): Game!
+    @join__field(graph: STATS)
+  removeGame(id: ID!): Boolean! @join__field(graph: STATS)
+  """
+  Reopen a completed game to allow adding missed events. Deletes GAME_END and child events, sets status to SECOND_HALF.
+  """
+  reopenGame(id: ID!): Game! @join__field(graph: STATS)
+  """
+  Update game team settings (formation, stats tracking level)
+  """
+  updateGameTeam(
+    gameTeamId: ID!
+    updateGameTeamInput: UpdateGameTeamInput!
+  ): GameTeam! @join__field(graph: STATS)
+  addTeamMember(teamId: ID!, userId: ID!, role: TeamRole!): TeamMember!
+    @join__field(graph: STATS)
+  addRoleToMember(membershipId: ID!, role: TeamRole!): TeamMember!
+    @join__field(graph: STATS)
+  removeRoleFromMember(membershipId: ID!, role: TeamRole!): TeamMember
+    @join__field(graph: STATS)
+  """
+  Returns the new owner
+  """
+  transferTeamOwnership(teamId: ID!, newOwnerId: ID!): TeamMember!
+    @join__field(graph: STATS)
+  removeTeamMember(membershipId: ID!): Boolean! @join__field(graph: STATS)
+  promoteGuestCoach(membershipId: ID!): TeamMember! @join__field(graph: STATS)
+  createUser(createUserInput: CreateUserInput!): User!
+    @join__field(graph: STATS)
+  updateUser(id: ID!, updateUserInput: UpdateUserInput!): User!
+    @join__field(graph: STATS)
+  removeUser(id: ID!): Boolean! @join__field(graph: STATS)
+  addPlayerToTeam(addPlayerToTeamInput: AddPlayerToTeamInput!): Team!
+    @join__field(graph: STATS)
+  removePlayerFromTeam(teamId: ID!, playerId: ID!): Team!
+    @join__field(graph: STATS)
+  addCoachToTeam(
+    userId: ID!
+    teamId: ID!
+    coachTitle: String!
+    isGuest: Boolean = false
+  ): TeamMember! @join__field(graph: STATS)
+  removeCoachFromTeam(userId: ID!, teamId: ID!): Boolean!
+    @join__field(graph: STATS)
+  createTeam(createTeamInput: CreateTeamInput!): Team!
+    @join__field(graph: STATS)
+  updateTeam(id: ID!, updateTeamInput: UpdateTeamInput!): Team!
+    @join__field(graph: STATS)
+  removeTeam(id: ID!): Boolean! @join__field(graph: STATS)
+  createUnmanagedTeam(name: String!, shortName: String): Team!
+    @join__field(graph: STATS)
+  findOrCreateUnmanagedTeam(name: String!, shortName: String): Team!
+    @join__field(graph: STATS)
+  upgradeToManagedTeam(id: ID!, upgradeTeamInput: UpgradeTeamInput!): Team!
+    @join__field(graph: STATS)
+  """
+  Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated.
+  """
+  backfillMyTeamOwners: [Team!]! @join__field(graph: STATS)
+  """
+  Update team configuration settings (defaults for stats tracking, formation, lineup)
+  """
+  updateTeamConfiguration(
+    teamId: ID!
+    input: UpdateTeamConfigurationInput!
+  ): TeamConfiguration! @join__field(graph: STATS)
+  """
+  Bring a player onto the field during a game (creates SUBSTITUTION_IN event). Used at halftime or when adding to an empty position mid-game.
+  """
+  bringPlayerOntoField(input: BringPlayerOntoFieldInput!): GameEvent!
+    @join__field(graph: STATS)
+  """
+  Remove a player from the field without replacement (injury, red card, etc.). Creates only a SUBSTITUTION_OUT event.
+  """
+  removePlayerFromField(input: RemovePlayerFromFieldInput!): GameEvent!
+    @join__field(graph: STATS)
+  """
+  Add a player to the game roster. Creates a GAME_ROSTER event. Without position = bench player (available to sub in). With position = planned starter.
+  """
+  addPlayerToGameRoster(input: AddToGameRosterInput!): GameEvent!
+    @join__field(graph: STATS)
+  removeFromLineup(gameEventId: ID!): Boolean! @join__field(graph: STATS)
+  updatePlayerPosition(
+    gameEventId: ID!
+    """
+    Field position code; null moves the player to the bench
+    """
+    position: String
+  ): GameEvent! @join__field(graph: STATS)
+  substitutePlayer(input: SubstitutePlayerInput!): [GameEvent!]!
+    @join__field(graph: STATS)
+  recordGoal(input: RecordGoalInput!): GameEvent! @join__field(graph: STATS)
+  """
+  Record a formation change event during a game
+  """
+  recordFormationChange(input: RecordFormationChangeInput!): GameEvent!
+    @join__field(graph: STATS)
+  """
+  Record a position change event during a game for accurate position-time tracking
+  """
+  recordPositionChange(input: RecordPositionChangeInput!): GameEvent!
+    @join__field(graph: STATS)
+  deleteGoal(gameEventId: ID!): Boolean! @join__field(graph: STATS)
+  deleteSubstitution(gameEventId: ID!): Boolean! @join__field(graph: STATS)
+  deletePositionSwap(gameEventId: ID!): Boolean! @join__field(graph: STATS)
+  deleteStarterEntry(gameEventId: ID!): Boolean! @join__field(graph: STATS)
+  updateGoal(input: UpdateGoalInput!): GameEvent! @join__field(graph: STATS)
+  swapPositions(input: SwapPositionsInput!): [GameEvent!]!
+    @join__field(graph: STATS)
+  """
+  Process multiple lineup changes (substitutions and swaps) in a single request
+  """
+  batchLineupChanges(input: BatchLineupChangesInput!): [GameEvent!]!
+    @join__field(graph: STATS)
+  """
+  Set the second half lineup during halftime. Subs everyone out and in with new positions.
+  """
+  setSecondHalfLineup(
+    input: SetSecondHalfLineupInput!
+  ): SecondHalfLineupResult! @join__field(graph: STATS)
+  """
+  Start a period by creating PERIOD_START event and SUB_IN events for the lineup. SUB_IN events are created as children of the PERIOD_START event.
+  """
+  startPeriod(input: StartPeriodInput!): PeriodResult!
+    @join__field(graph: STATS)
+  """
+  End a period by creating PERIOD_END event and SUB_OUT events for all on-field players. Queries current lineup from database. SUB_OUT events are created as children of the PERIOD_END event.
+  """
+  endPeriod(input: EndPeriodInput!): PeriodResult! @join__field(graph: STATS)
+  deleteEventWithCascade(gameEventId: ID!, eventType: String!): Boolean!
+    @join__field(graph: STATS)
+  resolveEventConflict(
+    conflictId: ID!
+    selectedEventId: ID!
+    keepAll: Boolean
+  ): GameEvent! @join__field(graph: STATS)
+  createGameFormat(input: CreateGameFormatInput!): GameFormat!
+    @join__field(graph: STATS)
+  seedGameFormats: Boolean! @join__field(graph: STATS)
+  """
+  Connect a team to an external calendar feed, such as PlayMetrics ICS
+  """
+  createTeamCalendarSource(input: CreateCalendarSourceInput!): CalendarSource!
+    @join__field(graph: STATS)
+  """
+  Immediately import or update games from a connected team calendar feed
+  """
+  syncTeamCalendarSource(teamId: ID!, sourceId: ID!): CalendarSyncResultType!
+    @join__field(graph: STATS)
+  createVideo(gameId: ID!, teamId: ID!, files: [NewVideoFile!]!): CreatedVideo!
+    @join__field(graph: VIDEO)
+  """
+  Removes the film and everything made from it, for good
+  """
+  deleteVideo(id: ID!): Boolean! @join__field(graph: VIDEO)
+  """
+  Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy.
+  """
+  saveSettings(
+    videoId: ID!
+    document: JSON!
+    """
+    VideoSettings.version
+    """
+    basedOn: Int!
+  ): VideoSettings! @join__field(graph: VIDEO)
+  """
+  Processes a video, with its team's shirt numbers of now
+  """
+  startRun(videoId: ID!): Run! @join__field(graph: VIDEO)
+  cancelRun(id: ID!): Run! @join__field(graph: VIDEO)
+  """
+  Begins a new run that makes this step anew, with the video's settings of now
+  """
+  rerunFrom(
+    runId: ID!
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run! @join__field(graph: VIDEO)
+  answerQuestion(id: ID!, answer: JSON!): Run! @join__field(graph: VIDEO)
+  """
+  To be called at each start. Gives the id to claim with.
+  """
+  registerWorker(name: String!, manifest: JSON!, resources: [Resource!]!): ID!
+    @join__field(graph: VIDEO)
+    @inaccessible
+  """
+  The next step for these resources, if there is one
+  """
+  claimStep(workerId: ID!, free: [Resource!]!): ClaimedStep
+    @join__field(graph: VIDEO)
+    @inaccessible
+  """
+  Also the heartbeat, which has no progress to report
+  """
+  reportProgress(lease: ID!, progress: StepProgressInput): ProgressReply!
+    @join__field(graph: VIDEO)
+    @inaccessible
+  askQuestion(lease: ID!, question: NewQuestion!): Boolean!
+    @join__field(graph: VIDEO)
+    @inaccessible
+  completeStep(lease: ID!, result: StepResult!): Boolean!
+    @join__field(graph: VIDEO)
+    @inaccessible
+  failStep(
+    lease: ID!
+    """
+    Shown to people
+    """
+    error: String!
+  ): Boolean! @join__field(graph: VIDEO) @inaccessible
+  """
+  Gives a step back, without using up a try
+  """
+  releaseStep(lease: ID!): Boolean! @join__field(graph: VIDEO) @inaccessible
+  """
+  Replaces whole sections, in the run and for later runs
+  """
+  saveRunSettings(lease: ID!, changes: JSON!): Boolean!
+    @join__field(graph: VIDEO)
+    @inaccessible
+}
+
+"""
+User-scoped data accessible via the `my` query
+"""
+type MyData @join__type(graph: STATS) {
+  """
+  The authenticated user
+  """
+  user: User!
+  """
+  All teams the user belongs to
+  """
+  teams: [Team!]!
+  """
+  Teams where the user is OWNER
+  """
+  ownedTeams: [Team!]!
+  """
+  Teams where the user is OWNER or MANAGER
+  """
+  managedTeams: [Team!]!
+  """
+  Upcoming games across all teams (scheduled, not completed)
+  """
+  upcomingGames(limit: Int): [Game!]!
+  """
+  Recent completed games across all teams
+  """
+  recentGames(limit: Int): [Game!]!
+  """
+  Games currently in progress across all teams
+  """
+  liveGames: [Game!]!
+}
+
+type OnFieldSquadMetric @join__type(graph: STATS) {
+  squad: String!
+  goalsFor: Int!
+  goalsAgainst: Int!
+}
+
+type PeriodResult @join__type(graph: STATS) {
+  """
+  The PERIOD_START or PERIOD_END event
+  """
+  periodEvent: GameEvent!
+  """
+  Child substitution events (SUB_IN or SUB_OUT)
+  """
+  substitutionEvents: [GameEvent!]!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Number of substitution events created
+  """
+  substitutionCount: Int!
+}
+
+type PlayerCareerStats @join__type(graph: STATS) {
+  playerId: ID!
+  playerName: String!
+  totalGamesPlayed: Int!
+  totalGoals: Int!
+  totalAssists: Int!
+  totalUnassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+  teamStats: [PlayerTeamStats!]!
+  gameHistory: [PlayerGameEntry!]!
+}
+
+type PlayerComboMetric @join__type(graph: STATS) {
+  player1: String!
+  player2: String!
+  goals: Int!
+}
+
+type PlayerFullStats @join__type(graph: STATS) {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  positionTimes: [PositionTime!]!
+  goals: Int!
+  unassistedGoals: Int!
+  assists: Int!
+  gamesPlayed: Int!
+  isOnField: Boolean
+  lastEntryGameSeconds: Int
+  currentPosition: String
+  yellowCards: Int
+  redCards: Int
+  saves: Int
+}
+
+type PlayerGameEntry @join__type(graph: STATS) {
+  gameId: ID!
+  gameTeamId: ID!
+  gameDate: String
+  teamId: ID!
+  teamName: String!
+  opponentName: String
+  teamScore: Int
+  opponentScore: Int
+  result: String!
+  goals: Int!
+  assists: Int!
+  unassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+}
+
+type PlayerGameStats @join__type(graph: STATS) {
+  totalSeconds: Int!
+  positionTimes: [PositionTime!]!
+  goals: Int!
+  assists: Int!
+  lastEntryPeriodSecond: Int
+  currentPosition: String
+}
+
+type PlayerGameStatsRow @join__type(graph: STATS) {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  goals: Int!
+  unassistedGoals: Int!
+  assists: Int!
+  yellowCards: Int!
+  redCards: Int!
+  ownGoals: Int!
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  gamesPlayed: Int!
+}
+
+type PlayerPositionStats @join__type(graph: STATS) {
+  playerId: ID
+  playerName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  totalMinutes: Int!
+  totalSeconds: Int!
+  totalPlayTimeSeconds: Int!
+  positionTimes: [PositionTime!]!
+}
+
+type PlayerTeamStats @join__type(graph: STATS) {
+  teamId: ID!
+  teamName: String!
+  gamesPlayed: Int!
+  goals: Int!
+  assists: Int!
+  unassistedGoals: Int!
+  totalPlayTimeSeconds: Int!
+}
+
+type PositionTime @join__type(graph: STATS) {
+  position: String!
+  minutes: Int!
+  seconds: Int!
+}
+
+type Query @join__type(graph: STATS) @join__type(graph: VIDEO) {
+  games: [Game!]! @join__field(graph: STATS)
+  game(id: ID!): Game! @join__field(graph: STATS)
+  teamMembers(teamId: ID!): [TeamMember!]! @join__field(graph: STATS)
+  myTeamMemberships: [TeamMember!]! @join__field(graph: STATS)
+  teamMember(id: ID!): TeamMember @join__field(graph: STATS)
+  myMembershipInTeam(teamId: ID!): TeamMember @join__field(graph: STATS)
+  amITeamMember(teamId: ID!): Boolean! @join__field(graph: STATS)
+  myHighestRoleInTeam(teamId: ID!): TeamRole @join__field(graph: STATS)
+  users: [User!]! @join__field(graph: STATS)
+  user(id: ID!): User! @join__field(graph: STATS)
+  usersByName(name: String!): [User!]! @join__field(graph: STATS)
+  usersByTeam(teamId: ID!): [User!]! @join__field(graph: STATS)
+  players: [User!]! @join__field(graph: STATS)
+  playersByName(name: String!): [User!]! @join__field(graph: STATS)
+  playersByPosition(position: String!): [User!]! @join__field(graph: STATS)
+  playersByTeam(teamId: ID!): [User!]! @join__field(graph: STATS)
+  coaches: [User!]! @join__field(graph: STATS)
+  coachesByName(name: String!): [User!]! @join__field(graph: STATS)
+  coachesByRole(role: String!): [User!]! @join__field(graph: STATS)
+  coachesByTeam(teamId: ID!): [User!]! @join__field(graph: STATS)
+  teams: [Team!]! @join__field(graph: STATS)
+  team(id: ID!): Team! @join__field(graph: STATS)
+  teamsByName(name: String!): [Team!]! @join__field(graph: STATS)
+  managedTeams: [Team!]! @join__field(graph: STATS)
+  unmanagedTeams: [Team!]! @join__field(graph: STATS)
+  teamsByManagedStatus(isManaged: Boolean!): [Team!]! @join__field(graph: STATS)
+  """
+  Get teams the current user has access to via team membership
+  """
+  myTeams: [Team!]! @join__field(graph: STATS)
+  gameLineup(gameTeamId: ID!): GameLineup! @join__field(graph: STATS)
+  """
+  Get current game roster with player positions
+  """
+  gameRoster(gameTeamId: ID!): GameRoster! @join__field(graph: STATS)
+  gameEvents(gameTeamId: ID!): [GameEvent!]! @join__field(graph: STATS)
+  gameEvent(id: ID!): GameEvent @join__field(graph: STATS)
+  playerPositionStats(gameTeamId: ID!): [PlayerPositionStats!]!
+    @join__field(graph: STATS)
+  playerStats(input: PlayerStatsInput!): [PlayerFullStats!]!
+    @join__field(graph: STATS)
+  playerCareerStats(playerId: ID!): PlayerCareerStats!
+    @join__field(graph: STATS)
+  dependentEvents(gameEventId: ID!): DependentEventsResult!
+    @join__field(graph: STATS)
+  gameFormats: [GameFormat!]! @join__field(graph: STATS)
+  gameFormat(id: ID!): GameFormat! @join__field(graph: STATS)
+  eventTypes: [EventType!]! @join__field(graph: STATS)
+  eventType(id: ID!): EventType @join__field(graph: STATS)
+  eventTypeByName(name: String!): EventType @join__field(graph: STATS)
+  eventTypesByCategory(category: String!): [EventType!]!
+    @join__field(graph: STATS)
+  """
+  Get comprehensive team statistics with player breakdown and game-by-game analysis. Supports optional date range filtering for season/period stats.
+  """
+  teamStats(input: TeamStatsInput!): TeamStatsResponse!
+    @join__field(graph: STATS)
+  """
+  Get stats for a specific team in a specific game, including per-player breakdown.
+  """
+  gameTeamStats(gameTeamId: ID!): GameStatsSummary! @join__field(graph: STATS)
+  """
+  Calendar feeds connected to a team for schedule imports
+  """
+  teamCalendarSources(teamId: ID!): [CalendarSource!]!
+    @join__field(graph: STATS)
+  """
+  Get data for the authenticated user. Returns null if not authenticated.
+  """
+  my: MyData @join__field(graph: STATS)
+  video(id: ID!): Video! @join__field(graph: VIDEO)
+  run(id: ID!): Run! @join__field(graph: VIDEO)
+}
+
+type RosterPlayer @join__type(graph: STATS) {
+  gameEventId: ID!
+  playerId: ID
+  playerName: String
+  firstName: String
+  lastName: String
+  externalPlayerName: String
+  externalPlayerNumber: String
+  """
+  Position on field. null = on bench
+  """
+  position: String
+}
+
+type SecondHalfLineupResult @join__type(graph: STATS) {
+  """
+  All created events
+  """
+  events: [GameEvent!]!
+  """
+  Players subbed out from first half
+  """
+  substitutionsOut: Int!
+  """
+  Players subbed in for second half
+  """
+  substitutionsIn: Int!
+}
+
+type StatsFeatures @join__type(graph: STATS) {
+  """
+  Record that a goal occurred
+  """
+  trackGoals: Boolean!
+  """
+  Record who scored each goal (requires trackGoals)
+  """
+  trackScorer: Boolean!
+  """
+  Record who assisted each goal (requires trackScorer)
+  """
+  trackAssists: Boolean!
+  """
+  Record player substitutions (in/out) for play time
+  """
+  trackSubstitutions: Boolean!
+  """
+  Record player positions during substitutions (requires trackSubstitutions)
+  """
+  trackPositions: Boolean!
+}
+
+type Subscription @join__type(graph: STATS) @join__type(graph: VIDEO) {
+  gameUpdated(gameId: ID!): Game! @join__field(graph: STATS)
+  gameCreated: Game! @join__field(graph: STATS)
+  """
+  Subscribe to game team updates (stats tracking level changes)
+  """
+  gameTeamUpdated(gameId: ID!): GameTeam! @join__field(graph: STATS)
+  userUpdated: User! @join__field(graph: STATS)
+  userCreated: User! @join__field(graph: STATS)
+  teamUpdated: Team! @join__field(graph: STATS)
+  teamCreated: Team! @join__field(graph: STATS)
+  gameEventChanged(gameId: ID!): GameEventSubscriptionPayload!
+    @join__field(graph: STATS)
+  """
+  The run as it is now, and again after each change, at most about once a second
+  """
+  runUpdated(runId: ID!): Run! @join__field(graph: VIDEO)
+}
+
+type Team @join__type(graph: STATS, key: "id") {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  name: String!
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  isManaged: Boolean!
+  sourceType: SourceType!
+  externalReference: String
+  isActive: Boolean!
+  """
+  Clerk user ID of the team creator/owner
+  """
+  createdById: String
+  games: [GameTeam!]
+  teamConfiguration: TeamConfiguration
+  teamMembers: [TeamMember!]
+  playersWithJersey: [TeamPlayerWithJersey!]!
+  """
+  The owner of the team (TeamMember with OWNER role)
+  """
+  owner: TeamMember
+  """
+  Team's player roster (PLAYER roles only)
+  """
+  roster: [TeamMemberRole!]!
+  """
+  Team's coaching staff (COACH and GUEST_COACH roles)
+  """
+  coaches: [TeamMemberRole!]
+  """
+  Players on the team (users with PLAYER role)
+  """
+  players: [User!]!
+}
+
+type TeamAggregateStats @join__type(graph: STATS) {
+  gamesPlayed: Int!
+  wins: Int!
+  draws: Int!
+  losses: Int!
+  winRate: Float!
+  goalsFor: Int!
+  goalsAgainst: Int!
+  goalDifference: Int!
+  totalAssists: Int!
+  totalYellowCards: Int!
+  totalRedCards: Int!
+  topScoringSquad: String
+  topScoringSquadGoalsFor: Int!
+  topDefensiveSquad: String
+  topDefensiveSquadGoalsAgainst: Int!
+  topScoringSquads: [OnFieldSquadMetric!]!
+  topDefensiveSquads: [OnFieldSquadMetric!]!
+  topComboPlayers: [PlayerComboMetric!]!
+}
+
+type TeamConfiguration @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  defaultGameFormatId: ID
+  defaultFormation: String!
+  defaultGameDuration: Int!
+  defaultPlayerCount: Int!
+  """
+  Default stats features for this team's games
+  """
+  statsFeatures: StatsFeatures!
+  """
+  How this team's players are displayed (e.g. game rosters, stats)
+  """
+  playerNameDisplayFormat: PlayerNameDisplayFormat!
+  """
+  Whether to show jersey numbers alongside player names
+  """
+  showJerseyNumber: Boolean!
+  jerseyNumberPosition: JerseyNumberPosition!
+  team: Team!
+  defaultGameFormat: GameFormat
+}
+
+type TeamMember @join__type(graph: STATS, key: "id") {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamId: ID!
+  userId: ID!
+  joinedDate: DateTime
+  leftDate: DateTime
+  isActive: Boolean!
+  invitedById: ID
+  invitedAt: DateTime
+  acceptedAt: DateTime
+  team: Team!
+  user: User!
+  invitedBy: User
+  roles: [TeamMemberRole!]
+}
+
+type TeamMemberRole @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  teamMemberId: ID!
+  role: TeamRole!
+  teamMember: TeamMember!
+  """
+  Jersey number (PLAYER role only)
+  """
+  jerseyNumber: String
+  """
+  Primary position (PLAYER role only)
+  """
+  primaryPosition: String
+  """
+  Coach title (COACH/GUEST_COACH role only)
+  """
+  coachTitle: String
+  """
+  Linked player user ID (GUARDIAN/FAN roles)
+  """
+  linkedPlayerId: ID
+}
+
+type TeamPlayerWithJersey @join__type(graph: STATS) {
+  id: ID!
+  name: String!
+  position: String!
+  jersey: Int!
+  depthRank: Int
+  isActive: Boolean!
+}
+
+type TeamStatsResponse @join__type(graph: STATS) {
+  teamId: ID!
+  teamName: String!
+  aggregateStats: TeamAggregateStats!
+  playerStats: [PlayerGameStatsRow!]!
+  gameBreakdown: [GameStatsSummary!]!
+}
+
+type User @join__type(graph: STATS) {
+  id: ID!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  clerkId: String
+  email: String
+  firstName: String!
+  lastName: String!
+  phone: String
+  dateOfBirth: DateTime
+  isActive: Boolean!
+  lastNameVisibility: LastNameVisibility!
+  performedEvents: [GameEvent!]!
+  recordedEvents: [GameEvent!]!
+  teamMemberships: [TeamMember!]!
+  teams: [Team!]!
+}
+
+"""
+What was asked, and what the coach answered
+"""
+type ClaimedAnswer @join__type(graph: VIDEO) @inaccessible {
+  kind: String!
+  message: String!
+  """
+  File names
+  """
+  pictures: [String!]!
+  details: JSON!
+  proposed: JSON
+  settingsPath: String!
+  answer: JSON!
+}
+
+type ClaimedStep @join__type(graph: VIDEO) @inaccessible {
+  """
+  To report with
+  """
+  lease: ID!
+  runId: ID!
+  videoId: ID!
+  stepId: ID!
+  version: Int!
+  """
+  Whether to run it even if the cache has a result
+  """
+  force: Boolean!
+  settings: JSON!
+  """
+  Until saveRunSettings has saved its section
+  """
+  answer: ClaimedAnswer
+}
+
+type CreatedVideo @join__type(graph: VIDEO) {
+  video: Video!
+  """
+  Where to send each file with tus, in the order of the files. Valid for 24 hours; then a video that is not complete is removed.
+  """
+  uploadUrls: [String!]!
+}
+
+type ProgressReply @join__type(graph: VIDEO) @inaccessible {
+  """
+  Whether the run was cancelled: stop, then release
+  """
+  cancel: Boolean!
+}
+
+"""
+Something a step asks the coach
+"""
+type Question @join__type(graph: VIDEO) {
+  id: ID!
+  """
+  Says what `details`, `proposed` and `answer` hold
+  """
+  kind: String!
+  message: String!
+  """
+  Links that work for four hours
+  """
+  pictures: [String!]!
+  details: JSON!
+  proposed: JSON
+  answer: JSON
+  answeredAt: DateTime
+}
+
+"""
+One pass of the pipeline over a video
+"""
+type Run @join__type(graph: VIDEO) {
+  id: ID!
+  videoId: ID!
+  state: RunState!
+  createdAt: DateTime!
+  startedAt: DateTime
+  finishedAt: DateTime
+  """
+  None until a worker has taken the run
+  """
+  steps: [RunStep!]!
+  """
+  Whether there is work, and no worker seen for a minute
+  """
+  waitingForWorker: Boolean!
+}
+
+type RunStep @join__type(graph: VIDEO) {
+  """
+  Of this step in this run
+  """
+  id: ID!
+  """
+  Of this step in every run, as in `needs`
+  """
+  stepId: String!
+  label: String!
+  description: String!
+  """
+  The stepId of each step it needs
+  """
+  needs: [String!]!
+  resource: Resource!
+  state: StepState!
+  """
+  Null unless the step has reported some
+  """
+  progress: StepProgress
+  """
+  Seconds that its last try took, once it has ended
+  """
+  duration: Float
+  warnings: [String!]!
+  error: String
+  """
+  The last one it asked. It needs an answer in NEEDS_INPUT.
+  """
+  question: Question
+}
+
+type StepProgress @join__type(graph: VIDEO) {
+  done: Float!
+  """
+  Null if not known
+  """
+  total: Float
+  note: String!
+}
+
+"""
+A game's film
+"""
+type Video @join__type(graph: VIDEO) {
+  id: ID!
+  gameId: ID!
+  teamId: ID!
+  ownerId: ID!
+  state: VideoState!
+  """
+  In playing order
+  """
+  files: [VideoFile!]!
+  settings: VideoSettings!
+  """
+  The latest first
+  """
+  runs: [Run!]!
+}
+
+type VideoFile @join__type(graph: VIDEO) {
+  """
+  In bytes
+  """
+  size: Float!
+  uploaded: Boolean!
+}
+
+"""
+What the coach has said about the game, as the pipeline reads it
+"""
+type VideoSettings @join__type(graph: VIDEO) {
+  """
+  Changes each time they are saved
+  """
+  version: Int!
+  document: JSON!
+}
+
+"""
+Reason for an unbalanced substitution (removing or adding a player without a paired event)
+"""
+enum SubstitutionReason @join__type(graph: STATS) {
+  INJURY @join__enumValue(graph: STATS)
+  RED_CARD @join__enumValue(graph: STATS)
+  LATE_ARRIVAL @join__enumValue(graph: STATS)
+  TACTICAL @join__enumValue(graph: STATS)
+  OTHER @join__enumValue(graph: STATS)
+}
+
+"""
+External calendar provider used as a team schedule source
+"""
+enum CalendarProvider @join__type(graph: STATS) {
+  PLAYMETRICS @join__enumValue(graph: STATS)
+  SPORTSENGINE @join__enumValue(graph: STATS)
+}
+
+"""
+Most recent sync result for a team calendar source
+"""
+enum CalendarSyncStatus @join__type(graph: STATS) {
+  NEVER_SYNCED @join__enumValue(graph: STATS)
+  SUCCESS @join__enumValue(graph: STATS)
+  ERROR @join__enumValue(graph: STATS)
+}
+
+"""
+The status of a game
+"""
+enum GameStatus @join__type(graph: STATS) {
+  SCHEDULED @join__enumValue(graph: STATS)
+  FIRST_HALF @join__enumValue(graph: STATS)
+  HALFTIME @join__enumValue(graph: STATS)
+  SECOND_HALF @join__enumValue(graph: STATS)
+  IN_PROGRESS @join__enumValue(graph: STATS)
+  COMPLETED @join__enumValue(graph: STATS)
+  CANCELLED @join__enumValue(graph: STATS)
+}
+
+"""
+The type of action that occurred on a game event
+"""
+enum GameEventAction @join__type(graph: STATS) {
+  CREATED @join__enumValue(graph: STATS)
+  UPDATED @join__enumValue(graph: STATS)
+  DELETED @join__enumValue(graph: STATS)
+  DUPLICATE_DETECTED @join__enumValue(graph: STATS)
+  CONFLICT_DETECTED @join__enumValue(graph: STATS)
+}
+
+"""
+Where the jersey number is placed relative to a player name
+"""
+enum JerseyNumberPosition @join__type(graph: STATS) {
+  BEFORE @join__enumValue(graph: STATS)
+  AFTER @join__enumValue(graph: STATS)
+}
+
+"""
+Controls visibility of last name to other users
+"""
+enum LastNameVisibility @join__type(graph: STATS) {
+  PUBLIC @join__enumValue(graph: STATS)
+  TEAM_ONLY @join__enumValue(graph: STATS)
+}
+
+"""
+Role of a user within a team
+"""
+enum TeamRole @join__type(graph: STATS) {
+  OWNER @join__enumValue(graph: STATS)
+  MANAGER @join__enumValue(graph: STATS)
+  COACH @join__enumValue(graph: STATS)
+  GUEST_COACH @join__enumValue(graph: STATS)
+  PLAYER @join__enumValue(graph: STATS)
+  GUARDIAN @join__enumValue(graph: STATS)
+  FAN @join__enumValue(graph: STATS)
+}
+
+"""
+Controls how a team's players are displayed (e.g. "First Last" vs "Last, First")
+"""
+enum PlayerNameDisplayFormat @join__type(graph: STATS) {
+  FIRST_NAME @join__enumValue(graph: STATS)
+  LAST_NAME @join__enumValue(graph: STATS)
+  FIRST_LAST @join__enumValue(graph: STATS)
+  LAST_COMMA_FIRST @join__enumValue(graph: STATS)
+  FIRST_LASTINITIAL @join__enumValue(graph: STATS)
+  FIRSTINITIAL_LASTINITIAL @join__enumValue(graph: STATS)
+  FIRSTINITIAL_LAST @join__enumValue(graph: STATS)
+}
+
+"""
+The source of team data - internal (user created) or external (imported)
+"""
+enum SourceType @join__type(graph: STATS) {
+  INTERNAL @join__enumValue(graph: STATS)
+  EXTERNAL @join__enumValue(graph: STATS)
+}
+
+enum Resource @join__type(graph: VIDEO) {
+  cpu @join__enumValue(graph: VIDEO)
+  gpu @join__enumValue(graph: VIDEO)
+}
+
+enum RunState @join__type(graph: VIDEO) {
+  QUEUED @join__enumValue(graph: VIDEO)
+  RUNNING @join__enumValue(graph: VIDEO)
+  NEEDS_INPUT @join__enumValue(graph: VIDEO)
+  DONE @join__enumValue(graph: VIDEO)
+  FAILED @join__enumValue(graph: VIDEO)
+  CANCELLED @join__enumValue(graph: VIDEO)
+}
+
+enum StepState @join__type(graph: VIDEO) {
+  WAITING @join__enumValue(graph: VIDEO)
+  READY @join__enumValue(graph: VIDEO)
+  RUNNING @join__enumValue(graph: VIDEO)
+  NEEDS_INPUT @join__enumValue(graph: VIDEO)
+  DONE @join__enumValue(graph: VIDEO)
+  REUSED @join__enumValue(graph: VIDEO)
+  FAILED @join__enumValue(graph: VIDEO)
+  CANCELLED @join__enumValue(graph: VIDEO)
+}
+
+enum VideoState @join__type(graph: VIDEO) {
+  UPLOADING @join__enumValue(graph: VIDEO)
+  READY @join__enumValue(graph: VIDEO)
+}
+
+input AddPlayerToTeamInput @join__type(graph: STATS) {
+  teamId: ID!
+  playerId: ID!
+  jerseyNumber: String
+  primaryPosition: String
+}
+
+input AddToGameRosterInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+  """
+  Position if player is a planned starter (e.g., "CM", "ST", "GK"). Omit for bench players.
+  """
+  position: String
+}
+
+input BatchLineupChangesInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  List of substitutions to process (processed first)
+  """
+  substitutions: [BatchSubstitutionInput!]! = []
+  """
+  List of position swaps to process (processed after substitutions)
+  """
+  swaps: [BatchSwapInput!]! = []
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client wall-clock time the change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input BatchSubstitutionInput @join__type(graph: STATS) {
+  """
+  The GameEvent ID of the player being substituted out
+  """
+  playerOutEventId: ID!
+  """
+  Player ID if substituting in a managed roster player
+  """
+  playerInId: ID
+  """
+  External player name if substituting in an opponent player
+  """
+  externalPlayerInName: String
+  """
+  External player number if substituting in an opponent player
+  """
+  externalPlayerInNumber: String
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  subOutEventId: ID
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event. Swaps in the same batch can reference it by eventId.
+  """
+  subInEventId: ID
+}
+
+input BatchSwapInput @join__type(graph: STATS) {
+  """
+  First player reference (will get player2 position). Use eventId for on-field players, or substitutionIndex to reference an incoming player from a queued substitution.
+  """
+  player1: BatchSwapPlayerRef!
+  """
+  Second player reference (will get player1 position). Use eventId for on-field players, or substitutionIndex to reference an incoming player from a queued substitution.
+  """
+  player2: BatchSwapPlayerRef!
+  """
+  Client-chosen ID for the first POSITION_SWAP event
+  """
+  swap1EventId: ID
+  """
+  Client-chosen ID for the second POSITION_SWAP event (child of the first)
+  """
+  swap2EventId: ID
+}
+
+input BatchSwapPlayerRef @join__type(graph: STATS) {
+  """
+  The GameEvent ID for an on-field player
+  """
+  eventId: ID
+  """
+  Index of a substitution in the batch (0-based) to reference the incoming player
+  """
+  substitutionIndex: Int
+}
+
+input BringPlayerOntoFieldInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+  """
+  Position for the player (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Reason for bringing the player on (e.g., LATE_ARRIVAL)
+  """
+  reason: SubstitutionReason
+  """
+  Optional notes about the substitution
+  """
+  notes: String
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event
+  """
+  eventId: ID
+  """
+  Client wall-clock time the player was brought on
+  """
+  occurredAt: DateTime
+}
+
+input CreateCalendarSourceInput @join__type(graph: STATS) {
+  teamId: ID!
+  provider: CalendarProvider! = PLAYMETRICS
+  feedUrl: String!
+  enabled: Boolean
+}
+
+input CreateGameFormatInput @join__type(graph: STATS) {
+  name: String!
+  displayName: String!
+  playersPerTeam: Int!
+  minPlayers: Int
+  maxSubstitutions: Int
+  durationMinutes: Int! = 90
+  allowsSubstitutions: Boolean! = true
+  description: String
+}
+
+input CreateGameInput @join__type(graph: STATS) {
+  homeTeamId: ID!
+  awayTeamId: ID!
+  gameFormatId: ID!
+  duration: Int! = 90
+}
+
+input CreateTeamInput @join__type(graph: STATS) {
+  name: String!
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+}
+
+input CreateUserInput @join__type(graph: STATS) {
+  clerkId: String
+  email: String
+  firstName: String!
+  lastName: String!
+  phone: String
+  dateOfBirth: DateTime
+  passwordHash: String
+}
+
+input EndPeriodInput @join__type(graph: STATS) {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+  """
+  Period identifier to end (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period at end time
+  """
+  periodSecond: Int
+}
+
+input PeriodLineupPlayerInput @join__type(graph: STATS) {
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+  """
+  Position for this period (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+}
+
+input PlayerStatsInput @join__type(graph: STATS) {
+  """
+  Required: Team ID to get player stats for
+  """
+  teamId: ID!
+  """
+  Optional: Filter to a single game
+  """
+  gameId: ID
+  """
+  Optional: Start date for date range filter (e.g., season start)
+  """
+  startDate: DateTime
+  """
+  Optional: End date for date range filter (e.g., season end)
+  """
+  endDate: DateTime
+}
+
+input RecordFormationChangeInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Formation code (e.g., "4-3-3", "3-5-2")
+  """
+  formation: String!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the FORMATION_CHANGE event
+  """
+  eventId: ID
+  """
+  Client wall-clock time the formation change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input RecordGoalInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Player ID for managed team scorer
+  """
+  scorerId: ID
+  """
+  External player name for opponent scorer
+  """
+  externalScorerName: String
+  """
+  External player jersey number
+  """
+  externalScorerNumber: String
+  """
+  Player ID for managed team assister
+  """
+  assisterId: ID
+  """
+  External player name for opponent assister
+  """
+  externalAssisterName: String
+  """
+  External player jersey number for assister
+  """
+  externalAssisterNumber: String
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original goal without recording it again.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the GOAL event
+  """
+  goalEventId: ID
+  """
+  Client-chosen ID for the ASSIST event (child of the goal)
+  """
+  assistEventId: ID
+  """
+  Client wall-clock time the goal was recorded
+  """
+  occurredAt: DateTime
+}
+
+input RecordPositionChangeInput @join__type(graph: STATS) {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+  """
+  The GameEvent ID of the player entry (SUBSTITUTION_IN)
+  """
+  playerEventId: ID!
+  """
+  The new position code (e.g., "CM", "ST", "GK")
+  """
+  newPosition: String!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Reason for position change
+  """
+  reason: String
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the POSITION_CHANGE event
+  """
+  eventId: ID
+  """
+  Client wall-clock time the position change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input RemovePlayerFromFieldInput @join__type(graph: STATS) {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+  """
+  The GameEvent ID of the player to remove (their current on-field event: SUBSTITUTION_IN)
+  """
+  playerEventId: ID!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Reason for removing the player (e.g., INJURY, RED_CARD)
+  """
+  reason: SubstitutionReason
+  """
+  Optional notes about the removal
+  """
+  notes: String
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  eventId: ID
+  """
+  Client wall-clock time the player was removed
+  """
+  occurredAt: DateTime
+}
+
+input SecondHalfLineupPlayerInput @join__type(graph: STATS) {
+  """
+  Player ID for managed roster player
+  """
+  playerId: ID
+  """
+  External player name (for opponents)
+  """
+  externalPlayerName: String
+  """
+  External player jersey number
+  """
+  externalPlayerNumber: String
+  """
+  Position for second half (e.g., "CM", "ST", "GK")
+  """
+  position: String!
+}
+
+input SetSecondHalfLineupInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  Players for second half lineup
+  """
+  lineup: [SecondHalfLineupPlayerInput!]!
+}
+
+input StartPeriodInput @join__type(graph: STATS) {
+  """
+  The game team ID
+  """
+  gameTeamId: ID!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Players to bring onto the field for this period
+  """
+  lineup: [PeriodLineupPlayerInput!]!
+  """
+  Seconds elapsed within the period (defaults to 0 for period start)
+  """
+  periodSecond: Int = 0
+}
+
+input StatsFeaturesInput @join__type(graph: STATS) {
+  """
+  Record that a goal occurred
+  """
+  trackGoals: Boolean!
+  """
+  Record who scored each goal (requires trackGoals)
+  """
+  trackScorer: Boolean!
+  """
+  Record who assisted each goal (requires trackScorer)
+  """
+  trackAssists: Boolean!
+  """
+  Record player substitutions (in/out) for play time
+  """
+  trackSubstitutions: Boolean!
+  """
+  Record player positions during substitutions (requires trackSubstitutions)
+  """
+  trackPositions: Boolean!
+}
+
+input SubstitutePlayerInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  The GameEvent ID of the player being substituted out
+  """
+  playerOutEventId: ID!
+  """
+  Player ID if substituting in a managed roster player
+  """
+  playerInId: ID
+  """
+  External player name if substituting in an opponent player
+  """
+  externalPlayerInName: String
+  """
+  External player number if substituting in an opponent player
+  """
+  externalPlayerInNumber: String
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the SUBSTITUTION_OUT event
+  """
+  subOutEventId: ID
+  """
+  Client-chosen ID for the SUBSTITUTION_IN event, so later queued actions can reference it before it syncs
+  """
+  subInEventId: ID
+  """
+  Client wall-clock time the substitution was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input SwapPositionsInput @join__type(graph: STATS) {
+  gameTeamId: ID!
+  """
+  The GameEvent ID of the first player (will get player2 position)
+  """
+  player1EventId: ID!
+  """
+  The GameEvent ID of the second player (will get player1 position)
+  """
+  player2EventId: ID!
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String!
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int! = 0
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the original result without creating new events.
+  """
+  actionId: ID
+  """
+  Client-chosen ID for the first POSITION_SWAP event
+  """
+  swap1EventId: ID
+  """
+  Client-chosen ID for the second POSITION_SWAP event (child of the first)
+  """
+  swap2EventId: ID
+  """
+  Client wall-clock time the change was confirmed
+  """
+  occurredAt: DateTime
+}
+
+input TeamPositionInput @join__type(graph: STATS) {
+  id: String!
+  name: String!
+  abbreviation: String!
+  x: Float!
+  y: Float!
+}
+
+input TeamStatsInput @join__type(graph: STATS) {
+  """
+  Team ID to get stats for
+  """
+  teamId: ID!
+  """
+  Start date for filtering (inclusive)
+  """
+  startDate: DateTime
+  """
+  End date for filtering (inclusive)
+  """
+  endDate: DateTime
+}
+
+input UpdateGameInput @join__type(graph: STATS) {
+  homeTeamId: ID
+  awayTeamId: ID
+  gameFormatId: ID
+  duration: Int
+  status: GameStatus
+  """
+  Period-relative seconds when status changes (used for timing events)
+  """
+  periodSecond: Int
+  actualStart: DateTime
+  firstHalfEnd: DateTime
+  secondHalfStart: DateTime
+  actualEnd: DateTime
+  """
+  When the game clock was paused (null to unpause)
+  """
+  pausedAt: DateTime
+  """
+  If true, resets the game to SCHEDULED status and clears all timestamps
+  """
+  resetGame: Boolean
+  """
+  If true (with resetGame), also deletes all game events
+  """
+  clearEvents: Boolean
+  """
+  Stats feature overrides for this game (null = use team default)
+  """
+  statsFeatures: StatsFeaturesInput
+  """
+  Client-generated idempotency key. A retry with the same actionId returns the current game without applying the change again.
+  """
+  actionId: ID
+  """
+  Client wall-clock time of the change. The game clock uses it, so a change that syncs late is still timed correctly.
+  """
+  occurredAt: DateTime
+  """
+  Current period when pausing/resuming (e.g. "1", "2"), with periodSecond, to place the stoppage in game time
+  """
+  period: String
+}
+
+input UpdateGameTeamInput @join__type(graph: STATS) {
+  formation: String
+  """
+  Stats feature overrides for this team in this game (null = use game or team default)
+  """
+  statsFeatures: StatsFeaturesInput
+  tacticalNotes: String
+}
+
+input UpdateGoalInput @join__type(graph: STATS) {
+  """
+  The goal event ID to update
+  """
+  gameEventId: ID!
+  """
+  Player ID for managed team scorer
+  """
+  scorerId: ID
+  """
+  External player name for opponent scorer
+  """
+  externalScorerName: String
+  """
+  External player jersey number
+  """
+  externalScorerNumber: String
+  """
+  Player ID for managed team assister
+  """
+  assisterId: ID
+  """
+  External player name for opponent assister
+  """
+  externalAssisterName: String
+  """
+  External player jersey number for assister
+  """
+  externalAssisterNumber: String
+  """
+  Period identifier (e.g., "1", "2", "OT1")
+  """
+  period: String
+  """
+  Seconds elapsed within the period (0-5999)
+  """
+  periodSecond: Int
+  """
+  Set to true to clear the assist
+  """
+  clearAssist: Boolean
+}
+
+input UpdateTeamConfigurationInput @join__type(graph: STATS) {
+  defaultGameFormatId: ID
+  defaultFormation: String
+  defaultGameDuration: Float
+  defaultPlayerCount: Float
+  """
+  Default stats features for this team's games
+  """
+  statsFeatures: StatsFeaturesInput
+  playerNameDisplayFormat: PlayerNameDisplayFormat
+  showJerseyNumber: Boolean
+  jerseyNumberPosition: JerseyNumberPosition
+}
+
+input UpdateTeamInput @join__type(graph: STATS) {
+  name: String
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+}
+
+input UpdateUserInput @join__type(graph: STATS) {
+  clerkId: String
+  email: String
+  firstName: String
+  lastName: String
+  phone: String
+  dateOfBirth: DateTime
+  passwordHash: String
+}
+
+input UpgradeTeamInput @join__type(graph: STATS) {
+  name: String
+  shortName: String
+  description: String
+  homePrimaryColor: String
+  homeSecondaryColor: String
+  awayPrimaryColor: String
+  awaySecondaryColor: String
+  logoUrl: String
+  logo: String
+  colors: String
+  gameFormat: String
+  formation: String
+  customPositions: [TeamPositionInput!]
+  teamId: ID!
+}
+
+input NewQuestion @join__type(graph: VIDEO) @inaccessible {
+  kind: String!
+  message: String!
+  """
+  File names, in the folder `question` of the step
+  """
+  pictures: [String!]!
+  """
+  An object
+  """
+  details: JSON!
+  proposed: JSON
+  """
+  The section of the settings that the answer changes
+  """
+  settingsPath: String!
+}
+
+input NewVideoFile @join__type(graph: VIDEO) {
+  """
+  In bytes
+  """
+  size: Float!
+  """
+  mp4, mov or mkv
+  """
+  extension: String!
+}
+
+input StepOutput @join__type(graph: VIDEO) @inaccessible {
+  name: String!
+  """
+  In bytes
+  """
+  size: Float!
+}
+
+input StepProgressInput @join__type(graph: VIDEO) @inaccessible {
+  done: Float!
+  total: Float
+  note: String! = ""
+}
+
+input StepResult @join__type(graph: VIDEO) @inaccessible {
+  """
+  Whether an earlier result still fitted
+  """
+  reused: Boolean!
+  cacheKey: String!
+  outputs: [StepOutput!]!
+  """
+  Numbers, or null, by name
+  """
+  measurements: JSON!
+  warnings: [String!]!
+}
