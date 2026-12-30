@@ -37,9 +37,11 @@ export class GameVideosResolver {
 
   /** @throws UNAUTHENTICATED, or SERVICE_UNAVAILABLE: an empty list would look like missing film */
   @ResolveField(() => [VideoType], {
+    // Else an error here would take the whole game with it
+    nullable: true,
     description:
       "The film of the caller's own team, the latest first. Empty for whoever " +
-      "is not on a team's staff.",
+      "is not on a team's staff. Null, with an error, if that can't be told.",
   })
   async videos(
     @Parent() { id }: GameType,

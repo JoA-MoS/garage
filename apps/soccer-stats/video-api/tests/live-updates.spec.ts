@@ -1,3 +1,4 @@
+import type { Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import type { INestApplication } from '@nestjs/common';
@@ -296,7 +297,30 @@ describe('live updates of a run', () => {
       return { ids: [first.id, id], workerId };
     };
 
+    /** The id of the run that this begins is known only afterwards. */
+    const beginning = (
+      mutation: 'startRun' | 'rerunFrom',
+      variables: Record<string, unknown>,
+    ): Prepared => {
+      const ids: string[] = [];
+      const work = async () => {
+        const answer = await api.graphql(COACH[mutation], variables);
+        if (answer[mutation]) ids.push(answer[mutation].id);
+        return answer;
+      };
+      return { ids, work };
+    };
+    const tryToClaim = (workerId: string) =>
+      api.worker(WORKER.claimStep, { workerId, free: ['cpu'] });
+
     const CHANGES: Record<string, () => Promise<Prepared>> = {
+      startRun: async () =>
+        beginning('startRun', { videoId: await api.readyVideo() }),
+      rerunFrom: async () => {
+        const { id, lease } = await claimedRun(step('a'));
+        await api.worker(WORKER.completeStep, { lease, result: RESULT });
+        return beginning('rerunFrom', { runId: id, stepId: 'a' });
+      },
       cancelRun: async () => {
         const { id } = await queuedRun();
         return { ids: [id], work: () => cancel(id) };
@@ -314,15 +338,19 @@ describe('live updates of a run', () => {
       claimStep: async () => {
         const { id } = await queuedRun();
         const workerId = await register(step('a'));
-        return { ids: [id], work: () => claim(workerId) };
+        return { ids: [id], work: () => tryToClaim(workerId) };
       },
       'claimStep that puts steps back': async () => {
         const { ids, workerId } = await expiredRuns(1);
-        return { ids, work: () => claim(workerId) };
+        return { ids, work: () => tryToClaim(workerId) };
       },
       'claimStep that finds nothing to do': async () => {
         const { ids, workerId } = await expiredRuns(3);
-        const work = async () => expect(await claim(workerId)).toBeNull();
+        const work = async () => {
+          const answer = await tryToClaim(workerId);
+          expect(answer.claimStep ?? null).toBeNull();
+          return answer;
+        };
         return { ids, work };
       },
       reportProgress: () =>
@@ -331,6 +359,8 @@ describe('live updates of a run', () => {
       completeStep: () => report(WORKER.completeStep, { result: RESULT }),
       failStep: () => report(WORKER.failStep, { error: 'Broken' }),
       releaseStep: () => report(WORKER.releaseStep),
+      saveRunSettings: () =>
+        report(WORKER.saveRunSettings, { changes: { halves: HALVES } }),
     };
 
     it.each(Object.entries(CHANGES))(
@@ -338,43 +368,31 @@ describe('live updates of a run', () => {
       async (_name, prepare) => {
         const { ids, work } = await prepare();
 
-        const [first, ...changed] = await recorded(work);
+        let answer: unknown;
+        const [first, ...changed] = await recorded(async () => {
+          answer = await work();
+        });
+
+        expect(answer).not.toHaveProperty('message');
 
         expect(first).toBe('commit');
         expect(changed.sort()).toEqual(ids.sort());
+        expect(changed).not.toEqual([]);
       },
     );
-
-    it('once startRun and rerunFrom are committed', async () => {
-      const videoId = await api.readyVideo();
-      let id = '';
-      expect(
-        await recorded(async () => {
-          id = (await start(videoId)).id;
-        }),
-      ).toEqual(['commit', id]);
-
-      const { lease } = await claim(await register(step('a')));
-      await api.worker(WORKER.completeStep, { lease, result: RESULT });
-      const variables = { runId: id, stepId: 'a' };
-      expect(
-        await recorded(async () => {
-          const answer = await api.graphql(COACH.rerunFrom, variables);
-          id = answer.rerunFrom.id;
-        }),
-      ).toEqual(['commit', id]);
-    });
 
     it.each(Object.entries(CHANGES))(
       'never when %s is rolled back',
       async (_name, prepare) => {
         const { work } = await prepare();
         const changed = jest.spyOn(RunEvents.prototype, 'changed');
-        jest
+        const commit = jest
           .spyOn(PostgresQueryRunner.prototype, 'commitTransaction')
           .mockRejectedValueOnce(new Error('rolled back'));
 
-        await work().catch(() => undefined);
+        expect(await work()).toHaveProperty('message', 'rolled back');
+        // It got as far as the commit, and tried no other
+        expect(commit).toHaveBeenCalledTimes(1);
 
         expect(changed).not.toHaveBeenCalled();
       },
@@ -534,6 +552,72 @@ describe('live updates of a run', () => {
       await nextWith(second, ({ state }) => state === 'CANCELLED');
       await second.return?.();
       await until(() => listeners() === 0);
+    });
+
+    describe.each([
+      ['access is being checked', 1],
+      ['the run is first being read', 2],
+    ])('who leaves while %s', (_name, held) => {
+      /** Subscribes, and holds that reading of the run until it is released. */
+      const begin = async () => {
+        const { id } = await queuedRun();
+        await quiet();
+        const runs = api.app.get(RunsService);
+        const get = runs.get.bind(runs);
+        let release: () => void = () => undefined;
+        const released = new Promise<void>((resolve) => (release = resolve));
+        let reads = 0;
+        jest.spyOn(runs, 'get').mockImplementation(async (context, runId) => {
+          const run = await get(context, runId);
+          if (++reads === held) await released;
+          return run;
+        });
+        const watching = jest.spyOn(RunEvents.prototype, 'watch');
+
+        const client = connect();
+        const updates = watch(id, client);
+        updates.next().catch(() => undefined);
+        await until(() => reads === held);
+        /** Lets it go on, until it has begun to listen, if only for a moment. */
+        const goOn = async () => {
+          const { results } = watching.mock;
+          const expected = results.length + (held === 1 ? 1 : 0);
+          release();
+          await until(() => results.length === expected);
+          await Promise.all(results.map(({ value }) => value));
+        };
+        return { id, client, updates, goOn };
+      };
+
+      it('is not listened for, if they unsubscribe', async () => {
+        const { id, client, updates, goOn } = await begin();
+
+        await updates.return?.();
+        // The API reads messages in order, so then it knows
+        const other = watch(id, client);
+        await next(other);
+        await other.return?.();
+        await goOn();
+
+        await until(() => listeners() === 0);
+      });
+
+      it('is not listened for, if their connection ends', async () => {
+        const closed = new Promise((resolve) =>
+          api.app
+            .getHttpServer()
+            .once('upgrade', (_request: unknown, socket: Socket) =>
+              socket.once('close', resolve),
+            ),
+        );
+        const { client, goOn } = await begin();
+
+        client.terminate();
+        await closed;
+        await goOn();
+
+        await until(() => listeners() === 0);
+      });
     });
 
     it('can fail without ending, or touching those of another', async () => {

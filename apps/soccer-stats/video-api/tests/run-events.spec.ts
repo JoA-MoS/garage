@@ -3,6 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
 import { PubSub } from 'graphql-subscriptions';
 
+import { PUBSUB_RESUMED } from '@garage/soccer-stats/api-common';
+
 import { RunEvents } from '../src/runs/run-events';
 
 describe('RunEvents', () => {
@@ -110,5 +112,53 @@ describe('RunEvents', () => {
       'no connection',
     );
     expect(pubSub['subscriptions']).toEqual({});
+  });
+
+  describe('watch', () => {
+    const NOTHING = 'nothing yet';
+    let pubSub: PubSub;
+    let items: AsyncIterableIterator<unknown>;
+
+    beforeEach(async () => {
+      pubSub = new PubSub();
+      items = await new RunEvents(pubSub).watch('one');
+    });
+
+    const change = () => pubSub.publish('runUpdated', { runId: 'one' });
+    const soon = <T>(item: Promise<T>) =>
+      Promise.race([item, delay(20, NOTHING)]);
+
+    it('gives one item for all that changed while one was being sent', async () => {
+      await items.next();
+      for (let i = 0; i < 5; i++) await change();
+
+      expect(await soon(items.next())).toMatchObject({ done: false });
+      const next = items.next();
+      expect(await soon(next)).toBe(NOTHING);
+
+      // Whoever waits already hears of the next change too
+      await change();
+      expect(await soon(next)).toMatchObject({ done: false });
+    });
+
+    it('gives an item after events may have been missed', async () => {
+      await items.next();
+      const next = items.next();
+
+      await pubSub.publish(PUBSUB_RESUMED, undefined);
+
+      expect(await soon(next)).toMatchObject({ done: false });
+    });
+
+    it('ends at once, also for whoever waits for an item', async () => {
+      await items.next();
+      const next = items.next();
+
+      await items.return?.();
+
+      expect(await soon(next)).toEqual({ value: undefined, done: true });
+      expect(await soon(items.next())).toMatchObject({ done: true });
+      expect(pubSub['subscriptions']).toEqual({});
+    });
   });
 });

@@ -91,7 +91,8 @@ describe('the schema', () => {
     expect(fields.replace(/"""[^]*?"""/g, '').split(/\s*\n\s*/)).toEqual([
       '',
       'id: ID!',
-      'videos: [Video!]!',
+      // Nullable, or an error in it would take the whole game with it
+      'videos: [Video!]',
       '',
     ]);
     expect(schema).toMatch(

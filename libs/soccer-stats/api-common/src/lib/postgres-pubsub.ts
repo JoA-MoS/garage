@@ -174,12 +174,22 @@ export class PostgresPubSub extends PubSub implements OnModuleDestroy {
   private async listenAgain(): Promise<void> {
     if (this.isTrying) return;
     this.isTrying = true;
+    let hasFailed = false;
     while (this.activeSubscriptionIds.size > 0 && !this.isDestroyed) {
       try {
         await this.connect();
+        this.logger.log('Listens again');
         await super.publish(PUBSUB_RESUMED, undefined);
         break;
-      } catch {
+      } catch (error) {
+        if (!hasFailed) {
+          // Not the message, which can say how to connect
+          const { code, name } = error as Error & { code?: string };
+          this.logger.warn(
+            `Could not listen again, and goes on trying: ${code ?? name}`,
+          );
+        }
+        hasFailed = true;
         await delay(LISTEN_AGAIN_MS, undefined, { ref: false });
       }
     }

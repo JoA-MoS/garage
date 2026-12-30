@@ -1,4 +1,3 @@
-import { EventEmitter, on } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
@@ -43,13 +42,20 @@ export class RunEvents implements OnModuleDestroy {
   }
 
   /**
-   * Gives an item at once, and one for each change from then on. Its values say
-   * nothing. Already listens when it is returned, and until its `return()`.
+   * Gives an item at once, and one after each change from then on; changes that
+   * come before the next item is asked for share one. The items say nothing.
+   * Already listens when it is returned, and until its `return()`.
    */
   async watch(runId: string): Promise<AsyncIterableIterator<unknown>> {
-    const changes = new EventEmitter();
-    const items = on(changes, 'change');
-    const add = () => changes.emit('change');
+    // One flag and no queue: a reading shows all changes before it, so whoever
+    // reads slowly has at most one more to do. At first for the run as it is.
+    let isDue = true;
+    let isEnded = false;
+    let wake: () => void = () => undefined;
+    const add = () => {
+      isDue = true;
+      wake();
+    };
 
     const subscriptions: number[] = [];
     const stop = () => {
@@ -68,15 +74,22 @@ export class RunEvents implements OnModuleDestroy {
       throw error;
     }
 
-    add();
     // Not an async generator: its return() would wait for the next change, so
     // whoever leaves a quiet run would be listened for until then
     const watched: AsyncIterableIterator<unknown> = {
       [Symbol.asyncIterator]: () => watched,
-      next: () => items.next(),
+      next: async () => {
+        while (!isDue && !isEnded) {
+          await new Promise<void>((resolve) => (wake = resolve));
+        }
+        // Before the run is read, so that a change meanwhile counts again
+        isDue = false;
+        return { value: undefined, done: isEnded };
+      },
       return: async () => {
         stop();
-        await items.return?.();
+        isEnded = true;
+        wake();
         return { value: undefined, done: true };
       },
     };

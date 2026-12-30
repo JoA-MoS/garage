@@ -90,9 +90,9 @@ scalar federation__FieldSet
 type Game @key(fields: "id") {
   id: ID!
   """
-  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff.
+  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff. Null, with an error, if that can't be told.
   """
-  videos: [Video!]!
+  videos: [Video!]
 }
 
 directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION

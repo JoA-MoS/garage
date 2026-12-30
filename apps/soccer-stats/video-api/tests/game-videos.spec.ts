@@ -72,9 +72,20 @@ describe('Game.videos', () => {
     api.stats.status = 500;
 
     // Someone the API has not met, or it would remember their teams
-    expect(
-      await api.graphql(GAMES, games(api.game.id), randomUUID()),
-    ).toMatchObject({ error: { code: 'SERVICE_UNAVAILABLE' } });
+    const { data, errors } = await api.ask(
+      api.authorizationOf(randomUUID()),
+      GAMES,
+      games(api.game.id),
+    );
+
+    // The game stays, or the gateway would leave its page empty
+    expect(data).toEqual({ _entities: [{ id: api.game.id, videos: null }] });
+    expect(errors).toEqual([
+      expect.objectContaining({
+        path: ['_entities', 0, 'videos'],
+        extensions: expect.objectContaining({ code: 'SERVICE_UNAVAILABLE' }),
+      }),
+    ]);
   });
 
   it('is empty for what is no id, and for a game without film', async () => {

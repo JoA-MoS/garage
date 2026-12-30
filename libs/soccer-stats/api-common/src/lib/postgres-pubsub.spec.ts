@@ -237,15 +237,27 @@ describe('PostgresPubSub', () => {
         void pubSub.subscribe(PUBSUB_RESUMED, () => resolve());
       });
       await pubSub.subscribe('game-event', onMessage);
-      factory.mockImplementationOnce(() => {
-        throw new Error('db down');
+      const failure = Object.assign(new Error('secret-message'), {
+        code: 'ECONNREFUSED',
       });
+      for (let i = 0; i < 2; i++) {
+        factory.mockImplementationOnce(() => {
+          throw failure;
+        });
+      }
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+      const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
 
       giveUp(created[0]);
       await resumed;
       await pubSub.publish('game-event', { seq: 1 });
 
-      expect(factory).toHaveBeenCalledTimes(3);
+      expect(factory).toHaveBeenCalledTimes(4);
+      // Once each, however long it took
+      expect(warn.mock.calls).toEqual([
+        ['Could not listen again, and goes on trying: ECONNREFUSED'],
+      ]);
+      expect(log.mock.calls).toEqual([['Listens again']]);
       expect(created[0].close).toHaveBeenCalledTimes(1);
       expect(onMessage).toHaveBeenCalledWith({ seq: 1 });
       await pubSub.onModuleDestroy();

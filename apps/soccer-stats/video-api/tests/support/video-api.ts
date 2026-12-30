@@ -72,8 +72,8 @@ export async function startVideoApi() {
   const rivals = randomUUID();
   const game = { id: randomUUID(), playersPerTeam: 7 };
 
-  /** Gives the data, or the first error. */
-  const send = async (
+  /** Gives the whole answer. */
+  const ask = async (
     authorization: string,
     query: string,
     variables: Record<string, unknown>,
@@ -83,7 +83,16 @@ export async function startVideoApi() {
       headers: { 'content-type': 'application/json', authorization },
       body: JSON.stringify({ query, variables }),
     });
-    const { data, errors } = await response.json();
+    return response.json();
+  };
+
+  /** Gives the data, or the first error. */
+  const send = async (
+    authorization: string,
+    query: string,
+    variables: Record<string, unknown>,
+  ) => {
+    const { data, errors } = await ask(authorization, query, variables);
     return errors
       ? { error: errors[0].extensions, message: errors[0].message }
       : data;
@@ -131,8 +140,13 @@ export async function startVideoApi() {
       return app.get(DataSource);
     },
 
+    /** Gives the data and the errors, as a gateway gets them. */
+    ask,
+
     /** Gives the data, or the first error. */
     send,
+
+    authorizationOf,
 
     /** Asks as a coach of `coachOf`. Gives the data, or the first error. */
     graphql: (
