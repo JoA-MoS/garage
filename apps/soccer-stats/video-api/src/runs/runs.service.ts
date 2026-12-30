@@ -23,6 +23,7 @@ import { VideosService } from '../videos/videos.service';
 
 import { assertObject } from './input-validation';
 import { RunError } from './run-error';
+import { RunEvents } from './run-events';
 import { runState } from './run-state';
 
 const NOW = () => 'clock_timestamp()';
@@ -30,6 +31,8 @@ const NOW = () => 'clock_timestamp()';
 /**
  * What a coach does with runs. Each method first checks the team of the run's
  * video, and says FORBIDDEN also about what does not exist.
+ *
+ * Each change is announced once it is committed.
  *
  * Locks are taken in the order that queue.service.ts explains.
  */
@@ -41,6 +44,7 @@ export class RunsService {
     private readonly stats: StatsClient,
     private readonly videos: VideosService,
     private readonly settings: SettingsService,
+    private readonly events: RunEvents,
   ) {}
 
   async get(context: FilmContext, id: string): Promise<Run> {
@@ -70,7 +74,7 @@ export class RunsService {
   /** A running step keeps its lease, for its worker may still be writing. */
   async cancel(context: FilmContext, id: string): Promise<Run> {
     await this.find(context, id);
-    return this.dataSource.transaction(async (manager) => {
+    return this.change(async (manager) => {
       const run = await lockRun(manager, id);
       if (!UNFINISHED.includes(run.state)) throw new RunError('RUN_FINISHED');
 
@@ -114,7 +118,7 @@ export class RunsService {
     // The worker checks the rest, and asks again if it can't use the answer
     assertObject('answer', answer);
 
-    return this.dataSource.transaction(async (manager) => {
+    return this.change(async (manager) => {
       await lockRun(manager, runId);
       const steps = await manager.findBy(StepRun, { runId });
       const step = steps.find(({ id }) => id === stepRunId);
@@ -140,6 +144,15 @@ export class RunsService {
     });
   }
 
+  /** Does `work` in a transaction, and announces the run that it gives. */
+  private async change(
+    work: (manager: EntityManager) => Promise<Run>,
+  ): Promise<Run> {
+    const run = await this.dataSource.transaction(work);
+    this.events.changed(run.id);
+    return run;
+  }
+
   private async find(
     context: FilmContext,
     id: string,
@@ -162,7 +175,7 @@ export class RunsService {
       teamId,
     );
 
-    return this.dataSource.transaction(async (manager) => {
+    return this.change(async (manager) => {
       const video = await lockVideo(manager, videoId);
       if (!video) throw new AccessError('FORBIDDEN');
       if (video.state !== VideoState.READY) {

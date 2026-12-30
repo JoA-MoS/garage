@@ -32,6 +32,10 @@ export const COACH = {
   }`,
 };
 
+export const RUN_UPDATED = `subscription ($id: ID!) {
+  runUpdated(runId: $id) { ${RUN_FIELDS} }
+}`;
+
 export const WORKER = {
   registerWorker: `mutation ($name: String!, $manifest: JSON!, $resources: [Resource!]!) {
     registerWorker(name: $name, manifest: $manifest, resources: $resources)

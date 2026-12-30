@@ -8,6 +8,7 @@ import {
   Query,
   ResolveField,
   Resolver,
+  Subscription,
 } from '@nestjs/graphql';
 
 import type { FilmContext } from '../access/film-access.service';
@@ -19,6 +20,7 @@ import { mediaLink } from '../media/signed-links';
 import { FilmLoaders } from '../videos/film-loaders';
 import { VideoType } from '../videos/video.types';
 
+import { RunEvents } from './run-events';
 import { QuestionType, RunStepType, RunType } from './run.types';
 import { RunsService } from './runs.service';
 
@@ -31,6 +33,7 @@ import { RunsService } from './runs.service';
 export class RunsResolver {
   constructor(
     private readonly runs: RunsService,
+    private readonly events: RunEvents,
     private readonly loaders: FilmLoaders,
   ) {}
 
@@ -80,6 +83,28 @@ export class RunsResolver {
     @Args('answer', { type: () => Json }) answer: unknown,
   ): Promise<RunType> {
     return this.runs.answer(context, id, answer);
+  }
+
+  @Subscription(() => RunType, {
+    description:
+      'The run as it is now, and again after each change, at most about once a second',
+    // Reads the run for each item. If that fails, only this item is an error.
+    resolve(
+      this: RunsResolver,
+      _item: unknown,
+      { runId }: { runId: string },
+      context: FilmContext,
+    ) {
+      return this.runs.get(context, runId);
+    },
+  })
+  async runUpdated(
+    @Context() context: FilmContext,
+    @Args('runId', { type: () => ID }) runId: string,
+  ): Promise<AsyncIterableIterator<unknown>> {
+    // Decides access, for as long as the connection lasts
+    await this.runs.get(context, runId);
+    return this.events.watch(runId);
   }
 
   @ResolveField(() => [RunStepType], {

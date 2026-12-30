@@ -9,6 +9,7 @@ import {
 import { AccessError } from '../access/access-error';
 import { AccessModule } from '../access/access.module';
 import { FilmAccess, FilmContext } from '../access/film-access.service';
+import { GameType } from '../videos/game-videos.resolver';
 
 import { API_PREFIX, getFederationEnabled } from './environment';
 
@@ -25,6 +26,8 @@ export const videoGraphQL = GraphQLModule.forRootAsync<SubgraphDriverConfig>({
   useFactory: (access: FilmAccess) => ({
     path: `/${API_PREFIX}/graphql`,
     autoSchemaFile: { federation: 2 },
+    // No operation leads to it: only a gateway asks for it
+    buildSchemaOptions: { orphanedTypes: [GameType] },
     federationEnabled: getFederationEnabled(),
     playground: false,
     subscriptions: {

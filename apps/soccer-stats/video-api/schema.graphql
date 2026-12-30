@@ -19,7 +19,12 @@ extend schema
 schema {
   query: Query
   mutation: Mutation
+  subscription: Subscription
 }
+
+scalar _Any
+
+union _Entity = Game
 
 type _Service {
   sdl: String
@@ -81,6 +86,14 @@ directive @extends on OBJECT | INTERFACE
 directive @external on OBJECT | FIELD_DEFINITION
 
 scalar federation__FieldSet
+
+type Game @key(fields: "id") {
+  id: ID!
+  """
+  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff.
+  """
+  videos: [Video!]!
+}
 
 directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION
 
@@ -228,6 +241,7 @@ type Query {
 }
 
 extend type Query {
+  _entities(representations: [_Any!]!): [_Entity]!
   _service: _Service!
 }
 
@@ -368,6 +382,13 @@ enum StepState {
   REUSED
   FAILED
   CANCELLED
+}
+
+type Subscription {
+  """
+  The run as it is now, and again after each change, at most about once a second
+  """
+  runUpdated(runId: ID!): Run!
 }
 
 directive @tag(

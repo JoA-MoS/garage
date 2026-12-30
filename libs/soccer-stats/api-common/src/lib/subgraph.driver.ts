@@ -41,11 +41,12 @@ export class SubgraphDriver extends ApolloFederationDriver {
       buildSubgraphSchema([module]),
     );
     const { _service, _entities } = schema.getQueryType()?.getFields() ?? {};
-    if (!_service) throw new Error('The schema has no _service');
+    if (!_service || !_entities) {
+      throw new Error('The schema has no _service or no _entities');
+    }
 
-    // An API has no `_entities` while none of its types has a @key
-    if (!options.federationEnabled) refuse([_service, _entities]);
-    else if (_entities) separateLookups(_entities);
+    if (options.federationEnabled) separateLookups(_entities);
+    else refuse([_service, _entities]);
     return schema;
   }
 
@@ -59,10 +60,8 @@ export class SubgraphDriver extends ApolloFederationDriver {
  * Leaves the schema as it is, but answers `_service` and `_entities` with an
  * error. Neither may be null, so GraphQL stops at the first one it meets.
  */
-function refuse(fields: (QueryField | undefined)[]) {
+function refuse(fields: QueryField[]) {
   for (const field of fields) {
-    if (!field) continue;
-
     field.resolve = () => {
       throw new GraphQLError('Federation is turned off on this server', {
         extensions: { code: 'FEDERATION_DISABLED' },

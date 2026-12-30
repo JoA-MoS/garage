@@ -28,6 +28,7 @@ import {
   assertTexts,
 } from './input-validation';
 import { QueueError } from './queue-error';
+import { RunEvents } from './run-events';
 import { nowReady, runState } from './run-state';
 
 const MAX_TRIES = 3;
@@ -94,12 +95,16 @@ interface Leased {
   videoId: string;
 }
 
-/** Hands the steps of runs to workers, and takes in what they report. */
+/**
+ * Hands the steps of runs to workers, and takes in what they report. Announces
+ * the runs that this changes, once it is committed.
+ */
 @Injectable()
 export class QueueService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly settings: SettingsService,
+    private readonly events: RunEvents,
   ) {}
 
   /**
@@ -135,20 +140,27 @@ export class QueueService {
    */
   async claim(workerId: string, free: Resource[]): Promise<Claim | null> {
     if (!isUuid(workerId)) throw new QueueError('UNKNOWN_WORKER');
-    return this.dataSource.transaction(async (manager) => {
+    const changed = new Set<string>();
+    const claim = await this.dataSource.transaction(async (manager) => {
       // Also makes the claims of one worker take turns, or two at once could
       // give it two runs
       const worker = await markSeen(manager, workerId);
       if (!worker) throw new QueueError('UNKNOWN_WORKER');
 
       const current = await lockCurrentRun(manager, workerId);
-      await putBackExpired(manager);
+      for (const id of await putBackExpired(manager)) changed.add(id);
       const runId =
         current && (await isBusy(manager, current))
           ? current
           : await lockNextRun(manager, workerId);
-      return runId ? startStep(manager, worker, runId, free) : null;
+      const started = runId
+        ? await startStep(manager, worker, runId, free)
+        : null;
+      if (started) changed.add(started.runId);
+      return started;
     });
+    for (const id of changed) this.events.changed(id);
+    return claim;
   }
 
   /**
@@ -288,27 +300,35 @@ export class QueueService {
     { evenIfCancelled = false, locksVideo = false } = {},
   ): Promise<T> {
     if (!isUuid(lease)) throw new QueueError('LEASE_LOST');
-    return this.dataSource.transaction(async (manager) => {
-      const [run] = await manager.query(
-        `SELECT run.id, run."videoId", run."workerId" FROM runs run
+    const { runId, result } = await this.dataSource.transaction(
+      async (manager) => {
+        const [run] = await manager.query(
+          `SELECT run.id, run."videoId", run."workerId" FROM runs run
          JOIN step_runs step ON step."runId" = run.id WHERE step.lease = $1`,
-        [lease],
-      );
-      if (!run) throw new QueueError('LEASE_LOST');
+          [lease],
+        );
+        if (!run) throw new QueueError('LEASE_LOST');
 
-      if (locksVideo) await lockVideo(manager, run.videoId);
-      if (run.workerId) await markSeen(manager, run.workerId);
-      await manager.query(`SELECT FROM runs WHERE id = $1 FOR UPDATE`, [
-        run.id,
-      ]);
+        if (locksVideo) await lockVideo(manager, run.videoId);
+        if (run.workerId) await markSeen(manager, run.workerId);
+        await manager.query(`SELECT FROM runs WHERE id = $1 FOR UPDATE`, [
+          run.id,
+        ]);
 
-      // Again, for it may have been lost while this waited
-      const step = await manager.findOneBy(StepRun, { lease });
-      if (!step || (step.state === StepState.CANCELLED && !evenIfCancelled)) {
-        throw new QueueError('LEASE_LOST');
-      }
-      return work({ manager, step, videoId: run.videoId });
-    });
+        // Again, for it may have been lost while this waited
+        const step = await manager.findOneBy(StepRun, { lease });
+        if (!step || (step.state === StepState.CANCELLED && !evenIfCancelled)) {
+          throw new QueueError('LEASE_LOST');
+        }
+        return {
+          runId: step.runId,
+          result: await work({ manager, step, videoId: run.videoId }),
+        };
+      },
+    );
+    // Also for a heartbeat: it ends `waitingForWorker`
+    this.events.changed(runId);
+    return result;
   }
 }
 
@@ -375,8 +395,10 @@ async function lockNextRun(
  * Takes back steps whose worker has not been heard from, and frees the runs of
  * workers that are gone. Skips a run that is locked: its worker may be
  * reporting just now, which renews the lease.
+ *
+ * @returns the runs whose steps it changed
  */
-async function putBackExpired(manager: EntityManager): Promise<void> {
+async function putBackExpired(manager: EntityManager): Promise<Set<string>> {
   const locked: { id: string }[] = await manager.query(
     `SELECT run.id FROM runs run
      WHERE EXISTS (SELECT FROM step_runs step WHERE step."runId" = run.id
@@ -384,7 +406,7 @@ async function putBackExpired(manager: EntityManager): Promise<void> {
      OR (${UNFINISHED} AND ${isSilent})
      FOR UPDATE OF run SKIP LOCKED`,
   );
-  if (!locked.length) return;
+  if (!locked.length) return new Set();
   const runIds = locked.map(({ id }) => id);
 
   // Read only now: a report may have come just before the lock
@@ -406,9 +428,8 @@ async function putBackExpired(manager: EntityManager): Promise<void> {
       });
     }
   }
-  for (const runId of new Set(expired.map((step) => step.runId))) {
-    await settle(manager, runId);
-  }
+  const changed = new Set(expired.map((step) => step.runId));
+  for (const runId of changed) await settle(manager, runId);
 
   await manager.query(
     `UPDATE runs run SET "workerId" = NULL, "updatedAt" = now()
@@ -418,6 +439,7 @@ async function putBackExpired(manager: EntityManager): Promise<void> {
        WHERE held."workerId" = run."workerId" AND step.lease IS NOT NULL)`,
     [runIds],
   );
+  return changed;
 }
 
 /** Leases the run's first ready step that a free resource can run. */

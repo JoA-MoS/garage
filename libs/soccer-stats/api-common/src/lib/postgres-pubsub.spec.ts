@@ -1,11 +1,13 @@
 import { EventEmitter } from 'events';
 
+import { Logger } from '@nestjs/common';
 import { PubSub } from 'graphql-subscriptions';
 import type { Subscriber } from 'pg-listen';
 
 import {
   PostgresPubSub,
   PUBSUB_NOTIFY_CHANNEL,
+  PUBSUB_RESUMED,
   type PubSubRelayMessage,
 } from './postgres-pubsub';
 
@@ -184,6 +186,95 @@ describe('PostgresPubSub', () => {
     await pubSub.onModuleDestroy();
 
     expect(factory).not.toHaveBeenCalled();
+  });
+
+  it('says when it listens again after a short loss, but not at first', async () => {
+    const { factory, created } = createSubscriberFactory();
+    const pubSub = new PostgresPubSub(factory);
+    const onResumed = jest.fn();
+    await pubSub.subscribe(PUBSUB_RESUMED, onResumed);
+    expect(onResumed).not.toHaveBeenCalled();
+
+    // As pg-listen does once it has reconnected
+    created[0].events.emit('connected');
+
+    expect(onResumed).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes a connection that comes after it was given up', async () => {
+    const { factory, created } = createSubscriberFactory();
+    factory.mockImplementationOnce(() => {
+      const failing = createFakeSubscriber();
+      failing.connect = jest.fn().mockRejectedValue(new Error('db down'));
+      created.push(failing);
+      return failing;
+    });
+    const pubSub = new PostgresPubSub(factory);
+    await expect(pubSub.publish('game-event', {})).rejects.toThrow('db down');
+    await pubSub.publish('game-event', {});
+
+    // pg-listen has gone on trying by itself
+    created[0].events.emit('connected');
+
+    expect(created[0].close).toHaveBeenCalledTimes(2);
+    expect(created[1].close).not.toHaveBeenCalled();
+  });
+
+  describe('when pg-listen gives up', () => {
+    const giveUp = (subscriber: FakeSubscriber) =>
+      subscriber.events.emit('error', new Error('given up'));
+
+    beforeEach(() => {
+      jest.spyOn(Logger.prototype, 'error').mockImplementation();
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('listens again with keepListening, however often it takes', async () => {
+      const { factory, created } = createSubscriberFactory();
+      const pubSub = new PostgresPubSub(factory, { keepListening: true });
+      const onMessage = jest.fn();
+      const resumed = new Promise<void>((resolve) => {
+        void pubSub.subscribe(PUBSUB_RESUMED, () => resolve());
+      });
+      await pubSub.subscribe('game-event', onMessage);
+      factory.mockImplementationOnce(() => {
+        throw new Error('db down');
+      });
+
+      giveUp(created[0]);
+      await resumed;
+      await pubSub.publish('game-event', { seq: 1 });
+
+      expect(factory).toHaveBeenCalledTimes(3);
+      expect(created[0].close).toHaveBeenCalledTimes(1);
+      expect(onMessage).toHaveBeenCalledWith({ seq: 1 });
+      await pubSub.onModuleDestroy();
+    });
+
+    it('does not listen again for nobody', async () => {
+      const { factory, created } = createSubscriberFactory();
+      const pubSub = new PostgresPubSub(factory, { keepListening: true });
+      await pubSub.publish('game-event', {});
+
+      giveUp(created[0]);
+      await flushPromises();
+
+      expect(factory).toHaveBeenCalledTimes(1);
+      await pubSub.onModuleDestroy();
+    });
+
+    it('leaves it at that by default', async () => {
+      const { factory, created } = createSubscriberFactory();
+      const pubSub = new PostgresPubSub(factory);
+      await pubSub.subscribe('game-event', jest.fn());
+
+      giveUp(created[0]);
+      await flushPromises();
+
+      expect(factory).toHaveBeenCalledTimes(1);
+      expect(created[0].close).not.toHaveBeenCalled();
+      await pubSub.onModuleDestroy();
+    });
   });
 
   /**

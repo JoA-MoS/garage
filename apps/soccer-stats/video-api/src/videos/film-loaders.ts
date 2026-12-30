@@ -2,7 +2,14 @@ import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import { DataSource, In } from 'typeorm';
 
-import { GameSettings, Question, Run, StepRun, Worker } from '../entities';
+import {
+  GameSettings,
+  Question,
+  Run,
+  StepRun,
+  Video,
+  Worker,
+} from '../entities';
 
 /** How long after its last call a worker still counts as there. */
 const SEEN_SECONDS = 60;
@@ -12,11 +19,21 @@ const SEEN_SECONDS = 60;
  *
  * These only batch and keep nothing. So one set serves every request, and a
  * live update or a second mutation in a request reads the rows as they are now.
- * They check nobody's access: ask only for what belongs to a checked video.
+ * They check nobody's access: ask only for what belongs to a checked video, and
+ * check each of `videosOfGame`.
  */
 @Injectable()
 export class FilmLoaders {
   constructor(private readonly dataSource: DataSource) {}
+
+  /** By game, the latest first: those of both teams. */
+  readonly videosOfGame = batch<string, Video[]>(async (ids) => {
+    const found = await this.dataSource.manager.find(Video, {
+      where: { gameId: In(ids) },
+      order: { createdAt: 'DESC', id: 'ASC' },
+    });
+    return (id) => found.filter(({ gameId }) => gameId === id);
+  });
 
   /** By video. */
   readonly settings = batch<string, GameSettings | undefined>(async (ids) => {

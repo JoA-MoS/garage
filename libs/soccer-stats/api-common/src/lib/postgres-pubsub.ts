@@ -1,8 +1,19 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { PubSub } from 'graphql-subscriptions';
 import type { Subscriber } from 'pg-listen';
 
 export const PUBSUB_NOTIFY_CHANNEL = 'graphql_pubsub_events';
+
+/**
+ * Published in this process only, once it listens again after it lost its
+ * connection. Events may have been missed, so subscribers should look again.
+ */
+export const PUBSUB_RESUMED = 'pubsub_resumed';
+
+/** Between attempts to listen again, with `keepListening`. */
+const LISTEN_AGAIN_MS = 1_000;
 
 /** How long the LISTEN connection stays open after it was last needed. */
 export const DEFAULT_IDLE_RELEASE_MS = 60_000;
@@ -21,6 +32,11 @@ export type PgListenSubscriberFactory = () => Subscriber<PubSubChannelEvents>;
 
 export interface PostgresPubSubOptions {
   idleReleaseMs?: number;
+  /**
+   * pg-listen reconnects by itself, but only for 3 s; then this instance would
+   * hear nothing more. With this, it goes on trying while anyone is subscribed.
+   */
+  keepListening?: boolean;
 }
 
 interface ListenSession {
@@ -46,9 +62,12 @@ interface ListenSession {
 export class PostgresPubSub extends PubSub implements OnModuleDestroy {
   private readonly logger = new Logger(PostgresPubSub.name);
   private readonly idleReleaseMs: number;
+  private readonly keepListening: boolean;
   private readonly activeSubscriptionIds = new Set<number>();
   private session: ListenSession | undefined;
   private releaseTimer: NodeJS.Timeout | undefined;
+  private isTrying = false;
+  private isDestroyed = false;
 
   constructor(
     private readonly createSubscriber: PgListenSubscriberFactory,
@@ -56,6 +75,9 @@ export class PostgresPubSub extends PubSub implements OnModuleDestroy {
   ) {
     super();
     this.idleReleaseMs = options.idleReleaseMs ?? DEFAULT_IDLE_RELEASE_MS;
+    this.keepListening = options.keepListening ?? false;
+    // Node warns of a leak at the eleventh subscriber, but any number is fine
+    this.ee.setMaxListeners(0);
   }
 
   async connect(): Promise<void> {
@@ -109,12 +131,15 @@ export class PostgresPubSub extends PubSub implements OnModuleDestroy {
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.isDestroyed = true;
     this.cancelRelease();
     await this.release();
   }
 
   private openSession(): ListenSession {
     const subscriber = this.createSubscriber();
+    const isCurrent = () => this.session?.subscriber === subscriber;
+    let isListening = false;
     subscriber.notifications.on(PUBSUB_NOTIFY_CHANNEL, (message) => {
       void super.publish(message.triggerName, message.payload);
     });
@@ -122,13 +147,43 @@ export class PostgresPubSub extends PubSub implements OnModuleDestroy {
     // 'error' event would crash the process.
     subscriber.events.on('error', (error) => {
       this.logger.error(`LISTEN connection error: ${error.message}`);
+      if (this.keepListening && isCurrent()) {
+        this.session = undefined;
+        void subscriber.close().catch(() => undefined);
+        void this.listenAgain();
+      }
+    });
+    subscriber.events.on('connected', () => {
+      if (!isCurrent()) {
+        // pg-listen goes on for a while with a connection we have given up
+        void subscriber.close().catch(() => undefined);
+      } else if (isListening) {
+        void super.publish(PUBSUB_RESUMED, undefined);
+      }
     });
 
     const ready = subscriber
       .connect()
       .then(() => subscriber.listenTo(PUBSUB_NOTIFY_CHANNEL))
-      .then(() => undefined);
+      .then(() => {
+        isListening = true;
+      });
     return { subscriber, ready };
+  }
+
+  private async listenAgain(): Promise<void> {
+    if (this.isTrying) return;
+    this.isTrying = true;
+    while (this.activeSubscriptionIds.size > 0 && !this.isDestroyed) {
+      try {
+        await this.connect();
+        await super.publish(PUBSUB_RESUMED, undefined);
+        break;
+      } catch {
+        await delay(LISTEN_AGAIN_MS, undefined, { ref: false });
+      }
+    }
+    this.isTrying = false;
   }
 
   private scheduleRelease(): void {

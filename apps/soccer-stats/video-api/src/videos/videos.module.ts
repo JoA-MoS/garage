@@ -7,6 +7,7 @@ import { MediaController } from '../media/media.controller';
 import { FilmFiles } from '../storage/film-files';
 
 import { FilmLoaders } from './film-loaders';
+import { GameVideosResolver } from './game-videos.resolver';
 import { SettingsService } from './settings.service';
 import { UploadCleaner } from './upload-cleaner';
 import { UploadLocks } from './upload-locks';
@@ -23,6 +24,7 @@ import { VideosService } from './videos.service';
       useFactory: () => new FilmFiles(getFilmDataFolder()),
     },
     FilmLoaders,
+    GameVideosResolver,
     JsonScalar,
     SettingsService,
     UploadCleaner,

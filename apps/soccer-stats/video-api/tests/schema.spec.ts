@@ -38,6 +38,7 @@ describe('the schema', () => {
     };
     const namesIn = (schema: GraphQLSchema) =>
       Object.keys(schema.getTypeMap()).sort();
+    const stats = subgraph('stats', '../api/schema.graphql');
     const video = subgraph('video', 'schema.graphql');
 
     it("shows people none of the worker's mutations", () => {
@@ -57,7 +58,8 @@ describe('the schema', () => {
     });
 
     it('shows people no type that only the worker uses', () => {
-      const schema = join(video);
+      // With stats, for only its operations lead to a Game
+      const schema = join(stats, video);
 
       // A schema made anew from the operations has only what they use
       const { query, mutation, subscription, directives } = schema.toConfig();
@@ -71,13 +73,30 @@ describe('the schema', () => {
     });
 
     it('works, and changes nothing that stats offers', () => {
-      const stats = subgraph('stats', '../api/schema.graphql');
       const both = join(stats, video);
 
       expect(namesIn(both)).toEqual(
         [...new Set([...namesIn(join(stats)), ...namesIn(join(video))])].sort(),
       );
     });
+  });
+
+  it("adds film to the stats API's games, and claims nothing else of them", () => {
+    const schema = read('schema.graphql');
+
+    expect(schema).toMatch(/^union _Entity = Game$/m);
+    const [, fields] = /^type Game @key\(fields: "id"\) \{(.*?)^\}/ms.exec(
+      schema,
+    ) as RegExpExecArray;
+    expect(fields.replace(/"""[^]*?"""/g, '').split(/\s*\n\s*/)).toEqual([
+      '',
+      'id: ID!',
+      'videos: [Video!]!',
+      '',
+    ]);
+    expect(schema).toMatch(
+      /^type Subscription \{[^{}]*?runUpdated\(runId: ID!\): Run!\n\}/m,
+    );
   });
 
   it('lets a gateway look up nothing private', () => {

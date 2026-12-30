@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { PubSubModule } from '@garage/soccer-stats/api-common';
+
 import { schemaOptions } from '../database/schema-options';
 import { RunsModule } from '../runs/runs.module';
 import { VideosModule } from '../videos/videos.module';
 
 import { AppController } from './app.controller';
-import { getDatabaseConnection } from './environment';
+import { getDatabaseConnection, getPgListenConnection } from './environment';
 import { videoGraphQL } from './video-graphql';
 
 @Module({
@@ -19,6 +21,7 @@ import { videoGraphQL } from './video-graphql';
         migrationsRun: true,
       }),
     }),
+    PubSubModule.forRoot(getPgListenConnection, { keepListening: true }),
     videoGraphQL,
     VideosModule,
     RunsModule,

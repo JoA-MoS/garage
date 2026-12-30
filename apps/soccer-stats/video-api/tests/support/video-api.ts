@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Client, createClient } from 'graphql-ws';
 import { DataSource } from 'typeorm';
 
 import { AppModule } from '../../src/app/app.module';
@@ -88,6 +89,29 @@ export async function startVideoApi() {
       : data;
   };
 
+  /** Signs in a coach of `coachOf`, about whom stats answers from now on. */
+  const authorizationOf = (coachOf: string) => {
+    stats.answer = {
+      data: {
+        ...viewerAnswer(membership(coachOf, 'COACH')).data,
+        my: { user: { id: OWNER } },
+        game: {
+          id: game.id,
+          format: { playersPerTeam: game.playersPerTeam },
+          teams: [
+            { teamId: rivals, team: { name: 'Bears' } },
+            { teamId: team, team: { name: 'Lions' } },
+          ],
+        },
+        team: {
+          roster: api.numbers.map((jerseyNumber) => ({ jerseyNumber })),
+        },
+      },
+    };
+    // One person for each team, for the API remembers people's teams
+    return `Bearer ${signIn.tokenFor(`coach-of-${coachOf}`)}`;
+  };
+
   const api = {
     /** The shirt numbers on the team's roster. */
     numbers: ['7', '12'],
@@ -107,33 +131,40 @@ export async function startVideoApi() {
       return app.get(DataSource);
     },
 
+    /** Gives the data, or the first error. */
+    send,
+
     /** Asks as a coach of `coachOf`. Gives the data, or the first error. */
-    async graphql(
+    graphql: (
+      query: string,
+      variables: Record<string, unknown>,
+      coachOf = team,
+    ) => send(authorizationOf(coachOf), query, variables),
+
+    /** A websocket, as the gateway opens one, for a coach of `coachOf`. */
+    connect: (authorization = authorizationOf(team)): Client =>
+      createClient({
+        url: `${api.url.replace('http', 'ws')}/api/graphql`,
+        connectionParams: { authorization },
+        retryAttempts: 0,
+      }),
+
+    /** The first update, or the error with which it was refused. */
+    async firstUpdate(
       query: string,
       variables: Record<string, unknown>,
       coachOf = team,
     ) {
-      stats.answer = {
-        data: {
-          ...viewerAnswer(membership(coachOf, 'COACH')).data,
-          my: { user: { id: OWNER } },
-          game: {
-            id: game.id,
-            format: { playersPerTeam: game.playersPerTeam },
-            teams: [
-              { teamId: rivals, team: { name: 'Bears' } },
-              { teamId: team, team: { name: 'Lions' } },
-            ],
-          },
-          team: {
-            roster: api.numbers.map((jerseyNumber) => ({ jerseyNumber })),
-          },
-        },
-      };
-      // One person for each team, for the API remembers people's teams
-      const token = signIn.tokenFor(`coach-of-${coachOf}`);
-      return send(`Bearer ${token}`, query, variables);
+      const client = api.connect(authorizationOf(coachOf));
+      try {
+        return await nextOf(client.iterate({ query, variables }));
+      } finally {
+        await client.dispose();
+      }
     },
+
+    /** Another process of the API, on the same database. Close it yourself. */
+    startAnother: start,
 
     /** Asks as the video worker. */
     worker: (query: string, variables: Record<string, unknown>) =>
@@ -215,6 +246,25 @@ export async function startVideoApi() {
     },
   };
   return api;
+}
+
+/** The next update's data, or the first error, as `send` gives them. */
+export async function nextOf(updates: AsyncIterableIterator<unknown>) {
+  const errorOf = ([{ extensions, message }]: Failure[]) => ({
+    error: extensions,
+    message,
+  });
+  try {
+    const { value } = await updates.next();
+    return value?.errors ? errorOf(value.errors) : value?.data;
+  } catch (failure) {
+    if (Array.isArray(failure)) return errorOf(failure);
+    throw failure;
+  }
+}
+interface Failure {
+  extensions: Record<string, unknown>;
+  message: string;
 }
 
 export const WORKER_TOKEN = 'test-worker-token';

@@ -4,6 +4,7 @@ import createSubscriber from 'pg-listen';
 import {
   PostgresPubSub,
   type PgListenSubscriberFactory,
+  type PostgresPubSubOptions,
   type PubSubChannelEvents,
 } from './postgres-pubsub';
 
@@ -37,7 +38,10 @@ export type PgListenConnection = NonNullable<
 @Module({})
 export class PubSubModule {
   /** `connection` is only called once something needs to LISTEN or NOTIFY. */
-  static forRoot(connection: () => PgListenConnection): DynamicModule {
+  static forRoot(
+    connection: () => PgListenConnection,
+    options: PostgresPubSubOptions = {},
+  ): DynamicModule {
     return {
       module: PubSubModule,
       providers: [
@@ -52,7 +56,7 @@ export class PubSubModule {
           provide: 'PUB_SUB',
           inject: [PG_LISTEN_SUBSCRIBER_FACTORY],
           useFactory: (createListenSubscriber: PgListenSubscriberFactory) =>
-            new PostgresPubSub(createListenSubscriber),
+            new PostgresPubSub(createListenSubscriber, options),
         },
       ],
       exports: ['PUB_SUB'],

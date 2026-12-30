@@ -20,6 +20,7 @@ import {
   HALVES,
   manifest,
   QUESTION,
+  RUN_UPDATED,
   step,
   WORKER,
 } from './support/run-operations';
@@ -228,6 +229,8 @@ describe('videos', () => {
           { id: questionId, answer: HALVES },
           coachOf,
         ),
+      'RunsResolver.runUpdated': ({ runId }, coachOf) =>
+        api.firstUpdate(RUN_UPDATED, { id: runId }, coachOf),
     };
 
     /** A video whose run waits for an answer. */

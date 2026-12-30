@@ -27,6 +27,12 @@ export const getDatabaseConnection = () => ({
   database: required('DB_NAME'),
 });
 
+/** The same database, as `pg` takes it. For live updates. */
+export const getPgListenConnection = () => {
+  const { username, ...connection } = getDatabaseConnection();
+  return { user: username, ...connection };
+};
+
 export const getStatsApiUrl = (): string =>
   process.env['STATS_API_URL'] || 'http://localhost:3333/api/graphql';
 

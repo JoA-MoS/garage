@@ -15,6 +15,7 @@ import {
 } from '../src/entities';
 import type { Manifest, Resource } from '../src/entities';
 import { Claim, QueueService } from '../src/runs/queue.service';
+import { RunEvents } from '../src/runs/run-events';
 import { SettingsService } from '../src/videos/settings.service';
 
 import { testDatabase, waitForLocks } from './support/database';
@@ -72,7 +73,9 @@ describe('the film job queue', () => {
   beforeAll(async () => {
     ({ dataSource, stop } = await testDatabase());
     settings = new SettingsService(dataSource);
-    queue = new QueueService(dataSource, settings);
+    // live-updates.spec.ts tests what it announces
+    const events = { changed: () => undefined } as unknown as RunEvents;
+    queue = new QueueService(dataSource, settings, events);
   }, 120_000);
 
   afterAll(() => stop?.());

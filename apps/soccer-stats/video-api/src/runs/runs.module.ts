@@ -5,6 +5,7 @@ import { VideosModule } from '../videos/videos.module';
 import { WorkerResolver } from '../worker/worker.resolver';
 
 import { QueueService } from './queue.service';
+import { RunEvents } from './run-events';
 import {
   RunsResolver,
   RunStepResolver,
@@ -16,6 +17,7 @@ import { RunsService } from './runs.service';
   imports: [AccessModule, VideosModule],
   providers: [
     QueueService,
+    RunEvents,
     RunsResolver,
     RunsService,
     RunStepResolver,
