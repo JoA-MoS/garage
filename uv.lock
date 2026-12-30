@@ -490,6 +490,15 @@ http = [
 ]
 
 [[package]]
+name = "graphql-core"
+version = "3.3.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/a5/f2/5b2fbac967cfee6463b45cbd43d46c1363d99b2a16caad35bcea7d240e6d/graphql_core-3.3.3.tar.gz", hash = "sha256:f35094b21e7e905baeaa3be3b510c48d635413588c3a44d73154c66433ec0b8c", size = 909046, upload-time = "2026-12-29T14:54:59.072Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3f/3c/3bdaaa30a2b35ab7c6209965d1d5ccf24df65045131287b9d0567080d0c5/graphql_core-3.3.3-py3-none-any.whl", hash = "sha256:767a890a979db62c32c75663893a027a6be166c47fb8f74abbe8b9a5b798f69f", size = 402479, upload-time = "2026-12-29T14:54:57.622Z" },
+]
+
+[[package]]
 name = "h11"
 version = "0.16.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1824,6 +1833,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "graphql-core" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1840,6 +1850,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "graphql-core" },
     { name = "pytest" },
     { name = "ruff" },
 ]

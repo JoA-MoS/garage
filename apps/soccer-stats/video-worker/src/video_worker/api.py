@@ -51,6 +51,10 @@ class Unreachable(Exception):
     """The API gave no proper answer. The same call may work later."""
 
 
+class ApiFault(Exception):
+    """An error inside the API, which it could still tell. The same call may work later."""
+
+
 class LeaseLost(Exception):
     """The step is no longer this worker's."""
 
@@ -85,7 +89,7 @@ class Claim:
 
 
 class VideoApi:
-    """For one thread at a time. Each method raises LeaseLost, Unreachable or ApiError."""
+    """For one thread at a time. Each method raises LeaseLost, Unreachable, ApiFault or ApiError."""
 
     def __init__(self, url: str, token: str, transport: httpx.BaseTransport | None = None):
         """Raises ValueError, naming the variable to correct, if a call could never work."""
@@ -207,9 +211,10 @@ def _refusal(errors: Any) -> Exception:
         return LeaseLost()
     if code == "UNAUTHENTICATED":
         return WrongToken()
-    # What Apollo makes of any error it does not know, such as a database that is restarting
-    if not isinstance(code, str) or code in ("INTERNAL_SERVER_ERROR", "SERVICE_UNAVAILABLE"):
-        return Unreachable("an error inside the API")
+    # The first is what Apollo makes of any error it does not know. That can be the fault of this
+    # one call, or of a database that is restarting. None of them says that the call is refused.
+    if code in ("INTERNAL_SERVER_ERROR", "SERVICE_UNAVAILABLE") or not isinstance(code, str):
+        return ApiFault("an error inside the API")
     return ApiError(code)
 
 

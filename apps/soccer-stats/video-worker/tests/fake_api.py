@@ -1,7 +1,8 @@
 """A video API in memory, and a clock that never waits.
 
-The API keeps the rules of video-api/src/runs/queue.service.ts. It is an httpx transport, so the
-tests also cover what VideoApi sends and how it reads the answers.
+The API keeps the rules of queue.service.ts and input-validation.ts in video-api/src/runs, and
+takes only what fits video-api/schema.graphql. It is an httpx transport, so the tests also cover
+what VideoApi sends and how it reads the answers.
 """
 
 import json
@@ -10,8 +11,10 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import httpx
+from graphql import build_schema, get_variable_values, parse, validate
 from pydantic import ValidationError
 
 from film_core.settings import GameSettings
@@ -22,6 +25,12 @@ LEASE_S = 60
 MAX_TRIES = 3
 MAX_BODY = 1_048_576
 FINISHED = ("DONE", "REUSED")
+FIXED_SETTINGS = {"schema_version", "game_id", "sources"}
+# Its federation directives are defined nowhere in the file, hence "assume"
+SCHEMA = build_schema(
+    (Path(__file__).parents[2] / "video-api/schema.graphql").read_text("utf-8"),
+    assume_valid_sdl=True,
+)
 
 
 class Stuck(BaseException):
@@ -97,6 +106,36 @@ class Refused(Exception):
     pass
 
 
+def check(is_good):
+    if not is_good:
+        raise Refused("BAD_USER_INPUT")
+
+
+def check_types(query, variables):
+    """As GraphQL does before anything else happens."""
+    document = parse(query)
+    check(not validate(SCHEMA, document))
+    declared = document.definitions[0].variable_definitions
+    check(not isinstance(get_variable_values(SCHEMA, declared, variables), list))
+
+
+def check_manifest(manifest):
+    def texts(given):
+        return isinstance(given, list) and all(isinstance(text, str) for text in given)
+
+    check(isinstance(manifest, dict) and manifest.get("schema_version") == 1)
+    check(isinstance(manifest.get("steps"), list) and manifest["steps"])
+    earlier = set()
+    for step in manifest["steps"]:
+        check(isinstance(step, dict))
+        check(all(isinstance(step.get(key), str) for key in ("id", "label", "description")))
+        check(all(texts(step.get(key)) for key in ("needs", "outputs", "settings")))
+        check(step.get("resource") in ("cpu", "gpu") and type(step.get("version")) is int)
+        check(re.fullmatch("[a-z][a-z0-9_]*", step["id"]) and step["id"] not in earlier)
+        check(earlier.issuperset(step["needs"]))
+        earlier.add(step["id"])
+
+
 @dataclass
 class FakeStep:
     id: str
@@ -106,6 +145,7 @@ class FakeStep:
     state: str
     lease: str | None = None
     expires: float = 0
+    started: int = 0  # the number of the call that last started it
     tries: int = 0
     progress: dict | None = None
     questions: list = field(default_factory=list)
@@ -123,12 +163,22 @@ class FakeRun:
     force: tuple
     steps: list | None = None  # until the first claim
     cancelled: bool = False
+    worker: str | None = None
 
     def __getitem__(self, id) -> FakeStep:
         return next(step for step in self.steps if step.id == id)
 
     def states(self) -> dict:
         return {step.id: step.state for step in self.steps or ()}
+
+    def has(self, *states) -> bool:
+        return any(step.state in states for step in self.steps or ())
+
+    def is_unfinished(self) -> bool:
+        if self.cancelled:
+            return False
+        # A run with a failed step goes on with the others
+        return self.steps is None or self.has("READY", "RUNNING", "NEEDS_INPUT")
 
     def settle(self):
         if self.cancelled:
@@ -207,6 +257,7 @@ class FakeApi:
             text = json.dumps(given | {"error": ""}, ensure_ascii=False)
             if "\\u0000" in text or re.search("[\ud800-\udfff]", text):
                 raise Refused("BAD_USER_INPUT")
+            check_types(body["query"], given)
             data = getattr(self, f"_{name}")(**given)
         except Refused as refused:
             error = {"message": "no", "extensions": {"code": str(refused)}}
@@ -218,43 +269,61 @@ class FakeApi:
     # The queue
 
     def _registerWorker(self, name, manifest, resources):
-        assert manifest["steps"] and resources == ["cpu", "gpu"]
+        check_manifest(manifest)
         known = [id for id, worker in self.workers.items() if worker["name"] == name]
         id = known[0] if known else str(uuid.uuid4())
-        self.workers[id] = {"name": name, "manifest": manifest}
+        self.workers[id] = {"name": name, "manifest": manifest, "seen": self.clock.time()}
         return id
 
     def _claimStep(self, workerId, free):
         if workerId not in self.workers:
             raise Refused("UNKNOWN_WORKER")
+        self.workers[workerId]["seen"] = self.clock.time()
+        current = self._current_run(workerId)
         self._put_back_expired()
+        if current is None or not current.has("READY", "RUNNING"):
+            current = self._next_run(workerId)
+        return current and self._start_step(current, workerId, free)
+
+    def _current_run(self, worker):
+        """The run that it last took a step from. It gets no other while this one can go on."""
+        started = [(s.started, r) for r in self.runs for s in r.steps or () if r.worker == worker]
+        run = max(started, key=lambda pair: pair[0], default=(0, None))[1]
+        return run if run and not run.cancelled and run.has("READY", "RUNNING") else None
+
+    def _next_run(self, worker):
         for run in self.runs:
-            if run.cancelled:
-                continue
-            if run.steps is None:
-                run.steps = [
-                    FakeStep(
-                        s["id"], s["needs"], s["resource"], s["version"],
-                        "WAITING" if s["needs"] else "READY",
-                    )
-                    for s in self.workers[workerId]["manifest"]["steps"]
-                ]  # fmt: skip
-            for step in run.steps:
-                if step.state == "READY" and step.resource in free:
-                    step.state, step.lease = "RUNNING", str(uuid.uuid4())
-                    step.expires = self.clock.time() + LEASE_S
-                    step.tries += 1
-                    asked = step.questions[-1] if step.questions else {}
-                    is_open = "answer" in asked and not asked.get("applied")
-                    return {
-                        "lease": step.lease,
-                        "runId": run.id,
-                        "stepId": step.id,
-                        "version": step.version,
-                        "force": step.id in run.force,
-                        "settings": run.settings,
-                        "answer": asked if is_open else None,
-                    }
+            has_work = run.steps is None or run.has("READY")
+            if run.is_unfinished() and has_work and run.worker in (None, worker):
+                return run
+        return None
+
+    def _start_step(self, run, worker, free):
+        steps = run.steps or [
+            FakeStep(
+                s["id"], s["needs"], s["resource"], s["version"],
+                "WAITING" if s["needs"] else "READY",
+            )
+            for s in self.workers[worker]["manifest"]["steps"]
+        ]  # fmt: skip
+        for step in steps:
+            if step.state == "READY" and step.resource in free:
+                run.steps, run.worker = steps, worker
+                step.state, step.lease = "RUNNING", str(uuid.uuid4())
+                step.expires = self.clock.time() + LEASE_S
+                step.started = len(self.calls)
+                step.tries += 1
+                asked = step.questions[-1] if step.questions else {}
+                is_open = "answer" in asked and not asked.get("applied")
+                return {
+                    "lease": step.lease,
+                    "runId": run.id,
+                    "stepId": step.id,
+                    "version": step.version,
+                    "force": step.id in run.force,
+                    "settings": run.settings,
+                    "answer": asked if is_open else None,
+                }
         return None
 
     def _put_back_expired(self):
@@ -268,34 +337,45 @@ class FakeApi:
                     step.end_lease(state="READY")
                 else:
                     step.end_lease(state="FAILED", error="stopped responding three times")
+        held_by = {r.worker for r in self.runs for s in r.steps or () if s.lease}
+        for run in self.runs:
+            seen = self.workers.get(run.worker, {"seen": 0})["seen"]
+            is_silent = seen <= self.clock.time() - LEASE_S
+            if run.is_unfinished() and is_silent and run.worker not in held_by:
+                run.worker = None
 
     def _leased(self, lease, even_if_cancelled=False):
         for run in self.runs:
             for step in run.steps or ():
                 if step.lease == lease and (step.state != "CANCELLED" or even_if_cancelled):
+                    if run.worker in self.workers:
+                        self.workers[run.worker]["seen"] = self.clock.time()
                     return run, step
         raise Refused("LEASE_LOST")
 
     def _reportProgress(self, lease, progress):
         _, step = self._leased(lease, even_if_cancelled=True)
         if progress is not None:
-            if type(progress["done"]) is not float or not isinstance(progress["note"], str):
-                raise Refused("BAD_USER_INPUT")
             step.progress = progress
         step.expires = self.clock.time() + LEASE_S
         return {"cancel": step.state == "CANCELLED"}
 
     def _askQuestion(self, lease, question):
-        if not isinstance(question["details"], dict):
-            raise Refused("BAD_USER_INPUT")
+        check(isinstance(question["details"], dict))
+        names = question["pictures"]
+        check(all(re.fullmatch(r"[\w-][\w.-]*", name, re.ASCII) for name in names))
+        check("question.json" not in names)
+        check(question["settingsPath"] in GameSettings.model_fields.keys() - FIXED_SETTINGS)
         _, step = self._leased(lease)
         step.questions.append(question)
         step.end_lease(state="NEEDS_INPUT", tries=0)
         return True
 
     def _completeStep(self, lease, result):
-        if any(set(output) != {"name", "size"} for output in result["outputs"]):
-            raise Refused("BAD_USER_INPUT")
+        check(all(set(output) == {"name", "size"} for output in result["outputs"]))
+        measured = result["measurements"]
+        check(isinstance(measured, dict))
+        check(all(value is None or type(value) in (int, float) for value in measured.values()))
         run, step = self._leased(lease)
         step.end_lease(state="REUSED" if result["reused"] else "DONE", result=result)
         run.settle()
@@ -315,7 +395,11 @@ class FakeApi:
         return True
 
     def _saveRunSettings(self, lease, changes):
+        check(isinstance(changes, dict))
         run, step = self._leased(lease)
+        check(
+            all(changes.get(key, run.settings[key]) == run.settings[key] for key in FIXED_SETTINGS)
+        )
         try:
             GameSettings.model_validate(run.settings | changes)
         except ValidationError:

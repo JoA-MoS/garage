@@ -2,8 +2,11 @@ import json
 
 import httpx
 import pytest
+from fake_api import SCHEMA
+from graphql import parse, validate
 
-from video_worker.api import ApiError, LeaseLost, Unreachable, VideoApi, WrongToken
+from video_worker import api as api_module
+from video_worker.api import ApiError, ApiFault, LeaseLost, Unreachable, VideoApi, WrongToken
 from video_worker.cache import Output, Record
 from video_worker.steps import Progress, Question
 
@@ -60,9 +63,7 @@ def test_a_call_carries_the_token_and_has_time_limits():
         httpx.Response(200, content=b"\xff\xfe"),
         httpx.Response(200, json=["a list"]),
         httpx.Response(200, json={"data": None}),
-        httpx.Response(200, json={"errors": ["no code"]}),
         httpx.Response(200, text="[" * 100_000),
-        refusing("INTERNAL_SERVER_ERROR"),
     ],
 )
 def test_no_proper_answer_is_an_outage(answer):
@@ -190,3 +191,34 @@ def test_an_impossible_token_is_named_and_not_shown(token):
 def test_an_impossible_address_is_named(url):
     with pytest.raises(ValueError, match="VIDEO_API_URL"):
         VideoApi(url, TOKEN)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        refusing("INTERNAL_SERVER_ERROR"),
+        refusing("SERVICE_UNAVAILABLE"),
+        refusing(None),
+        httpx.Response(200, json={"errors": ["no code"]}),
+    ],
+)
+def test_an_error_inside_the_api_is_neither_an_outage_nor_a_refusal(answer):
+    api, _ = answering(answer)
+    with pytest.raises(ApiFault):
+        api.release_step("lease")
+
+
+DOCUMENTS = {
+    name: text
+    for name, text in vars(api_module).items()
+    if isinstance(text, str) and text.startswith("mutation")
+}
+
+
+def test_there_are_eight_documents():
+    assert len(DOCUMENTS) == 8
+
+
+@pytest.mark.parametrize("name", DOCUMENTS)
+def test_each_document_fits_the_schema_of_the_video_api(name):
+    assert validate(SCHEMA, parse(DOCUMENTS[name])) == []

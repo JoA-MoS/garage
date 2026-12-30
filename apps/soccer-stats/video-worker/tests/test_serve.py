@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 import pytest
-from fake_api import TOKEN, FakeApi, FakeClock
+from fake_api import TOKEN, FakeApi, FakeClock, Refused
 from fakes import GAME, settings, step, write
 
 from video_worker import serve as serve_module
@@ -17,6 +17,10 @@ from video_worker.serve import serve
 from video_worker.steps import NeedsInput, Question, StepError
 from video_worker.storage import LocalStorage, _start_time
 
+FAULT = httpx.Response(
+    200, json={"errors": [{"extensions": {"code": "INTERNAL_SERVER_ERROR"}}], "data": None}
+)
+REFUSAL = httpx.Response(200, json={"errors": [{"extensions": {"code": "BAD_USER_INPUT"}}]})
 HALVES = {"halftime_s": 2070, "one_half": False, "us_defends_first": "left"}
 QUESTION = Question(
     "halves", "", ("sheet.jpg",), {"halftime_s": 1800}, "halves", "When was it?", {"agreement": 0.5}
@@ -50,11 +54,40 @@ class World:
 
         return run_step
 
+    def fails_at_first(self, name, times):
+        """The first of these calls meet an error inside the API."""
+        real, faults = getattr(self.api, f"_{name}"), iter(range(times))
+
+        def answer(**given):
+            if next(faults, None) is not None:
+                raise Refused("INTERNAL_SERVER_ERROR")
+            return real(**given)
+
+        setattr(self.api, f"_{name}", answer)
+
     def go_away(self):
         self.api.away = True
 
     def come_back(self):
         self.api.away = False
+
+    def always(self, answer, name, step=None):
+        """The API gives this answer to these calls; with a step, only to those about it."""
+        real = getattr(self.api, f"_{name}")
+
+        def answer_instead(**given):
+            about = next(
+                (s.id for r in self.api.runs for s in r.steps or () if s.lease == given["lease"]),
+                None,
+            )
+            if about != step:
+                return real(**given)
+            raise Refused(answer.json()["errors"][0]["extensions"]["code"])
+
+        if step is None:
+            self.api.instead[name] = lambda request: answer
+        else:
+            setattr(self.api, f"_{name}", answer_instead)
 
     def is_free(self) -> bool:
         return self.storage.busy() is None and not (self.storage.root / ".tmp").exists()
@@ -311,13 +344,11 @@ def test_a_report_whose_answer_never_came_does_no_harm(world):
     [
         httpx.Response(502, text="<html>Bad gateway</html>"),
         httpx.Response(200, text="<html>Hello</html>"),
-        httpx.Response(
-            200, json={"errors": [{"extensions": {"code": "INTERNAL_SERVER_ERROR"}}], "data": None}
-        ),
+        FAULT,
         httpx.Response(400, json={"errors": [{"extensions": {"code": "SOMETHING_NEW"}}]}),
     ],
 )
-def test_an_unexpected_answer_is_an_outage(world, answer):
+def test_an_unexpected_answer_to_a_claim_is_no_reason_to_hurry_or_to_end(world, answer):
     world.api.instead["claimStep"] = lambda request: answer
     world.clock.at(60, world.api.instead.clear)
     run = world.api.start(settings())
@@ -367,6 +398,193 @@ def test_a_token_that_turns_wrong_stops_the_steps(world, monkeypatch):
         world.serve(step("a", run=world.takes(500)))
     assert world.is_free()
     assert not [t for t in threading.enumerate() if t.name == "step a"]
+
+
+# --- errors inside the API
+
+
+def test_a_report_that_always_fails_in_the_api_holds_up_nothing_else(world, caplog):
+    world.always(FAULT, "completeStep", "c")
+    run = world.api.start(settings())
+    steps = (
+        step("c"),
+        step("g", run=world.takes(60), resource="gpu"),
+        step("g2", ["g"], resource="gpu"),
+    )
+    world.serve(*steps)
+    assert run.states() == {"c": "FAILED", "g": "DONE", "g2": "DONE"}
+    assert run["c"].error == serve_module.REFUSED
+    tries = world.api.times("completeStep", "c")
+    assert len(tries) == serve_module.MOST_FAULTS
+    assert {round(b - a) for a, b in pairwise(tries)} == {5}
+    assert world.api.times("completeStep", "g")[0] < 62
+    beats = world.api.times("reportProgress", "g")
+    assert max(b - a for a, b in pairwise(beats)) < 11
+    assert "No answer" not in caplog.text
+    about = [line for line in caplog.messages if f"c of run {run.id}" in line and "inside" in line]
+    assert [line.split()[0] for line in about] == ["The", "Each"]  # the first time, and the end
+
+
+def test_a_heartbeat_that_always_fails_holds_up_no_other(world, caplog):
+    world.always(FAULT, "reportProgress", "c")
+    run = world.api.start(settings())
+    steps = step("c", run=world.takes(300)), step("g", run=world.takes(200), resource="gpu")
+    world.serve(*steps, until=lambda: world.clock.now >= 1190)
+    beats = world.api.times("reportProgress", "g")
+    assert [round(b - a) for a, b in pairwise(beats)] == [10] * (len(beats) - 1)
+    assert len(beats) >= 18
+    assert ("releaseStep", "g") in world.api.named("releaseStep")  # so it was still its own
+    assert {round(b - a) for a, b in pairwise(world.api.times("reportProgress", "c"))} <= {10, 5}
+    assert len([line for line in caplog.messages if f"heartbeat of c of run {run.id}" in line]) == 1
+
+
+def test_a_step_whose_heartbeats_fail_still_reports(world):
+    world.always(FAULT, "reportProgress", "c")
+    run = world.api.start(settings())
+    world.serve(step("c", run=world.takes(40)))
+    assert run.states() == {"c": "DONE"}
+
+
+def test_a_step_that_can_never_renew_its_lease_does_not_block_the_worker(world):
+    world.always(FAULT, "reportProgress", "c")
+    run = world.api.start(settings())
+    world.serve(step("c", run=world.takes(5000)), step("c2"), step("g", resource="gpu"))
+    assert run.states() == {"c": "FAILED", "c2": "DONE", "g": "DONE"}  # c by the queue
+    assert run["c"].tries == 3
+    assert world.is_free()
+
+
+def test_a_restart_of_the_database_fails_no_step(world):
+    def restart():
+        for name in ("reportProgress", "completeStep", "claimStep"):
+            world.always(FAULT, name)
+
+    world.clock.at(20, restart)
+    world.clock.at(200, world.api.instead.clear)
+    run = world.api.start(settings())
+    steps = (
+        step("c", run=world.takes(30)),
+        step("g", run=world.takes(300), resource="gpu"),
+        step("last", ["c"]),
+    )
+    world.serve(*steps)
+    assert set(run.states().values()) == {"DONE"}
+    assert run["c"].tries == run["g"].tries == 1
+
+
+def test_after_a_restart_of_the_database_heartbeats_go_before_claims(world):
+    # Each second, for whichever call comes first after it must not be a claim. The claims begin to
+    # fail later, so that they are not tried at the same moments as the heartbeats.
+    for end in range(200, 206):
+        world.api.instead.clear()
+        start = world.clock.now - 1000
+        world.clock.at(start + 20, lambda: world.always(FAULT, "reportProgress"))
+        world.clock.at(start + 23, lambda: world.always(FAULT, "claimStep"))
+        world.clock.at(start + end, world.api.instead.clear)
+        run = world.api.start(settings(), force=("c",))
+        world.serve(step("c", run=world.takes(300)))
+        assert run["c"].tries == 1
+        after = [name for t, name, _ in world.api.calls if t >= 1000 + start + end]
+        assert after[0] == "reportProgress"
+
+
+def test_faults_count_only_while_the_heartbeats_succeed(world):
+    """The report fails for longer than the limit, but in two parts with a full fault between."""
+    world.always(FAULT, "completeStep")
+    world.clock.at(40, lambda: world.always(FAULT, "reportProgress"))
+    world.clock.at(50, lambda: world.api.instead.pop("reportProgress"))
+    world.clock.at(90, world.api.instead.clear)
+    run = world.api.start(settings())
+    world.serve(step("a"))
+    assert run.states() == {"a": "DONE"}
+    assert len(world.api.times("completeStep", "a")) > serve_module.MOST_FAULTS
+
+
+def test_claims_that_fail_in_the_api_leave_running_steps_alone(world, caplog):
+    world.clock.at(1, lambda: world.always(FAULT, "claimStep"))
+    run = world.api.start(settings())
+    world.serve(step("a", run=world.takes(100)), step("b", ["a"]), until=lambda: run["a"].result)
+    assert run.states() == {"a": "DONE", "b": "READY"}
+    claims = [t for t in world.api.times("claimStep") if t > 3]
+    assert {round(b - a) for a, b in pairwise(claims)} == {5}
+    beats = world.api.times("reportProgress", "a")
+    assert [round(b - a) for a, b in pairwise(beats)] == [10] * (len(beats) - 1)
+    assert len([line for line in caplog.messages if "gives no steps" in line]) == 1
+
+
+def test_registering_that_fails_in_the_api_leaves_running_steps_alone(world):
+    def forget():
+        world.api.workers.clear()
+        world.always(FAULT, "registerWorker")
+
+    world.clock.at(15, forget)
+    world.clock.at(100, world.api.instead.clear)
+    run = world.api.start(settings())
+    world.serve(step("a", run=world.takes(50)), step("b", ["a"]))
+    assert run.states() == {"a": "DONE", "b": "DONE"}
+    assert world.api.times("completeStep", "a")[0] < 52
+    tries = [t for t in world.api.times("registerWorker") if 15 < t < 100]
+    assert len(tries) > 10
+    assert {round(b - a) for a, b in pairwise(tries)} == {5}
+
+
+def test_a_question_that_always_fails_in_the_api_fails_the_step(world):
+    world.always(FAULT, "askQuestion")
+    run = world.api.start(settings())
+    world.serve(ASKS)
+    assert run["ask"].error == serve_module.REFUSED
+    assert len(world.api.times("askQuestion", "ask")) == serve_module.MOST_FAULTS
+
+
+def test_each_report_of_a_step_has_its_own_number_of_tries(world):
+    run = ask_and_answer(world, HALVES)
+    world.fails_at_first("saveRunSettings", 8)
+    world.fails_at_first("completeStep", 8)
+    world.serve(ASKS)
+    assert run.states() == {"ask": "DONE"}
+
+
+def test_an_answer_that_is_saved_only_on_a_later_try(world):
+    run = ask_and_answer(world, HALVES)
+    world.always(FAULT, "saveRunSettings")
+    world.clock.at(world.clock.now - 1000 + 30, world.api.instead.clear)
+    world.serve(ASKS)
+    assert run.states() == {"ask": "DONE"}
+    assert run["ask"].tries == 1
+
+
+@pytest.mark.parametrize("answer", [FAULT, REFUSAL])
+def test_an_answer_that_cannot_be_saved_fails_the_step_and_says_that_it_did_not_run(world, answer):
+    run = ask_and_answer(world, HALVES)
+    world.always(answer, "saveRunSettings")
+    world.serve(ASKS)
+    assert run["ask"].error == serve_module.NOT_STARTED
+    assert "ended" not in run["ask"].error
+    assert world.api.named("completeStep") == []
+
+
+def test_a_question_asked_again_that_is_refused_says_that_the_step_did_not_run(world):
+    run = ask_and_answer(world, "34:30")
+    world.always(REFUSAL, "askQuestion")
+    world.serve(ASKS)
+    assert run["ask"].error == serve_module.NOT_STARTED
+
+
+def test_a_step_that_ran_after_its_answer_was_saved_has_ended(world):
+    run = ask_and_answer(world, HALVES)
+    world.always(REFUSAL, "completeStep")
+    world.serve(ASKS)
+    assert run["ask"].error == serve_module.REFUSED
+
+
+def test_a_failure_that_always_fails_in_the_api_is_given_up(world):
+    world.always(FAULT, "failStep", "c")
+    run = world.api.start(settings())
+    world.serve(step("c", run=raises(StepError("no"))), step("c2"))
+    assert run.states() == {"c": "FAILED", "c2": "DONE"}  # c after three tries, by the queue
+    # Each time with its own error, then with the plain text
+    assert len(world.api.times("failStep", "c")) == 3 * 2 * serve_module.MOST_FAULTS
+    assert world.is_free()
 
 
 # --- cancel and lost leases
@@ -514,6 +732,37 @@ def test_an_unforeseen_error_ends_only_its_step(world, monkeypatch, method):
     assert world.is_free()
 
 
+def broken_publish(monkeypatch):
+    def publish(job):
+        raise RuntimeError
+
+    monkeypatch.setattr(StepJob, "publish", publish)
+
+
+def test_an_unforeseen_error_while_storing_frees_the_game(world, monkeypatch):
+    broken_publish(monkeypatch)
+    run = world.api.start(settings())
+    # Looked at before the worker stops, for that would free the game too
+    free = []
+
+    def until():
+        if world.all_ended():
+            free.append(world.is_free())
+        return bool(free)
+
+    world.serve(step("a"), until=until)
+    assert run["a"].error == "RuntimeError"
+    assert free == [True]
+
+
+def test_an_unforeseen_error_after_the_lease_was_lost_frees_the_resource(world, monkeypatch):
+    broken_publish(monkeypatch)
+    world.clock.at(15, lambda: run["a"].end_lease(state="DONE"))
+    run = world.api.start(settings())
+    world.serve(step("a", run=world.takes(40, deaf=True)), step("b"))
+    assert run.states() == {"a": "DONE", "b": "FAILED"}
+
+
 def test_settings_it_cannot_read_fail_the_step(world):
     run = world.api.start(settings())
     run.settings["players_on_field"] = 40
@@ -610,6 +859,39 @@ def test_a_step_that_fails_because_of_the_ctrl_c_is_given_back(world):
     world.serve(step("a", run=run_step))
     assert run.states() == {"a": "READY"}
     assert run["a"].tries == 0
+
+
+def stop_beside_a_finished_step(world):
+    """It stops at a moment when the report of `a` is still to be sent."""
+    world.clock.at(20, world.go_away)
+    world.clock.at(33, world.come_back)
+    run = world.api.start(settings())
+    steps = step("a", run=world.takes(25)), step("g", run=world.takes(500), resource="gpu")
+    world.serve(*steps, until=lambda: world.clock.now >= 1033)
+    return run
+
+
+def test_a_report_that_is_refused_while_stopping_fails_the_step(world):
+    world.always(REFUSAL, "completeStep")
+    run = stop_beside_a_finished_step(world)
+    assert run.states() == {"a": "FAILED", "g": "READY"}
+    assert run["a"].error == serve_module.REFUSED
+    assert world.api.named("failStep") == [("failStep", "a")]
+
+
+def test_a_failure_that_is_refused_too_while_stopping_is_tried_once(world):
+    world.always(REFUSAL, "completeStep")
+    world.always(REFUSAL, "failStep")
+    run = stop_beside_a_finished_step(world)
+    assert run.states() == {"a": "RUNNING", "g": "READY"}
+    assert len(world.api.named("failStep")) == 1
+
+
+def test_a_fault_while_stopping_does_not_keep_the_other_step(world):
+    world.always(FAULT, "completeStep")
+    run = stop_beside_a_finished_step(world)
+    assert run.states() == {"a": "RUNNING", "g": "READY"}  # its lease will expire
+    assert world.api.named("failStep") == []
 
 
 # --- what it says

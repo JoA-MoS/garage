@@ -10,6 +10,10 @@ other step's heartbeat.
 
 Whatever ends a lease is a call kept in `_Held.send`, repeated until the API has answered it. By
 then the step's result is stored, so if the lease was lost meanwhile, the next try finds it.
+
+While the API is away, everything waits. An error inside the API (ApiFault) may concern one step
+only, so only that call waits. If the step's heartbeats go through and its report never does, the
+step is failed. If the heartbeats fail as well, the API has a wider problem, and the report is kept.
 """
 
 import hashlib
@@ -26,7 +30,15 @@ from pathlib import Path
 
 from film_core.settings import GameSettings
 from video_worker import answers
-from video_worker.api import ApiError, Claim, LeaseLost, Unreachable, VideoApi, WrongToken
+from video_worker.api import (
+    ApiError,
+    ApiFault,
+    Claim,
+    LeaseLost,
+    Unreachable,
+    VideoApi,
+    WrongToken,
+)
 from video_worker.execute import Finished, StepJob, describe, records_of
 from video_worker.runner import CANCEL_WAIT_S, WORKERS, WORKERS_BESIDE_ANOTHER_STEP
 from video_worker.steps import Cancelled, Progress, Step, in_order, manifest
@@ -34,7 +46,8 @@ from video_worker.storage import GameBusy, LocalStorage
 
 HEARTBEAT_S = 10.0
 IDLE_S = 2.0  # between two claims when there is nothing to do
-RETRY_S = 5.0  # after the API gave no answer
+RETRY_S = 5.0  # after the API gave no answer, or told of an error inside it
+MOST_FAULTS = 12  # for one report, so about a minute: several heartbeats fall into it
 BUSY_S = 30.0  # after another process had the game: the API would offer the same step at once
 TICK_S = 0.5
 RESOURCES = ("cpu", "gpu")  # one step at a time on each
@@ -43,6 +56,11 @@ PIPELINE_CHANGED = "The pipeline changed since this run began. Start the run aga
 REFUSED = (
     "The step ended, but the server did not accept its report. This is a fault in the program, not "
     "in your film or your answers. Starting the run again may help."
+)
+NOT_STARTED = (
+    "The step could not start, because the server did not accept what the program sent before it. "
+    "This is a fault in the program, not in your film or your answers. Starting the run again may "
+    "help."
 )
 
 log = logging.getLogger(__name__)
@@ -83,9 +101,15 @@ class _Held:
     job: StepJob | None = None  # these two from its start until its result is stored
     thread: threading.Thread | None = None
     progress: Progress | None = None  # the latest; set by the step's thread
-    beaten: tuple[float, float] | None = None  # when, by both clocks; None: a heartbeat is due
+    beaten: tuple[float, float] = (0.0, 0.0)  # the last heartbeat that went through, by both clocks
+    due: bool = False  # send a heartbeat now, whatever the clocks say
+    failing: bool = False  # the last heartbeat met an error inside the API
+    beat_again_at: float = 0.0  # if so
     send: Callable[[], None] | None = None  # to call once its thread has ended
     then: Callable[[], None] | None = None  # what follows; None: the lease has ended
+    send_at: float = 0.0  # not before; 0: this call has not met an error inside the API
+    faults: int = 0  # how many it met in a row while the heartbeats went through
+    if_refused: str = NOT_STARTED  # what to fail the step with if the API does not take `send`
     cancelled: bool = False  # by the coach
     broken: bool = False  # it is being failed because something unforeseen happened
     lost: bool = False  # nothing more is sent for it
@@ -110,6 +134,8 @@ class _Worker:
         self.games: dict[str, _Game] = {}
         self.unreported: set[tuple[str, str]] = set()  # results stored, but not known to the API
         self.away = False
+        self.no_claims = False  # the last claim or registration met an error inside the API
+        # No call before the first, no registration before the second, no claim before any
         self.retry_at = self.claim_at = self.busy_until = clock.monotonic()
 
     def turn(self) -> bool:
@@ -120,19 +146,20 @@ class _Worker:
         if self.clock.monotonic() < self.retry_at:
             return False
         try:
-            # After an outage all are due. They go first, for a claim takes back leases that have
-            # expired, this worker's own included.
+            # After an outage all are due, and before a claim all that failed. They go first, for a
+            # claim takes back leases that have expired, this worker's own included.
+            free = self._free()
             for held in list(self.held):
-                if self._is_due(held):
+                if self._is_due(held, before_claim=bool(free)):
                     self._guarded(held, self._beat)
-            called = self._register() or self._send_next() or self._claim()
+            called = self._register() or self._send_next() or self._claim(free)
         except Unreachable as error:
             if not self.away:
                 log.warning("No answer from the video API (%s). Trying again", error)
             self.away = True
             self.retry_at = self.clock.monotonic() + RETRY_S
             for held in self.held:
-                held.beaten = None
+                held.due = True
             return False
         if self.away:
             log.info("The video API answers again")
@@ -149,13 +176,13 @@ class _Worker:
             raise
         except ApiError as error:
             log.error("The video API refused a call for %s (%s)", held, error.code)
-            self._break(held, REFUSED)
+            self._break(held, held.if_refused)
         except Exception as error:  # noqa: BLE001 - the other step must go on
             log.error("Could not go on with %s (%s)", held, type(error).__name__)
             self._break(held, describe(error))
 
     def _break(self, held: _Held, why: str) -> None:
-        if held.broken:  # not even this can be reported: its lease will expire
+        if held.broken or held.lost:  # not even this can be reported: its lease will expire
             self._lose(held)
             return
         held.broken = True
@@ -164,6 +191,7 @@ class _Worker:
     def _end(self, held: _Held, send: Callable[[], None]) -> None:
         """Stop the step if it runs, and end its lease with this call."""
         held.send, held.then = send, None
+        held.send_at, held.faults = 0.0, 0
         if held.job is not None:
             held.job.cancel()
 
@@ -178,71 +206,126 @@ class _Worker:
 
     def _drop(self, held: _Held) -> None:
         self.held.remove(held)
-        self.claim_at = self.clock.monotonic()
+        if not self.no_claims:
+            self.claim_at = self.clock.monotonic()
 
     # Calls
 
-    def _is_due(self, held: _Held) -> bool:
+    def _is_due(self, held: _Held, before_claim: bool) -> bool:
         if held.lost:
             return False
+        if held.failing:
+            return held.due or before_claim or self.clock.monotonic() >= held.beat_again_at
         # The first clock stands still while the computer sleeps, the second can be set back
         now = self.clock.monotonic(), self.clock.time()
-        return held.beaten is None or any(
+        return held.due or any(
             at - before >= HEARTBEAT_S for at, before in zip(now, held.beaten, strict=True)
         )
 
     def _beat(self, held: _Held) -> None:
+        held.due = False
         try:
-            cancel = self.api.report_progress(held.lease, held.progress)
-        except WrongToken:
-            raise
-        except ApiError:  # only the progress can be at fault, and the step can do without
-            held.progress = None
-            cancel = self.api.report_progress(held.lease, None)
+            cancel = self._report_progress(held)
+        except ApiFault:
+            if not held.failing:
+                log.warning("A heartbeat of %s met an error inside the API. Trying again", held)
+            held.failing, held.faults = True, 0
+            held.beat_again_at = self.clock.monotonic() + RETRY_S
+            return
+        held.failing = False
         held.beaten = self.clock.monotonic(), self.clock.time()
         if cancel and not held.cancelled:
             log.info("Stopping %s: the run was cancelled", held)
             held.cancelled = True
             self._end(held, partial(self.api.release_step, held.lease))
 
+    def _report_progress(self, held: _Held) -> bool:
+        try:
+            return self.api.report_progress(held.lease, held.progress)
+        except WrongToken:
+            raise
+        except ApiError:  # only the progress can be at fault, and the step can do without
+            held.progress = None
+            return self.api.report_progress(held.lease, None)
+
     def _register(self) -> bool:
-        if self.id is not None:
+        if self.id is not None or self.clock.monotonic() < self.claim_at:
             return False
         # The same after a restart. Hashed, for a computer can be named after a person.
         about = f"{platform.node()}:{self.data.resolve()}"
         name = f"film-{hashlib.sha256(about.encode()).hexdigest()[:12]}"
-        self.id = self.api.register_worker(name, manifest(self.steps.values()), list(RESOURCES))
+        try:
+            self.id = self.api.register_worker(name, manifest(self.steps.values()), list(RESOURCES))
+        except ApiFault:
+            self._claim_later("an error inside it")
+            return False
+        self.no_claims = False
         log.info("Ready for work")
         return True
 
     def _send_next(self) -> bool:
+        now = self.clock.monotonic()
         for held in self.held:
-            if held.send is not None and held.thread is None and not held.lost:
+            is_ready = held.send is not None and held.thread is None and not held.lost
+            if is_ready and now >= held.send_at:
                 self._guarded(held, self._send)
                 return True
         return False
 
     def _send(self, held: _Held) -> None:
-        held.send()
+        try:
+            held.send()
+        except ApiFault:
+            self._send_later(held)
+            return
         then, held.send, held.then = held.then, None, None
+        held.send_at, held.faults = 0.0, 0
         if then is not None:
             then()
         else:
             self._drop(held)
 
-    def _claim(self) -> bool:
+    def _send_later(self, held: _Held) -> None:
+        held.faults += 1
+        if held.faults >= MOST_FAULTS:
+            log.error("Each report of %s meets an error inside the API. Giving it up", held)
+            self._break(held, held.if_refused)
+            return
+        if not held.send_at:
+            log.warning("The report of %s met an error inside the API. Trying again", held)
+        held.send_at = self.clock.monotonic() + RETRY_S
+
+    def _free(self) -> list[str]:
+        """The resources to claim a step for now."""
+        if self.id is None or self.clock.monotonic() < max(self.claim_at, self.busy_until):
+            return []
         busy = {held.step.resource for held in self.held if held.step is not None}
-        free = [resource for resource in RESOURCES if resource not in busy]
-        if not free or self.clock.monotonic() < max(self.claim_at, self.busy_until):
+        return [resource for resource in RESOURCES if resource not in busy]
+
+    def _claim_later(self, why: str) -> None:
+        if not self.no_claims:
+            log.warning("The video API gives no steps (%s). Trying again", why)
+        self.no_claims = True
+        self.claim_at = self.clock.monotonic() + RETRY_S
+
+    def _claim(self, free: list[str]) -> bool:
+        if not free:
             return False
         try:
             claim = self.api.claim_step(self.id, free)
         except WrongToken:
             raise
+        except ApiFault:
+            self._claim_later("an error inside it")
+            return False
         except ApiError as error:
             if error.code != "UNKNOWN_WORKER":
-                raise Unreachable(f"claims are refused: {error.code}") from None
-            self.id = claim = None
+                self._claim_later(error.code)
+                return False
+            self.id = None
+            self.claim_at = self.clock.monotonic() + IDLE_S
+            return False
+        self.no_claims = False
         if claim is None:
             self.claim_at = self.clock.monotonic() + IDLE_S
             return False
@@ -283,6 +366,7 @@ class _Worker:
             self.busy_until = self.clock.monotonic() + BUSY_S
             held.send = partial(self.api.release_step, held.lease)
             return
+        held.if_refused = REFUSED
         try:
             finished = self._run(held, settings, held.game)
         except BaseException:
@@ -330,7 +414,8 @@ class _Worker:
             finished = job.publish()
         except Cancelled:
             finished = None
-        self._leave(held)
+        finally:
+            self._leave(held)
         if finished is not None and finished.record is not None:
             self.unreported.add(self._key(held))
         if held.lost:
@@ -402,11 +487,22 @@ class _Worker:
         for held in self.held:
             if held.lost:
                 continue
-            is_end = held.send is not None and held.then is None
-            send = held.send if is_end else partial(self.api.release_step, held.lease)
-            if not self._try(held, lambda held, send=send: send()):
+            if not self._try(held, self._give_back):
                 break
         log.info("Stopped")
+
+    def _give_back(self, held: _Held) -> None:
+        if held.send is None or held.then is not None:
+            self.api.release_step(held.lease)
+            return
+        try:
+            held.send()
+        except WrongToken:
+            raise
+        except ApiError as error:
+            log.error("The video API refused a call for %s (%s)", held, error.code)
+            if not held.broken:
+                self.api.fail_step(held.lease, held.if_refused)
 
     def _try(self, held: _Held, act: Callable[[_Held], None]) -> bool:
         """False if the API gives no answer, so that stopping does not wait for it again."""

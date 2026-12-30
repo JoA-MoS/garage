@@ -16,7 +16,7 @@ dependencies = [
 film = "video_worker.cli:app"
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["graphql-core", "pytest", "ruff"]
 
 [tool.uv.sources]
 soccer-stats-film-core = { workspace = true }

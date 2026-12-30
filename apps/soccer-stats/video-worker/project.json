@@ -34,6 +34,7 @@
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/tools/film-checks/check_private.py",
         "{workspaceRoot}/.github/actions/setup/action.yml",
+        "{workspaceRoot}/apps/soccer-stats/video-api/schema.graphql",
         "{workspaceRoot}/apps/soccer-stats/video-api/settings.schema.json"
       ],
       "options": {
