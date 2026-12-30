@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
   "soccer-stats-film-core",
   "soccer-stats-film-vision",
+  "httpx",
   "pandas",
   "pydantic",
   "typer",

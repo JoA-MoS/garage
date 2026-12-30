@@ -1,7 +1,12 @@
 """The `film` command."""
 
 import json
+import logging
 import math
+import os
+import signal
+import threading
+import time
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -12,13 +17,15 @@ from pydantic import ValidationError
 
 from film_core import scoring
 from film_core.settings import GameSettings, json_schema
-from video_worker import answers, cache, execute, pipeline, runner, steps
+from video_worker import answers, api, cache, execute, pipeline, runner, serve, steps
 from video_worker.steps import State
-from video_worker.storage import LocalStorage, StorageError
+from video_worker.storage import LocalStorage, StorageError, data_folder
 
 EXIT_FAILED = 1
 EXIT_NEEDS_INPUT = 2
 EXIT_CANCELLED = 130  # what a shell reports after Ctrl-C
+ONE_PRESS_S = 1.0
+VIDEO_API = "http://localhost:3334/api/graphql"
 
 app = typer.Typer(
     help="Process the film of one game.",
@@ -162,6 +169,58 @@ def answer(
     except OSError as error:
         _stop(f"cannot write the settings file: {error.strerror}")
     typer.echo("Saved. Use `film run` to go on.")
+
+
+@app.command()
+def work() -> None:
+    """Run the steps that the video API hands out, until Ctrl-C.
+
+    Needs VIDEO_WORKER_TOKEN. VIDEO_API_URL is the API's address, if it is not on this computer.
+    """
+    token = os.environ.get("VIDEO_WORKER_TOKEN", "").strip()
+    if not token:
+        _stop("VIDEO_WORKER_TOKEN is not set; `pnpm nx setup soccer-stats-video-api` makes one")
+    try:
+        client = api.VideoApi(os.environ.get("VIDEO_API_URL") or VIDEO_API, token)
+    except ValueError as error:
+        _stop(str(error))
+    # A step's library may turn on everybody's log, and the lines of this one hold the address
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logger = logging.getLogger("video_worker")
+    logger.setLevel(logging.INFO)
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(asctime)s %(message)s", "%H:%M:%S"))
+    logger.addHandler(handler)
+    try:
+        serve.serve(client, pipeline.PIPELINE, data_folder(), _stop_on_signals())
+    except api.WrongToken:
+        _stop("the video API does not accept the token in VIDEO_WORKER_TOKEN")
+    except api.ApiError as error:
+        _stop(f"the video API does not accept this worker ({error.code})")
+    finally:
+        client.close()
+        logger.removeHandler(handler)
+
+
+def _stop_on_signals() -> threading.Event:
+    """Set by Ctrl-C or SIGTERM. A second Ctrl-C ends the program at once."""
+    stop = threading.Event()
+    seen: list[int] = []
+    pressed: list[float] = []
+
+    def handle(number, frame):
+        if number == signal.SIGINT:
+            pressed.append(time.monotonic())
+            # One press can arrive twice: from the terminal, and passed on by `uv run`
+            if pressed[-1] - pressed[0] > ONE_PRESS_S:
+                os._exit(EXIT_CANCELLED)
+        seen.append(number)
+        if len(seen) == 1:  # set() waits for itself if one signal interrupts another in it
+            stop.set()
+
+    signal.signal(signal.SIGINT, handle)
+    signal.signal(signal.SIGTERM, handle)
+    return stop
 
 
 @app.command()

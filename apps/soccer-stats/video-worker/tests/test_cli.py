@@ -1,14 +1,20 @@
 import functools
 import json
+import logging
 import os
 import signal
 
+import httpx
 import pandas as pd
 import pytest
+from fake_api import TOKEN, FakeApi, FakeClock
 from fakes import GAME, settings, step, write
 from typer.testing import CliRunner
 
+from video_worker import api as api_module
+from video_worker import cli as cli_module
 from video_worker import pipeline as pipeline_module
+from video_worker import serve as serve_module
 from video_worker.cli import app
 from video_worker.steps import NeedsInput, Question, StepError
 
@@ -302,3 +308,121 @@ def test_warnings_are_shown_by_run_and_status(film):
     # A result that no longer applies says nothing about the next one.
     out_of_date = film("status", pipeline=[step("a", run=warned, version=2)])
     assert "WARNING" not in out_of_date.stdout
+
+
+# --- film work
+
+
+class Ended(BaseException):
+    """In place of os._exit."""
+
+
+@pytest.fixture
+def worker(storage, monkeypatch):
+    """Call `film work` with an API in memory and a clock that never waits."""
+    clock = FakeClock()
+    fake = FakeApi(clock)
+    monkeypatch.setenv("VIDEO_WORKER_TOKEN", TOKEN)
+    monkeypatch.delenv("VIDEO_API_URL", raising=False)
+    real_client, real_serve = api_module.VideoApi, serve_module.serve
+    addresses = []
+
+    def client(url, token):
+        addresses.append(url)
+        real_client(url, token).close()  # what is wrong with these is for the real one to say
+        return fake.client(token)
+
+    def end(code):
+        raise Ended(code)
+
+    monkeypatch.setattr(os, "_exit", end)
+    monkeypatch.setattr(api_module, "VideoApi", client)
+    monkeypatch.setattr(serve_module, "serve", functools.partial(real_serve, clock=clock))
+
+    def call(*pipeline):
+        monkeypatch.setattr(pipeline_module, "PIPELINE", pipeline)
+        before = {number: signal.getsignal(number) for number in (signal.SIGINT, signal.SIGTERM)}
+        try:
+            return CliRunner().invoke(app, ["work"])
+        finally:
+            for number, handler in before.items():
+                signal.signal(number, handler)
+
+    call.api, call.clock, call.addresses = fake, clock, addresses
+    yield call
+    clock.let_go()
+
+
+@pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+def test_ctrl_c_releases(worker, storage, number):
+    run = worker.api.start(settings())
+    worker.clock.at(20, lambda: os.kill(os.getpid(), number))
+    result = worker(step("a", run=lambda ctx: worker.clock.work(ctx, 500)))
+    assert result.exit_code == 0, result.output
+    assert run.states() == {"a": "READY"}
+    assert run["a"].tries == 0
+    assert storage.busy() is None
+    assert "Started a of run" in result.stderr and "Stopped" in result.stderr
+    assert worker.addresses == ["http://localhost:3334/api/graphql"]
+
+
+def test_a_second_ctrl_c_ends_at_once(worker, monkeypatch):
+    monkeypatch.setattr(cli_module, "time", worker.clock)
+    worker.api.start(settings())
+    interrupt = functools.partial(os.kill, os.getpid(), signal.SIGINT)
+    worker.clock.at(20, interrupt)
+    worker.clock.at(22, functools.partial(os.kill, os.getpid(), signal.SIGTERM))
+    worker.clock.at(24, interrupt)
+    deaf = functools.partial(worker.clock.work, seconds=500, deaf=True)
+    with pytest.raises(Ended, match="130"):
+        worker(step("a", run=deaf))
+    assert worker.clock.now < 1026
+
+
+def test_one_ctrl_c_that_arrives_twice_still_releases(worker):
+    run = worker.api.start(settings())
+    interrupt = functools.partial(os.kill, os.getpid(), signal.SIGINT)
+    worker.clock.at(20, interrupt)
+    worker.clock.at(20, interrupt)
+    result = worker(step("a", run=lambda ctx: worker.clock.work(ctx, 500)))
+    assert result.exit_code == 0
+    assert run.states() == {"a": "READY"}
+
+
+def test_work_needs_a_token(worker, monkeypatch):
+    monkeypatch.setenv("VIDEO_WORKER_TOKEN", " ")
+    result = worker()
+    assert result.exit_code == 1
+    assert "VIDEO_WORKER_TOKEN is not set" in result.stderr
+
+
+def test_work_with_a_wrong_token_names_the_variable_only(worker, monkeypatch):
+    monkeypatch.setenv("VIDEO_WORKER_TOKEN", "not-the-right-one")
+    result = worker(step("a"))
+    assert result.exit_code == 1
+    assert "VIDEO_WORKER_TOKEN" in result.stderr
+    assert "not-the-right-one" not in result.output
+
+
+def test_work_takes_the_address_from_the_environment(worker, monkeypatch):
+    monkeypatch.setenv("VIDEO_API_URL", "nowhere")
+    result = worker(step("a"))
+    assert result.exit_code == 1
+    assert "VIDEO_API_URL" in result.stderr
+    assert worker.addresses == ["nowhere"]
+
+
+def test_the_address_is_not_logged(worker, caplog):
+    caplog.set_level(logging.INFO)  # as if a library had set up the root logger
+    worker.clock.at(5, functools.partial(os.kill, os.getpid(), signal.SIGINT))
+    assert worker(step("a")).exit_code == 0
+    assert "Ready for work" in caplog.text
+    assert "api.test" not in caplog.text
+
+
+def test_work_says_so_when_the_api_refuses_the_worker(worker):
+    refusal = {"errors": [{"extensions": {"code": "BAD_USER_INPUT"}}]}
+    worker.api.instead["registerWorker"] = lambda request: httpx.Response(200, json=refusal)
+    result = worker(step("a"))
+    assert result.exit_code == 1
+    assert "does not accept this worker (BAD_USER_INPUT)" in result.stderr

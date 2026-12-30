@@ -122,6 +122,39 @@ The kinds of lines are:
 
 The goal, the areas and the centre circle have the usual 9v9 sizes unless `boxes` says otherwise.
 
+## Work for the website
+
+`film work` takes its steps from the video API instead of a settings file, and sends back progress,
+questions and results. The coach starts runs and answers questions in the browser.
+
+Start it on the computer with the graphics card, in Linux. On Windows that means a WSL terminal, not
+PowerShell. From the root of the repository:
+
+```sh
+pnpm nx setup soccer-stats-video-api      # once: makes the token both programs need
+pnpm nx serve soccer-stats-video-worker
+```
+
+Nx reads the token from `apps/soccer-stats/video-worker/.env.local`. Without Nx, set the variables
+yourself and use `uv run film work`:
+
+| Variable             | What it is                                                                     |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `VIDEO_WORKER_TOKEN` | The same as the video API's. It needs no other secret                          |
+| `VIDEO_API_URL`      | The API's address, `http://localhost:3334/api/graphql` if not set              |
+| `GAME_FILM_DATA`     | The folder with the games, the same one as the video API's; see Process a game |
+
+- **Stop** it with Ctrl-C, or `kill` from another terminal. Within about 10 seconds it stops its
+  steps, gives them back and exits with 0 (Nx then reports 130, its own code for Ctrl-C). A second
+  Ctrl-C ends it at once; the steps are then offered again after a minute.
+- **If the API is away**, it goes on working and tries again every 5 seconds. Finished results are
+  kept on this computer, so nothing is made twice.
+- **It runs** at most one step on the graphics card and one other at a time. While one of its steps
+  runs, `film run` cannot work on the same game, and the other way round: it then tries again every
+  30 seconds.
+- **If a step fails**, the page shows why. The details are in `artifacts/<step>/error.txt`.
+- It exits with 1 if the API does not accept its token.
+
 ## Commands
 
 All are used as `uv run film <command>`; `--help` explains each.
@@ -140,6 +173,7 @@ All are used as `uv run film <command>`; `--help` explains each.
 | `score SETTINGS`                           | Measures the first clip                           |
 | `score SETTINGS --baseline FILE`           | Fails if anything is worse than these scores      |
 | `score SETTINGS --truth FILE`              | Also compares with boxes labelled by eye          |
+| `work`                                     | Works for the website, see above                  |
 | `manifest`                                 | Prints the list of steps as JSON                  |
 | `schema`                                   | Prints the JSON Schema of the settings            |
 

@@ -41,6 +41,14 @@
         "command": "uv run pytest -m \"not gpu and not local\""
       }
     },
+    "serve": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/soccer-stats/video-worker",
+        "command": "uv run film work"
+      }
+    },
     "export-schema": {
       "executor": "nx:run-commands",
       "options": {

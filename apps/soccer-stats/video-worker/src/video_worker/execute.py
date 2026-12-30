@@ -56,6 +56,13 @@ class StepJob:
 
     `check`, `publish` and `fail` change storage, so they are for the calling thread. `work` is
     for a thread the caller makes. `cancel` can be called from any thread.
+
+    `check` can already be the end: it returns the earlier result, or an error. Once it has
+    returned None, always end the job with `publish` or `fail`. Otherwise its folder stays behind,
+    and the next try of this step fails.
+
+    `publish` works once. If it raised Cancelled while the step still ran, wait for the thread and
+    call it again before the same step is tried again: only then is the folder removed.
     """
 
     def __init__(
