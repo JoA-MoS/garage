@@ -84,7 +84,7 @@ export class StepProgressInput {
   done: number;
 
   @Field(() => Float, { nullable: true })
-  total: number | null;
+  total?: number | null;
 
   @Field({ defaultValue: '' })
   note: string;

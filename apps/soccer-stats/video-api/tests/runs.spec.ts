@@ -166,6 +166,21 @@ describe('runs', () => {
       expect((await stored(id)).settings).toEqual(after.document);
     });
 
+    it.each([[[]], [['100', 'GK']]])(
+      'keeps the shirt numbers it has if the roster gives none: %j',
+      async (roster) => {
+        const videoId = await api.readyVideo();
+        const before = await settingsOf(videoId);
+        expect(before.document.us.numbers).toEqual([7, 12]);
+        api.numbers = roster;
+
+        const { id } = await start(videoId);
+
+        expect(await settingsOf(videoId)).toEqual(before);
+        expect((await stored(id)).settings).toEqual(before.document);
+      },
+    );
+
     it('leaves a page that is open usable if the numbers are the same', async () => {
       const videoId = await api.readyVideo();
       const { version, document } = await settingsOf(videoId);
@@ -255,7 +270,10 @@ describe('runs', () => {
       );
 
       expect(transactions).toBe(0);
-      expect(await starting).toMatchObject(refusedWith('SERVICE_UNAVAILABLE'));
+      expect(await starting).toMatchObject({
+        ...refusedWith('SERVICE_UNAVAILABLE'),
+        message: 'Another service gave no answer. Please try again.',
+      });
       expect(await countRuns()).toBe(0);
     });
   });
@@ -339,6 +357,10 @@ describe('runs', () => {
         total: 9.5,
         note: 'frames',
       });
+
+      // Now it no longer knows the total
+      await report({ done: 5 });
+      expect(await progressOf()).toEqual({ done: 5, total: null, note: '' });
     });
 
     it.each([
@@ -645,6 +667,10 @@ describe('runs', () => {
 
     it('is refused for a run that never began', async () => {
       const { id } = await start(await api.readyVideo());
+      // Not begun yet, which is no fault of the step's name
+      expect(await rerun(id, 'a')).toMatchObject(
+        refusedWith('RUN_IN_PROGRESS'),
+      );
       await cancel(id);
 
       expect(await rerun(id, 'a')).toMatchObject(refusedWith('BAD_USER_INPUT'));
@@ -692,6 +718,74 @@ describe('runs', () => {
       expect((await settingsOf(videoId)).document).toEqual({
         ...page.document,
         halves: HALVES,
+      });
+    });
+
+    it.each(['coach', 'worker'])(
+      'loses no answer when both save at once, the %s first',
+      async (first) => {
+        const { videoId, workerId, question } = await askedRun();
+        const { version, document } = await settingsOf(videoId);
+        await answer(question.id);
+        const { lease } = await claim(workerId);
+        const saves: Record<string, () => Promise<unknown>> = {
+          coach: () => save(videoId, { ...document, clips: CLIPS }, version),
+          worker: () =>
+            api.worker(WORKER.saveRunSettings, {
+              lease,
+              changes: { halves: HALVES },
+            }),
+        };
+        const second = first === 'coach' ? 'worker' : 'coach';
+
+        // Postgres lets those who wait for a row have it in turn
+        const other = await hold('videos', videoId);
+        const saving = { [first]: saves[first]() };
+        await waitForLocks(api.database, 1);
+        saving[second] = saves[second]();
+        await waitForLocks(api.database, 2);
+        await other.commit();
+
+        expect(await saving['worker']).toEqual({ saveRunSettings: true });
+        expect(await saving['coach']).toMatchObject(
+          first === 'coach'
+            ? { saveSettings: { version: version + 1 } }
+            : refusedWith('SETTINGS_CHANGED'),
+        );
+        expect((await settingsOf(videoId)).document).toEqual({
+          ...document,
+          halves: HALVES,
+          ...(first === 'coach' && { clips: CLIPS }),
+        });
+      },
+    );
+
+    it('takes a document with variables inside it', async () => {
+      const videoId = await api.readyVideo();
+      const { version, document } = await settingsOf(videoId);
+      const saveHalves = (label: string) =>
+        api.graphql(
+          `mutation ($id: ID!, $basedOn: Int!, $us: JSON!, $them: JSON!, $halves: JSON!, $label: String!) {
+            saveSettings(videoId: $id, basedOn: $basedOn, document: {
+              game_id: $id, sources: ["part-1.mp4"], us: $us, them: $them, halves: $halves
+              clips: [{ id: "first", label: $label, start_s: 1, length_s: 5 }]
+            }) { document }
+          }`,
+          {
+            id: videoId,
+            basedOn: version,
+            us: document.us,
+            them: document.them,
+            halves: HALVES,
+            label,
+          },
+        );
+
+      expect(await saveHalves('\u0000')).toHaveProperty('error');
+      expect(await settingsOf(videoId)).toEqual({ version, document });
+
+      expect(await saveHalves('Goal')).toMatchObject({
+        saveSettings: { document: { halves: HALVES, clips: CLIPS } },
       });
     });
 

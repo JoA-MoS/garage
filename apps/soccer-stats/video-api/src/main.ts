@@ -3,21 +3,20 @@
  */
 import { ConsoleLogger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 import { AppModule } from './app/app.module';
-import {
-  API_PREFIX,
-  assertSecrets,
-  getPort,
-  useJsonLogging,
-} from './app/environment';
+import { assertSecrets, getPort, useJsonLogging } from './app/environment';
+import { setUpApp } from './app/set-up-app';
 
 const logger = new ConsoleLogger({ json: useJsonLogging() });
 
 async function bootstrap() {
   assertSecrets();
-  const app = await NestFactory.create(AppModule, { logger });
-  app.setGlobalPrefix(API_PREFIX);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger,
+  });
+  setUpApp(app);
 
   const port = getPort();
   await app.listen(port);

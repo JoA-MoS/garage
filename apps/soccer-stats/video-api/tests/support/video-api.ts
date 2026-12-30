@@ -5,10 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DataSource } from 'typeorm';
 
 import { AppModule } from '../../src/app/app.module';
-import { API_PREFIX } from '../../src/app/environment';
+import { setUpApp } from '../../src/app/set-up-app';
 import { Video, VideoState } from '../../src/entities';
 
 import { membership, startFakeStatsApi, viewerAnswer } from './fake-stats-api';
@@ -55,11 +56,11 @@ export async function startVideoApi() {
   const start = async () => {
     // Apollo says that it traces for a gateway
     const info = jest.spyOn(console, 'info').mockImplementation();
-    const app = await NestFactory.create(AppModule, {
+    const app = await NestFactory.create<NestExpressApplication>(AppModule, {
       logger: ['error', 'warn'],
       abortOnError: false,
     });
-    app.setGlobalPrefix(API_PREFIX);
+    setUpApp(app);
     await app.listen(0);
     info.mockRestore();
     return app;
@@ -216,7 +217,7 @@ export async function startVideoApi() {
   return api;
 }
 
-const WORKER_TOKEN = 'test-worker-token';
+export const WORKER_TOKEN = 'test-worker-token';
 
 /** Who the fake stats API says is asking. */
 export const OWNER = randomUUID();

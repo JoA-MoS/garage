@@ -59,6 +59,8 @@ export class RunsService {
     stepId: string,
   ): Promise<Run> {
     const { run, video } = await this.find(context, runId);
+    // Said first, for a run in the queue has no steps yet
+    if (UNFINISHED.includes(run.state)) throw new RunError('RUN_IN_PROGRESS');
     if (!run.manifest?.steps.some(({ id }) => id === stepId)) {
       throw new InputError(['stepId: this run has no such step']);
     }

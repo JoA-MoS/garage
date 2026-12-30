@@ -102,9 +102,10 @@ export class SettingsService {
   }
 
   /**
-   * Gives our team the shirt numbers it has now.
+   * Gives our team the shirt numbers it has now. It keeps those in the settings
+   * if the roster has none: the coach may have typed them in.
    *
-   * @returns the settings with them
+   * @returns the settings as they are then
    * @throws SettingsError
    */
   async refreshNumbers(
@@ -119,7 +120,8 @@ export class SettingsService {
     const us = document['us'] as TeamDocument;
     // Not saved for nothing, or a page that is open could no longer save
     const now = readable(numbers);
-    if (JSON.stringify(us.numbers) === JSON.stringify(now)) return document;
+    const isSame = JSON.stringify(us.numbers) === JSON.stringify(now);
+    if (isSame || !now.length) return document;
     const changes = { us: { ...us, numbers: now } };
     return (await this.change(videoId, changes, manager)).document;
   }

@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import type { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity';
 
+import { withoutNul } from '../app/storable';
 import {
   isUuid,
   Question,
@@ -22,7 +23,9 @@ import {
   assertManifest,
   assertMeasurements,
   assertObject,
+  assertOutputs,
   assertQuestion,
+  assertTexts,
 } from './input-validation';
 import { QueueError } from './queue-error';
 import { nowReady, runState } from './run-state';
@@ -70,7 +73,7 @@ export interface Claim {
 
 export interface StepProgress {
   done: number;
-  total: number | null;
+  total?: number | null;
   note: string;
 }
 
@@ -109,6 +112,7 @@ export class QueueService {
     manifest: unknown,
     resources: Resource[],
   ): Promise<Worker> {
+    assertTexts({ name });
     assertManifest(manifest);
     const { manager } = this.dataSource;
     await manager.query(
@@ -147,11 +151,16 @@ export class QueueService {
     });
   }
 
-  /** Also the heartbeat of a step that has no progress to report. */
-  progress(
+  /**
+   * Also the heartbeat of a step that has no progress to report.
+   *
+   * @throws InputError
+   */
+  async progress(
     lease: string,
     progress: StepProgress | null,
   ): Promise<{ cancel: boolean }> {
+    if (progress) assertTexts({ note: progress.note });
     return this.report(
       lease,
       async ({ manager, step }) => {
@@ -159,7 +168,8 @@ export class QueueService {
           leaseExpiresAt: IN_A_LEASE,
           ...(progress && {
             progressDone: progress.done,
-            progressTotal: progress.total,
+            // Undefined would leave the total of an earlier report
+            progressTotal: progress.total ?? null,
             progressNote: progress.note,
           }),
         });
@@ -188,6 +198,8 @@ export class QueueService {
     lease: string,
     { reused, cacheKey, outputs, measurements, warnings }: StepResult,
   ): Promise<void> {
+    assertTexts({ cacheKey: cacheKey ?? '', warnings });
+    assertOutputs(outputs);
     assertMeasurements(measurements);
     return this.report(lease, async ({ manager, step }) => {
       await endLease(manager, step, {
@@ -202,11 +214,12 @@ export class QueueService {
     });
   }
 
+  /** Refuses no text, for a step must always be able to fail. */
   fail(lease: string, error: string): Promise<void> {
     return this.report(lease, async ({ manager, step }) => {
       await endLease(manager, step, {
         state: StepState.FAILED,
-        error,
+        error: withoutNul(error),
         finishedAt: NOW,
       });
       await settle(manager, step.runId);

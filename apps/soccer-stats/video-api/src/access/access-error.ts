@@ -3,7 +3,8 @@ import { IntrinsicException } from '@nestjs/common';
 const MESSAGES = {
   UNAUTHENTICATED: 'Sign in again',
   FORBIDDEN: "Only the team's staff can see its film",
-  SERVICE_UNAVAILABLE: 'Could not check your access. Please try again.',
+  // From the sign-in service or the stats API, whatever it was asked for
+  SERVICE_UNAVAILABLE: 'Another service gave no answer. Please try again.',
 };
 
 /**

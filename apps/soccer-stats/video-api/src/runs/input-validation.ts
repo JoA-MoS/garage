@@ -5,10 +5,11 @@
 import { Ajv2020 } from 'ajv/dist/2020';
 
 import { InputError } from '../app/input-error';
+import { isStorableJson, isStorableText } from '../app/storable';
 import type { Manifest } from '../entities';
 import { OPEN_SECTIONS } from '../videos/settings-validation';
 
-const texts = { type: 'array', items: { type: 'string' } };
+const TEXTS = { type: 'array', items: { type: 'string' } };
 const isManifest = new Ajv2020({ allErrors: true }).compile<Manifest>({
   type: 'object',
   required: ['schema_version', 'steps'],
@@ -35,9 +36,9 @@ const isManifest = new Ajv2020({ allErrors: true }).compile<Manifest>({
           id: { type: 'string', pattern: '^[a-z][a-z0-9_]*$' },
           label: { type: 'string' },
           description: { type: 'string' },
-          needs: texts,
-          outputs: texts,
-          settings: texts,
+          needs: TEXTS,
+          outputs: TEXTS,
+          settings: TEXTS,
           resource: { enum: ['cpu', 'gpu'] },
           version: { type: 'integer' },
         },
@@ -76,6 +77,21 @@ export function assertObject(
   if (!isObject(given)) throw new InputError([`${name}: must be an object`]);
 }
 
+const notStorable = (name: string) =>
+  `${name}: has a character that cannot be stored`;
+
+/** By name. Text inside JSON arguments is checked by the scalar. */
+export function assertTexts(texts: Record<string, string | string[]>): void {
+  const problems = Object.entries(texts)
+    .filter(([, given]) => ![given].flat().every(isStorableText))
+    .map(([name]) => notStorable(name));
+  if (problems.length) throw new InputError(problems);
+}
+
+export function assertOutputs(given: unknown): void {
+  if (!isStorableJson(given)) throw new InputError([notStorable('outputs')]);
+}
+
 export function assertMeasurements(given: unknown): void {
   const isNumbers =
     isObject(given) &&
@@ -88,10 +104,13 @@ export function assertMeasurements(given: unknown): void {
 }
 
 export function assertQuestion(question: {
+  kind: string;
+  message: string;
   pictures: string[];
   details: unknown;
   settingsPath: string;
 }): void {
+  assertTexts({ kind: question.kind, message: question.message });
   assertObject('details', question.details);
   if (!question.pictures.every(isPicture)) {
     throw new InputError(['pictures: must be file names']);

@@ -11,7 +11,7 @@ import {
   step,
   WORKER,
 } from './support/run-operations';
-import { startVideoApi, VideoApi } from './support/video-api';
+import { startVideoApi, VideoApi, WORKER_TOKEN } from './support/video-api';
 
 const refusedWith = (code: string, ...problems: string[]) => ({
   error: { code, ...(problems.length && { problems }) },
@@ -215,6 +215,115 @@ describe("the worker's mutations", () => {
       );
     },
   );
+
+  describe('text that Postgres cannot keep', () => {
+    const NUL = 'a\u0000b';
+    const HALF = 'a\ud800b';
+
+    it.each<[string, string, object]>([
+      ['kind', WORKER.askQuestion, { question: { ...QUESTION, kind: NUL } }],
+      [
+        'message',
+        WORKER.askQuestion,
+        { question: { ...QUESTION, message: NUL } },
+      ],
+      [
+        'cacheKey',
+        WORKER.completeStep,
+        { result: { ...RESULT, cacheKey: NUL } },
+      ],
+      [
+        'warnings',
+        WORKER.completeStep,
+        { result: { ...RESULT, warnings: ['Good', NUL] } },
+      ],
+      [
+        'outputs',
+        WORKER.completeStep,
+        { result: { ...RESULT, outputs: [{ name: NUL, size: 1 }] } },
+      ],
+      [
+        'outputs',
+        WORKER.completeStep,
+        { result: { ...RESULT, outputs: [{ name: HALF, size: 1 }] } },
+      ],
+      ['note', WORKER.reportProgress, { progress: { done: 1, note: NUL } }],
+    ])('is refused as %s', async (field, report, variables) => {
+      const { lease } = await claimed();
+
+      expect(await api.worker(report, { lease, ...variables })).toMatchObject(
+        refusedWith(
+          'BAD_USER_INPUT',
+          `${field}: has a character that cannot be stored`,
+        ),
+      );
+    });
+
+    it("is refused as the worker's name", async () => {
+      expect(
+        await api.worker(WORKER.registerWorker, {
+          name: NUL,
+          manifest: manifest(step('a')),
+          resources: ['cpu'],
+        }),
+      ).toMatchObject(
+        refusedWith(
+          'BAD_USER_INPUT',
+          'name: has a character that cannot be stored',
+        ),
+      );
+    });
+
+    it('never keeps a step from failing', async () => {
+      const { lease, runId } = await claimed();
+
+      expect(await api.worker(WORKER.failStep, { lease, error: NUL })).toEqual({
+        failStep: true,
+      });
+      expect(
+        await api.database.getRepository(StepRun).findOneByOrFail({ runId }),
+      ).toMatchObject({ state: 'FAILED', error: 'ab' });
+    });
+
+    it('is not half a pair, which it replaces in plain text', async () => {
+      const { lease, runId } = await claimed();
+
+      await api.worker(WORKER.completeStep, {
+        lease,
+        result: { ...RESULT, cacheKey: HALF, warnings: [HALF] },
+      });
+      expect(
+        await api.database.getRepository(StepRun).findOneByOrFail({ runId }),
+      ).toMatchObject({
+        state: 'DONE',
+        cacheKey: 'a\ufffdb',
+        warnings: ['a\ufffdb'],
+      });
+    });
+  });
+
+  it('take a request of up to 1 MB', async () => {
+    const { lease } = await claimed();
+    const complete = (size: number) => {
+      const body = (warning: string) =>
+        JSON.stringify({
+          query: WORKER.completeStep,
+          variables: { lease, result: { ...RESULT, warnings: [warning] } },
+        });
+      return fetch(`${api.url}/api/graphql`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Worker ${WORKER_TOKEN}`,
+        },
+        body: body('x'.repeat(size - body('').length)),
+      });
+    };
+
+    expect((await complete(1024 * 1024 + 1)).status).toBe(413);
+    const answer = await complete(1024 * 1024);
+    expect(await answer.json()).toEqual({ data: { completeStep: true } });
+  });
 
   it.each<[unknown, string]>([
     [3, 'changes: must be an object'],

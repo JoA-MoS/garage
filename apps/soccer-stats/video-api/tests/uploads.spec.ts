@@ -149,6 +149,17 @@ describe('uploads', () => {
     }
   });
 
+  it('takes pieces larger than any other request may be', async () => {
+    const bytes = someBytes(3 * 1024 * 1024);
+    const { video, uploadUrls } = await api.create(bytes);
+
+    await api.upload(uploadUrls[0], bytes);
+
+    expect(sha256(await readFile(fileOf(`${video.id}/part-1.mp4`)))).toBe(
+      sha256(bytes),
+    );
+  });
+
   it('takes a whole file with the first request', async () => {
     const bytes = someBytes(50);
     const { video, uploadUrls } = await api.create(bytes);
