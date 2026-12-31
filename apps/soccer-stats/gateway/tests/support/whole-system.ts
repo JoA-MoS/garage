@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { Client, createClient } from 'graphql-ws';
+import { Pool } from 'pg';
 
 // The real APIs, run the way their own tests run them. No library holds these.
 /* eslint-disable @nx/enforce-module-boundaries */
@@ -27,6 +28,8 @@ const START_MS = 60_000;
 const UPDATE_MS = 20_000;
 /** Who `seedGame` makes a coach. */
 export const COACH_CLERK_ID = 'user_coach';
+/** The coach of the other team in the same game. */
+export const RIVAL_CLERK_ID = 'user_rival';
 
 export type WholeSystem = Awaited<ReturnType<typeof startWholeSystem>>;
 
@@ -54,7 +57,7 @@ export async function startWholeSystem() {
     const gateway = await runGateway({
       SUPERGRAPH: './supergraph.graphql',
       STATS_API_URL: stats.url,
-      VIDEO_API_URL: `${video}/api/graphql`,
+      VIDEO_API_URL: `${video.url}/api/graphql`,
     });
     cleanUps.push(gateway.stop);
 
@@ -64,7 +67,11 @@ export async function startWholeSystem() {
     return {
       gateway,
       /** The video API itself, for uploads and the worker. */
-      videoUrl: video,
+      videoUrl: video.url,
+      /** To move a lease into the past, instead of waiting for it. */
+      videoDatabase: video.pool,
+      /** Where the worker puts the pictures of its questions. */
+      filmData: video.filmData,
       workerAuthorization: `Worker ${SECRETS.VIDEO_WORKER_TOKEN}`,
       /** The stats API's database, to put test data in. */
       statsDatabase: stats.pool,
@@ -88,14 +95,16 @@ export async function startWholeSystem() {
   }
 }
 
-/** The built video API. Gives its address. */
+/** The built video API, with what a test may reach into. */
 async function startVideoApi(
   signInUrl: string,
   statsUrl: string,
   cleanUps: (() => Promise<unknown>)[],
-): Promise<string> {
+) {
   const postgres = await startPostgres();
   cleanUps.push(() => postgres.stop());
+  const pool = new Pool({ connectionString: postgres.getConnectionUri() });
+  cleanUps.push(() => pool.end());
   // Never the developer's: that one holds real film
   const filmData = await mkdtemp(join(tmpdir(), 'film-whole-'));
   cleanUps.push(() => rm(filmData, { recursive: true }));
@@ -131,17 +140,39 @@ async function startVideoApi(
     }
     await delay(100);
   }
-  return url;
+  return { url, pool, filmData };
 }
 
-/** A game of two teams, and a coach of the first. */
+/** A game of two teams, and a coach of each. */
 export async function seedGame({ statsDatabase }: WholeSystem) {
-  const coachId = await addUser(statsDatabase, COACH_CLERK_ID);
-  const teamId = await addTeam(statsDatabase, 'Lions');
-  const rivalsId = await addTeam(statsDatabase, 'Bears');
-  await addMember(statsDatabase, teamId, coachId, { role: 'COACH' });
+  const coachOf = async (clerkId: string, teamName: string) => {
+    const userId = await addUser(statsDatabase, clerkId);
+    const teamId = await addTeam(statsDatabase, teamName);
+    await addMember(statsDatabase, teamId, userId, { role: 'COACH' });
+    return teamId;
+  };
+  const teamId = await coachOf(COACH_CLERK_ID, 'Lions');
+  const rivalsId = await coachOf(RIVAL_CLERK_ID, 'Bears');
   const gameId = await addGame(statsDatabase, teamId, rivalsId);
   return { teamId, rivalsId, gameId };
+}
+
+/** Sends one operation and gives the whole answer. */
+export async function ask<T>(
+  url: string,
+  authorization: string,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<{
+  data?: T;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}> {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization },
+    body: JSON.stringify({ query, variables }),
+  });
+  return response.json();
 }
 
 /** Sends one operation and gives its data. */
@@ -151,14 +182,9 @@ export async function send<T>(
   query: string,
   variables: Record<string, unknown>,
 ): Promise<T> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization },
-    body: JSON.stringify({ query, variables }),
-  });
-  const { data, errors } = await response.json();
+  const { data, errors } = await ask<T>(url, authorization, query, variables);
   if (errors) throw new Error(`${query}\n${JSON.stringify(errors)}`);
-  return data;
+  return data as T;
 }
 
 /** Follows a subscription, keeping what it has seen. */

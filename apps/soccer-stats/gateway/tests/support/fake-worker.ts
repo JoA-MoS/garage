@@ -11,6 +11,7 @@ import { send, WholeSystem } from './whole-system';
 
 export interface Claim {
   lease: string;
+  runId: string;
   stepId: string;
   answer: { answer: unknown } | null;
 }
@@ -19,7 +20,7 @@ export interface Claim {
  * A worker that makes two made-up steps. It talks to the video API itself, for
  * the gateway does not serve its operations.
  */
-export async function startFakeWorker(system: WholeSystem) {
+export async function startFakeWorker(system: WholeSystem, name = 'fake') {
   const report = <T>(query: string, variables: Record<string, unknown>) =>
     send<T>(
       `${system.videoUrl}/api/graphql`,
@@ -30,12 +31,13 @@ export async function startFakeWorker(system: WholeSystem) {
   const { registerWorker: workerId } = await report<{
     registerWorker: string;
   }>(WORKER.registerWorker, {
-    name: 'fake',
+    name,
     manifest: manifest(step('halves'), step('tracks', ['halves'])),
     resources: ['cpu'],
   });
 
   return {
+    id: workerId,
     report,
     /** The next step, which there must be. */
     async claim(): Promise<Claim> {
