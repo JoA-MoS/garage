@@ -437,6 +437,27 @@ describe('gateway', () => {
     });
   });
 
+  it('an error thrown while subscribing keeps its code, as with a query', async () => {
+    video.setFaults({
+      thrown: new GraphQLError('Not your team', {
+        extensions: { code: 'FORBIDDEN' },
+      }),
+    });
+    const browser = await openBrowser(fakeToken('user-a'));
+    const results = browser.iterate({
+      query: 'subscription { videoEvents { user } }',
+    });
+    const { value } = await results.next();
+    expect(value.errors).toEqual([
+      {
+        message: 'Not your team',
+        path: ['videoEvents'],
+        // The gateway names the subgraph, as it does for a query
+        extensions: { code: 'FORBIDDEN', serviceName: 'video' },
+      },
+    ]);
+  });
+
   it('a subgraph that falls silent does not hang the client', async () => {
     const follower = follow(await openBrowser(fakeToken('user-a')), video);
     await receive(video, [follower], 1);

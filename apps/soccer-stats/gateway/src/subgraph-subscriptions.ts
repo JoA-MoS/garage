@@ -1,5 +1,5 @@
 import type { HTTPTransport } from '@graphql-hive/gateway';
-import { GraphQLError, print } from 'graphql';
+import { GraphQLError, type GraphQLFormattedError, print } from 'graphql';
 import { CloseCode, createClient } from 'graphql-ws';
 import { WebSocket } from 'ws';
 
@@ -88,7 +88,7 @@ export const subgraphSubscriptions: Pick<
       // so unsubscribing from a quiet game would leave the connection open.
       const explained = {
         [Symbol.asyncIterator]: () => explained,
-        next: () => events.next().catch(explain),
+        next: () => events.next().then(keepErrors, explain),
         return: () => {
           unsubscribed = true;
           return events.return?.();
@@ -98,6 +98,28 @@ export const subgraphSubscriptions: Pick<
       return explained as unknown as AsyncIterable<never>;
     },
 };
+
+/**
+ * A subgraph's errors inside a result, such as a guard's refusal, are plain
+ * objects here, which Hive would mask. As GraphQL errors they reach the client
+ * as those of a query do.
+ */
+function keepErrors<Result extends { value?: { errors?: unknown } }>(
+  result: Result,
+): Result {
+  const errors = result.value?.errors as GraphQLFormattedError[] | undefined;
+  if (!errors) return result;
+  return {
+    ...result,
+    value: {
+      ...result.value,
+      errors: errors.map(
+        ({ message, path, extensions }) =>
+          new GraphQLError(message, { path, extensions }),
+      ),
+    },
+  };
+}
 
 /** graphql-ws throws close events, error events, or a subgraph's list of errors. */
 function describe(failure: unknown): { code?: number; reason?: string } {

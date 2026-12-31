@@ -28,6 +28,8 @@ export interface Faults {
   ignoresUpgrades?: boolean;
   /** Subscriptions are refused with this. */
   refusal?: GraphQLError;
+  /** The subscription's resolver throws this, as a guard would. */
+  thrown?: GraphQLError;
 }
 
 export type FakeSubgraph = Awaited<ReturnType<typeof startFakeSubgraph>>;
@@ -79,7 +81,10 @@ export async function startFakeSubgraph({
     },
     Subscription: {
       [`${name}Events`]: {
-        subscribe: () => on(events, 'event'),
+        subscribe: () => {
+          if (faults.thrown) throw faults.thrown;
+          return on(events, 'event');
+        },
         resolve: ([number]: [number], _args: unknown, caller: Caller) => ({
           ...caller,
           number,
