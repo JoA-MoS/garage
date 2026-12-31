@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import { nxCopyAssetsPlugin } from '@nx/vite/plugins/nx-copy-assets.plugin';
@@ -37,7 +37,18 @@ function getGitSha(): string {
 const film = process.env['VITE_FILM'] === 'true';
 const proxyConfig = proxyFor(film);
 
-export default defineConfig(() => ({
+/** The live API has no film yet, so the live app must not offer it. */
+function refuseFilmInProduction(command: string, mode: string) {
+  if (command !== 'build' || mode !== 'production') return;
+  // As the app will see it: from the environment or a .env file
+  if (loadEnv(mode, __dirname).VITE_FILM !== 'true') return;
+  throw new Error(
+    'VITE_FILM is on: a production build cannot include film, for the live ' +
+      'API has none. Unset it, also in .env files.',
+  );
+}
+
+const config = () => ({
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/apps/soccer-stats',
   define: {
@@ -85,4 +96,9 @@ export default defineConfig(() => ({
       provider: 'v8' as const,
     },
   },
-}));
+});
+
+export default defineConfig(({ command, mode }) => {
+  refuseFilmInProduction(command, mode);
+  return config();
+});
