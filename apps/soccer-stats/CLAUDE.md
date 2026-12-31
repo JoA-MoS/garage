@@ -56,7 +56,7 @@ The token lasts about a minute, so start at once. The upload and the live update
 
 A question is printed with links to its pictures and a proposed answer. The answers file holds one answer for each kind of question, shaped like the proposal, such as `{"halves": {...}}`; it is read when the question comes. Keep it and the film outside the repository.
 
-Other options: `--team <id>` (if you coach both teams), `--gateway`, `--video-api`. Exit codes: 0 done, 1 failed, 2 something for you to do.
+Other options: `--team <id>` (if you coach both teams), `--gateway`, `--video-api`. The script exits with 0 when done, 1 when it failed and 2 when there is something for you to do, but through nx any failure exits with 1: read its last lines.
 
 **When a step fails**, its error is printed, and the details are in `<GAME_FILM_DATA>/<video-id>/artifacts/<step>/error.txt`. Fix the cause, then `--resume-video <id>` starts a new run, which reuses the finished results. "Waiting for a video worker" means none has called for a minute: start it.
 

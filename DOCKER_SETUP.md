@@ -32,7 +32,9 @@ Always pass `-p garage`: without it compose names the project after the folder.
 
 There is one database, shared by every checkout and worktree of this repository.
 `pnpm nx db:reset soccer-stats-api` (or `docker compose -p garage down -v`) erases
-it for all of them, whichever folder you run it from.
+it for all of them, whichever folder you run it from. The reset also erases
+`soccer_video`, but the film files stay in `GAME_FILM_DATA`, so delete films in
+the app first or remove their folders by hand.
 
 ## Alternative: Use a different database
 
