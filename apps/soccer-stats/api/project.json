@@ -75,8 +75,8 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "docker start soccer-stats-db || docker compose -p garage up -d postgres",
-          "until docker exec soccer-stats-db pg_isready -q -h localhost -U postgres; do sleep 1; done"
+          "if docker container inspect soccer-stats-db >/dev/null 2>&1; then docker start soccer-stats-db; else docker compose -p garage up -d postgres; fi",
+          "for i in $(seq 60); do docker exec soccer-stats-db pg_isready -q -h localhost -U postgres && exit 0; sleep 1; done; echo 'Postgres was not ready after 60 s' >&2; exit 1"
         ],
         "cwd": "{workspaceRoot}",
         "parallel": false
@@ -85,7 +85,7 @@
     "db:stop": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker compose stop postgres",
+        "command": "docker compose -p garage stop postgres",
         "cwd": "{workspaceRoot}"
       }
     },
@@ -93,9 +93,9 @@
       "executor": "nx:run-commands",
       "options": {
         "commands": [
-          "docker compose down postgres",
-          "docker volume rm garage_postgres_data || true",
-          "docker compose up -d postgres"
+          "docker compose -p garage down postgres",
+          "docker volume rm -f garage_postgres_data",
+          "docker compose -p garage up -d postgres"
         ],
         "cwd": "{workspaceRoot}",
         "parallel": false
@@ -104,7 +104,7 @@
     "db:logs": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "docker compose logs -f postgres",
+        "command": "docker compose -p garage logs -f postgres",
         "cwd": "{workspaceRoot}"
       }
     },

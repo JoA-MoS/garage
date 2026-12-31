@@ -18,7 +18,7 @@ nx run soccer-stats-api:serve:dev
 # Stop the database
 nx run soccer-stats-api:db:stop
 
-# Reset the database (delete all data)
+# Reset the database (ERASES the one shared database, from any folder)
 nx run soccer-stats-api:db:reset
 
 # View database logs
@@ -27,6 +27,9 @@ nx run soccer-stats-api:db:logs
 # Just start the API (assumes database is already running)
 nx run soccer-stats-api:serve
 ```
+
+There is one database, shared by every checkout and worktree of this repository
+(compose project `garage`). Resetting it from any folder erases it for all of them.
 
 ## Database Access
 
@@ -62,20 +65,22 @@ If you prefer to run Docker commands manually:
 
 ```bash
 # Start all services
-docker compose up -d
+docker compose -p garage up -d
 
 # Start only the database
-docker compose up -d postgres
+docker compose -p garage up -d postgres
 
 # View logs
-docker compose logs -f postgres
+docker compose -p garage logs -f postgres
 
 # Stop services
-docker compose down
+docker compose -p garage down
 
-# Reset everything (delete volumes)
-docker compose down -v
+# Reset everything (ERASES the one shared database, from any folder)
+docker compose -p garage down -v
 ```
+
+Always pass `-p garage`: without it compose names the project after the folder.
 
 ## Troubleshooting
 
