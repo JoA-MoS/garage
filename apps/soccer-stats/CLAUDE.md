@@ -33,6 +33,33 @@ pnpm nx serve soccer-stats-video-worker       # in another terminal, to process 
 
 `serve-film` sets `VITE_FILM=true`. The dev server then sends `/api/graphql` to the gateway, `/api/film` (uploads and media) to the video API, and the rest of `/api` to the stats API. Without it, everything goes to the stats API, as in the live app. It uses the `soccer-stats-db` container if there is one, from any worktree, and creates the video API's database if it is missing. The addresses are fixed, so nothing else may listen on 3333, 3334, 3335 or 4200.
 
+**Environment** (names only; `setup` writes the local values, never commit them):
+
+| Program      | Variables                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| video API    | `CLERK_SECRET_KEY`, `MEDIA_SECRET`, `VIDEO_WORKER_TOKEN`, `GAME_FILM_DATA`, `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `STATS_API_URL`, `PORT` |
+| gateway      | `STATS_API_URL`, `VIDEO_API_URL`, `SUPERGRAPH`, `PORT`                                                                                                             |
+| video worker | `VIDEO_WORKER_TOKEN`, `VIDEO_API_URL`, `GAME_FILM_DATA`                                                                                                            |
+
+**Trying film without a film screen** (`try-film`): start the app with film and the worker, as above. It uploads a video, starts a run and prints each step until the run ends.
+
+1. Sign in to the app as a coach of a team in the game; the game's id is in its page's address.
+2. In the browser's console: `copy(await window.Clerk.session.getToken())`.
+3. In a terminal, at the root of the repository (the token stays out of the shell history):
+
+   ```bash
+   read -rs FILM_TOKEN && export FILM_TOKEN   # paste, Enter
+   pnpm nx try-film soccer-stats-video-api -- <game-id> <video-file> --answers answers.json
+   ```
+
+The token lasts about a minute, so start at once. The upload and the live updates go on after it has run out; starting the run and answering do not. If the upload took too long, or a question comes later, it stops (exit code 2) and prints the command that goes on (`--resume-video <id>` or `--resume-run <id>`): repeat steps 2 and 3 with that command.
+
+A question is printed with links to its pictures and a proposed answer. The answers file holds one answer for each kind of question, shaped like the proposal, such as `{"halves": {...}}`; it is read when the question comes. Keep it and the film outside the repository.
+
+Other options: `--team <id>` (if you coach both teams), `--gateway`, `--video-api`. Exit codes: 0 done, 1 failed, 2 something for you to do.
+
+**When a step fails**, its error is printed, and the details are in `<GAME_FILM_DATA>/<video-id>/artifacts/<step>/error.txt`. Fix the cause, then `--resume-video <id>` starts a new run, which reuses the finished results. "Waiting for a video worker" means none has called for a minute: start it.
+
 **Key Entities & Relationships:**
 
 - **User:** Authentication and profile

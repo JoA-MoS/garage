@@ -125,7 +125,8 @@ The goal, the areas and the centre circle have the usual 9v9 sizes unless `boxes
 ## Work for the website
 
 `film work` takes its steps from the video API instead of a settings file, and sends back progress,
-questions and results. The coach starts runs and answers questions in the browser.
+questions and results. The app has no film screen yet: to start runs and answer questions, use
+`try-film` (see [the soccer-stats notes](../CLAUDE.md)).
 
 Start it on the computer with the graphics card, in Linux. On Windows that means a WSL terminal, not
 PowerShell. From the root of the repository:
@@ -152,7 +153,7 @@ yourself and use `uv run film work`:
 - **It runs** at most one step on the graphics card and one other at a time. While one of its steps
   runs, `film run` cannot work on the same game, and the other way round: it then tries again every
   30 seconds.
-- **If a step fails**, the page shows why. The details are in `artifacts/<step>/error.txt`.
+- **If a step fails**, the run says why. The details are in `artifacts/<step>/error.txt`.
 - It exits with 1 if the API does not accept its token.
 
 ## Commands

@@ -1,7 +1,7 @@
 # Soccer Stats Video: Upload, Pipeline and Tracking — Design
 
 **Date:** 2026-12-23
-**Status:** Approved 2026-12-23, with Hive Gateway
+**Status:** Approved 2026-12-23, with Hive Gateway. Milestone 2 built; the film screen is milestone 3
 **Domain:** `soccer-stats` (new video feature), absorbing `apps/game-film` and the private spike
 **Builds on:** `2026-12-14-game-film-auto-highlight-design.md`. Its clip-telestration goals stand, but
 its "stands alone, no soccer-stats integration" and "no cloud, no pitch map" limits are superseded here.
