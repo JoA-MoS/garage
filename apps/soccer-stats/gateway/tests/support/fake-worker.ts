@@ -1,0 +1,50 @@
+// The video API's own copy of what its worker sends
+/* eslint-disable @nx/enforce-module-boundaries */
+import {
+  manifest,
+  step,
+  WORKER,
+} from '../../../video-api/tests/support/run-operations';
+/* eslint-enable @nx/enforce-module-boundaries */
+
+import { send, WholeSystem } from './whole-system';
+
+export interface Claim {
+  lease: string;
+  stepId: string;
+  answer: { answer: unknown } | null;
+}
+
+/**
+ * A worker that makes two made-up steps. It talks to the video API itself, for
+ * the gateway does not serve its operations.
+ */
+export async function startFakeWorker(system: WholeSystem) {
+  const report = <T>(query: string, variables: Record<string, unknown>) =>
+    send<T>(
+      `${system.videoUrl}/api/graphql`,
+      system.workerAuthorization,
+      query,
+      variables,
+    );
+  const { registerWorker: workerId } = await report<{
+    registerWorker: string;
+  }>(WORKER.registerWorker, {
+    name: 'fake',
+    manifest: manifest(step('halves'), step('tracks', ['halves'])),
+    resources: ['cpu'],
+  });
+
+  return {
+    report,
+    /** The next step, which there must be. */
+    async claim(): Promise<Claim> {
+      const { claimStep } = await report<{ claimStep: Claim | null }>(
+        WORKER.claimStep,
+        { workerId, free: ['cpu'] },
+      );
+      if (!claimStep) throw new Error('There is no step to claim');
+      return claimStep;
+    },
+  };
+}

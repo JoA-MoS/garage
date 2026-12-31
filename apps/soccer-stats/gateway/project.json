@@ -40,11 +40,15 @@
     },
     "test": {
       "executor": "@nx/jest:jest",
+      "dependsOn": ["soccer-stats-api:build", "soccer-stats-video-api:build"],
       "inputs": [
         "default",
         "^default",
         "{workspaceRoot}/apps/soccer-stats/api/schema.graphql",
-        "{workspaceRoot}/apps/soccer-stats/video-api/schema.graphql"
+        "{workspaceRoot}/apps/soccer-stats/video-api/schema.graphql",
+        "{workspaceRoot}/apps/soccer-stats/api/tests/support/**/*",
+        "{workspaceRoot}/apps/soccer-stats/video-api/tests/support/**/*",
+        { "dependentTasksOutputFiles": "**/*.js" }
       ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
