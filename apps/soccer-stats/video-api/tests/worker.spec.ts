@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { StepRun, Worker } from '../src/entities';
+import { FilmLoaders } from '../src/videos/film-loaders';
 
 import {
   COACH,
@@ -84,6 +85,26 @@ describe("the worker's mutations", () => {
       cacheKey: 'key',
       outputs: RESULT.outputs,
       measurements: RESULT.measurements,
+    });
+  });
+
+  it('show a run that is claimed while it is being read', async () => {
+    const videoId = await api.readyVideo();
+    const { startRun } = await api.graphql(COACH.startRun, { videoId });
+    const { registerWorker: workerId } = await register();
+    // Forces the claim between the read of the run and that of its steps
+    const { steps } = api.app.get(FilmLoaders);
+    const load = steps.load.bind(steps);
+    const spy = jest.spyOn(steps, 'load').mockImplementationOnce(async (id) => {
+      await claim(workerId);
+      return load(id);
+    });
+
+    const answer = await api.graphql(COACH.run, { id: startRun.id });
+    spy.mockRestore();
+
+    expect(answer).toMatchObject({
+      run: { steps: [{ stepId: 'halves', label: 'The halves' }] },
     });
   });
 

@@ -110,9 +110,9 @@ export class RunsResolver {
   @ResolveField(() => [RunStepType], {
     description: 'None until a worker has taken the run',
   })
-  async steps(@Parent() run: Run): Promise<RunStepType[]> {
-    const steps = await this.loaders.steps.load(run.id);
-    return steps.map((step) => describe(step, run));
+  async steps(@Parent() { id }: Run): Promise<RunStepType[]> {
+    const steps = await this.loaders.steps.load(id);
+    return steps.map(describe);
   }
 
   @ResolveField(() => Boolean, {
@@ -154,7 +154,9 @@ export class VideoRunsResolver {
 }
 
 /** A step with what the list that its run began with says about it. */
-function describe(step: StepRun, { videoId, manifest }: Run): RunStepType {
+function describe(step: StepRun): RunStepType {
+  // Read together with the step, by the loader
+  const { videoId, manifest } = step.run as Run;
   const about = (manifest as Manifest).steps.find(
     ({ id }) => id === step.stepId,
   );

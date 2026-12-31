@@ -53,10 +53,15 @@ export class FilmLoaders {
     return (id) => found.filter(({ videoId }) => videoId === id);
   });
 
-  /** By run, in the order of the pipeline. */
+  /**
+   * By run, in the order of the pipeline. Each with its run, read in the same
+   * statement: a claim writes both, and the caller's own copy of the run may be
+   * from before it.
+   */
   readonly steps = batch<string, StepRun[]>(async (ids) => {
     const found = await this.dataSource.manager.find(StepRun, {
       where: { runId: In(ids) },
+      relations: { run: true },
       order: { position: 'ASC' },
     });
     return (id) => found.filter(({ runId }) => runId === id);

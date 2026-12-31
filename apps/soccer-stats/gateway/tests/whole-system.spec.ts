@@ -343,12 +343,6 @@ describe('the whole system', () => {
       RUN_UPDATED,
       { id: runId },
     );
-    // Read before the claim: an update that is being put together while the
-    // worker takes the run can end in an error
-    await updates.until(
-      'the run QUEUED',
-      (data) => data.runUpdated.state === 'QUEUED',
-    );
     const dies = await startFakeWorker(system, 'dies');
     const lost = await dies.claim();
     expect(lost.runId).toBe(runId);
