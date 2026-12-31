@@ -48,6 +48,7 @@
         "{workspaceRoot}/apps/soccer-stats/video-api/schema.graphql",
         "{workspaceRoot}/apps/soccer-stats/api/tests/support/**/*",
         "{workspaceRoot}/apps/soccer-stats/video-api/tests/support/**/*",
+        "{workspaceRoot}/apps/soccer-stats/video-api/scripts/**/*",
         { "dependentTasksOutputFiles": "**/*.js" }
       ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],

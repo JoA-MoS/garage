@@ -1,4 +1,7 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { Client } from 'graphql-ws';
@@ -375,5 +378,53 @@ describe('the whole system', () => {
     await expect(
       dies.report(WORKER.completeStep, { lease: lost.lease, result: RESULT }),
     ).rejects.toThrow('LEASE_LOST');
+  });
+
+  it('try-film takes a file to a finished run', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'try-film-'));
+    const film = join(folder, 'game.mp4');
+    const answers = join(folder, 'answers.json');
+    await writeFile(film, 'stands in for film');
+    await writeFile(answers, JSON.stringify({ [QUESTION.kind]: HALVES }));
+    const worker = await startFakeWorker(system, 'for-try-film');
+    const token = system.authorizationOf(COACH_CLERK_ID).split(' ')[1];
+    const script = spawn(
+      process.execPath,
+      [
+        require.resolve('tsx/cli'),
+        join(__dirname, '../../video-api/scripts/try-film.ts'),
+        game.gameId,
+        film,
+        `--gateway=${new URL(system.gateway.httpUrl).origin}`,
+        `--video-api=${system.videoUrl}`,
+        `--answers=${answers}`,
+      ],
+      { env: { FILM_TOKEN: token } },
+    );
+    let output = '';
+    script.stdout.on('data', (chunk) => (output += chunk));
+    script.stderr.on('data', (chunk) => (output += chunk));
+    const closed = once(script, 'close');
+    try {
+      const first = await worker.waitForClaim();
+      await worker.report(WORKER.askQuestion, {
+        lease: first.lease,
+        question: QUESTION,
+      });
+      for (let step = 0; step < 2; step++) {
+        const { lease } = await worker.waitForClaim();
+        await worker.report(WORKER.completeStep, { lease, result: RESULT });
+      }
+      const [exitCode] = await closed;
+
+      expect(output).toContain(': DONE');
+      expect(output).not.toContain(token);
+      expect(exitCode).toBe(0);
+    } catch (error) {
+      throw new Error(`try-film printed:\n${output}`, { cause: error });
+    } finally {
+      script.kill('SIGKILL');
+      await rm(folder, { recursive: true });
+    }
   });
 });

@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+
 // The video API's own copy of what its worker sends
 /* eslint-disable @nx/enforce-module-boundaries */
 import {
@@ -36,17 +38,31 @@ export async function startFakeWorker(system: WholeSystem, name = 'fake') {
     resources: ['cpu'],
   });
 
+  const claimIfAny = async () =>
+    (
+      await report<{ claimStep: Claim | null }>(WORKER.claimStep, {
+        workerId,
+        free: ['cpu'],
+      })
+    ).claimStep;
+
   return {
     id: workerId,
     report,
     /** The next step, which there must be. */
     async claim(): Promise<Claim> {
-      const { claimStep } = await report<{ claimStep: Claim | null }>(
-        WORKER.claimStep,
-        { workerId, free: ['cpu'] },
-      );
-      if (!claimStep) throw new Error('There is no step to claim');
-      return claimStep;
+      const claim = await claimIfAny();
+      if (!claim) throw new Error('There is no step to claim');
+      return claim;
+    },
+    /** The next step, as soon as there is one. */
+    async waitForClaim(): Promise<Claim> {
+      for (let tries = 0; tries < 200; tries++) {
+        const claim = await claimIfAny();
+        if (claim) return claim;
+        await delay(100);
+      }
+      throw new Error('No step came');
     },
   };
 }
