@@ -350,6 +350,8 @@ describe('the whole system', () => {
     const lost = await dies.claim();
     expect(lost.runId).toBe(runId);
     const second = await startFakeWorker(system, 'second');
+    // The step is the first one's as long as its lease lasts
+    await expect(second.claim()).rejects.toThrow('There is no step to claim');
 
     // A minute of silence: the lease is over, and the worker is gone
     await system.videoDatabase.query(
