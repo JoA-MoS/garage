@@ -61,6 +61,25 @@ describe('RunEvents', () => {
     expect(events['recent'].size).toBe(0);
   });
 
+  it('has a quiet run read again, until it is left', async () => {
+    jest.useFakeTimers();
+    try {
+      const watched = await events.watch('one');
+      await watched.next();
+      let isRead = false;
+      void watched.next().then(() => (isRead = true));
+
+      // Its worker goes silent: nothing is sent
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(isRead).toBe(true);
+
+      await watched.return?.();
+      expect(jest.getTimerCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('does not keep the process alive', async () => {
     const timers = () =>
       process.getActiveResourcesInfo().filter((name) => name === 'Timeout')

@@ -7,6 +7,7 @@ import { PUBSUB_RESUMED } from '@garage/soccer-stats/api-common';
 
 const RUN_UPDATED = 'runUpdated';
 const PAUSE_MS = 1_000;
+const REREAD_MS = 30_000;
 
 /** All that is sent: whoever hears of it reads the run again. */
 interface RunUpdated {
@@ -57,8 +58,12 @@ export class RunEvents implements OnModuleDestroy {
       wake();
     };
 
+    // `waitingForWorker` turns with the clock, and a silent worker changes
+    // nothing that would be sent: so the run is read again now and then
+    const timer = setInterval(add, REREAD_MS).unref();
     const subscriptions: number[] = [];
     const stop = () => {
+      clearInterval(timer);
       for (const id of subscriptions.splice(0)) this.pubSub.unsubscribe(id);
     };
     try {

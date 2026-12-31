@@ -80,7 +80,7 @@ const endpoint = `${options.gateway.replace(/\/$/, '')}/api/graphql`;
 const goOn = (flag: string, id: string) => {
   const kept = (['answers', 'gateway', 'video-api'] as const)
     .filter((name) => options[name])
-    .map((name) => ` --${name} ${options[name]}`);
+    .map((name) => ` --${name} "${options[name]}"`);
   return `${COMMAND} ${flag} ${id}${kept.join('')}`;
 };
 
