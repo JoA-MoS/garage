@@ -171,6 +171,21 @@ describe('subscriptions', () => {
       expect(next).not.toBe(first);
     });
 
+    it('sends an empty token after a sign-out, not the one from before', async () => {
+      const results = await subscribe('true');
+      await vi.waitFor(() => expect(results).toHaveLength(1));
+      const { apolloClient, setTokenGetter } = await import('./apollo-client');
+      setTokenGetter(async () => null);
+      const second = apolloClient
+        .subscribe({ query: QUERY, variables: { id: '2' } })
+        .subscribe({});
+      await vi.waitFor(() => expect(subscribes()).toHaveLength(2));
+      second.unsubscribe();
+
+      // Without one, the gateway would take the socket's, from before
+      expect(tokensSent()[1]).toBe('');
+    });
+
     it('a reconnection gets a new token', async () => {
       answers = [(socket) => socket.terminate()];
       const results = await subscribe('true');

@@ -38,9 +38,11 @@ export function subscriptionsWithFreshTokens(getSignIn: () => Promise<SignIn>) {
         operation.extensions = {
           ...operation.extensions,
           // Read when it is sent. After a lost connection graphql-ws sends the
-          // operation again, and `connectionParams` has renewed the token
+          // operation again, and `connectionParams` has renewed the token.
+          // Empty after a sign-out: without any, the gateway takes the one the
+          // socket opened with, which is the previous person's
           get authorization() {
-            return signIn.authorization;
+            return signIn.authorization ?? '';
           },
         };
         return forward(operation);
@@ -58,9 +60,15 @@ export function subscriptionsWithFreshTokens(getSignIn: () => Promise<SignIn>) {
           }
           // One that worked for a while had no part in the earlier failures
           if (Date.now() - startedAt > LONGEST_PAUSE_MS) failures = 0;
-          return timer(
-            Math.min(FIRST_PAUSE_MS * 2 ** failures++, LONGEST_PAUSE_MS),
+          const pauseMs = Math.min(
+            FIRST_PAUSE_MS * 2 ** failures++,
+            LONGEST_PAUSE_MS,
           );
+          console.warn('[WebSocket] Subscription ended, trying again', {
+            code: error.errors[0]?.extensions?.['code'],
+            pauseMs,
+          });
+          return timer(pauseMs);
         },
       }),
     );
