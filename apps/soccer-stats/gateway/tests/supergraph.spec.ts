@@ -86,7 +86,8 @@ async function startCannedApi(data: object) {
   await new Promise<void>((resolve) => server.listen(0, resolve));
   const { port } = server.address() as AddressInfo;
   return {
-    url: `http://localhost:${port}/api/graphql`,
+    // Not localhost: where that has two addresses, a failure comes twice
+    url: `http://127.0.0.1:${port}/api/graphql`,
     received,
     stop: async () => {
       server.closeAllConnections();
