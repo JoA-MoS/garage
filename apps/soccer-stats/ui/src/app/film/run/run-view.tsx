@@ -6,6 +6,7 @@ import { CancelRun } from '../film-operations';
 import type { FilmRun } from '../film-operations';
 import { formatDuration } from '../format';
 import { Button, Problem } from '../parts';
+import { questionOf, StepQuestion } from '../questions/step-question';
 import { StartProcessing } from '../upload/start-processing';
 
 import { RunGraph } from './run-graph';
@@ -19,7 +20,11 @@ export function RunView({ runId }: { runId: string }) {
   const [chosen, setChosen] = useState<string>();
 
   const asking = run?.steps.find(({ state }) => state === 'NEEDS_INPUT');
-  const open = run?.steps.find(({ stepId }) => stepId === chosen) ?? asking;
+  const open =
+    run?.steps.find(({ stepId }) => stepId === chosen) ??
+    asking ??
+    run?.steps.find(questionOf);
+  const question = open && questionOf(open);
   useTabTitle(asking ? 'Film needs you' : null);
 
   return (
@@ -52,7 +57,11 @@ export function RunView({ runId }: { runId: string }) {
             openId={open?.stepId}
             onOpen={(id) => setChosen(id === open?.stepId ? undefined : id)}
           />
-          {open && <StepPanel key={open.stepId} run={run} step={open} />}
+          {open && (
+            <StepPanel key={open.stepId} run={run} step={open}>
+              {question && <StepQuestion run={run} question={question} />}
+            </StepPanel>
+          )}
           {hasEnded(run) &&
             run.state !== 'DONE' &&
             !run.steps.some(({ state }) => state === 'FAILED') && (

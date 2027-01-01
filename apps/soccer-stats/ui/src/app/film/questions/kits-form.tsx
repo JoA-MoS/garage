@@ -1,0 +1,185 @@
+import { useId, useState } from 'react';
+
+import type { FilmQuestion } from '../film-operations';
+import { Button } from '../parts';
+import { Picture } from '../picture';
+
+/** As the worker calls them; null for people of several kinds. */
+export const KITS: { means: string | null; words: string }[] = [
+  { means: 'us', words: 'Our players' },
+  { means: 'us_gk', words: 'Our keeper' },
+  { means: 'them', words: 'Their players' },
+  { means: 'them_gk', words: 'Their keeper' },
+  { means: 'official', words: 'Referee' },
+  { means: 'ignore', words: 'Ignore' },
+  { means: null, words: 'Mixed' },
+];
+
+type Names = Record<string, string | null>;
+
+export interface KitsAnswer {
+  names?: Names;
+  split?: number;
+  unsplit?: number;
+}
+
+interface Group {
+  id: number;
+  /** Of all people seen, from 0 to 1. */
+  share: number;
+  tracks: number;
+}
+
+interface Details {
+  proposal: string;
+  groups: Group[];
+  /** Those that must have a name. */
+  missing: number[];
+  /** Groups that were split, in that order. */
+  splits: number[];
+}
+
+interface Previous {
+  groups: { id: number; means: string | null }[];
+  groups_proposal: string | null;
+}
+
+/** Who wears the colours of each group. */
+export function KitsForm({
+  question,
+  onSend,
+  isSent,
+}: {
+  question: FilmQuestion;
+  onSend: (answer: KitsAnswer) => void;
+  isSent?: boolean;
+}) {
+  const { groups, missing, splits } = question.details as Details;
+  const [names, setNames] = useState(() => chosenAlready(question));
+  const isOpen = (id: number) => names[id] === undefined;
+  const open = missing.filter(isOpen);
+  const lastSplit = splits.at(-1);
+
+  /** Of the groups that this leaves as they are. */
+  const change = (what: KitsAnswer, changed: number[]) => {
+    const kept = Object.entries(names).filter(
+      ([id]) => !changed.includes(Number(id)),
+    );
+    onSend(
+      kept.length ? { ...what, names: Object.fromEntries(kept) } : { ...what },
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {question.pictures.map((link) => (
+        <Picture
+          key={link.split('?')[0]}
+          owner={question.id}
+          link={link}
+          name="The groups of colours"
+        />
+      ))}
+      {groups.map((group) => (
+        <GroupRow
+          key={group.id}
+          group={group}
+          means={names[group.id]}
+          onChoose={(means) => {
+            const next = { ...names };
+            if (means === undefined) delete next[group.id];
+            else next[group.id] = means;
+            setNames(next);
+          }}
+          onSplit={() => change({ split: group.id }, [group.id])}
+        />
+      ))}
+      {lastSplit !== undefined && (
+        <Button
+          onClick={() =>
+            // The newest group is the part that the split has made
+            change({ unsplit: lastSplit }, [
+              lastSplit,
+              Math.max(...groups.map(({ id }) => id)),
+            ])
+          }
+        >
+          Undo the split of group {lastSplit}
+        </Button>
+      )}
+      {open.length > 0 && (
+        <p className="text-sm text-gray-600">
+          Still to choose: {open.map((id) => `group ${id}`).join(', ')}
+        </p>
+      )}
+      {!isSent && (
+        <Button
+          look="main"
+          disabled={open.length > 0 || !Object.keys(names).length}
+          onClick={() => onSend({ names })}
+        >
+          Send
+        </Button>
+      )}
+    </div>
+  );
+}
+
+const MIXED = 'mixed';
+
+function GroupRow({
+  group: { id, share, tracks },
+  means,
+  onChoose,
+  onSplit,
+}: {
+  group: Group;
+  means: string | null | undefined;
+  onChoose: (means: string | null | undefined) => void;
+  onSplit: () => void;
+}) {
+  const selectId = useId();
+  const percent = Math.round(100 * share);
+  return (
+    <fieldset className="rounded border border-gray-200 p-3">
+      <legend className="px-1 text-sm font-medium">
+        Group {id} · {percent ? `${percent}%` : 'under 1%'} of the people
+      </legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={selectId} className="sr-only">
+          Who is group {id}?
+        </label>
+        <select
+          id={selectId}
+          value={means === undefined ? '' : (means ?? MIXED)}
+          onChange={({ target: { value } }) =>
+            onChoose(value === '' ? undefined : value === MIXED ? null : value)
+          }
+          className="rounded border border-gray-300 px-2 py-2 text-sm"
+        >
+          <option value="">Choose…</option>
+          {KITS.map(({ means, words }) => (
+            <option key={words} value={means ?? MIXED}>
+              {words}
+            </option>
+          ))}
+        </select>
+        <Button disabled={tracks < 2} onClick={onSplit}>
+          These are two kinds of people
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+function chosenAlready({ details, proposed, previous }: FilmQuestion): Names {
+  const { groups, proposal } = details as Details;
+  const earlier = previous as Previous | null;
+  const names: Names = {};
+  if (earlier?.groups_proposal === proposal) {
+    for (const { id, means } of earlier.groups) names[id] = means;
+  }
+  Object.assign(names, proposed);
+  const isHere = (id: string) => groups.some((group) => `${group.id}` === id);
+  return Object.fromEntries(Object.entries(names).filter(([id]) => isHere(id)));
+}

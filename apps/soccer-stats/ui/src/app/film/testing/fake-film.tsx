@@ -5,7 +5,12 @@ import { GraphQLError } from 'graphql';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 
-import type { FilmRun, FilmStep, FilmVideo } from '../film-operations';
+import type {
+  FilmQuestion,
+  FilmRun,
+  FilmStep,
+  FilmVideo,
+} from '../film-operations';
 import { createFilmCache } from '../film-client';
 
 // jsdom has no screen. This is a large one.
@@ -166,4 +171,21 @@ export const aMembership = (
   teamId,
   isActive,
   roles: [{ __typename: 'TeamMemberRole', id: `role-${teamId}`, role }],
+});
+
+export const aQuestion = (
+  kind: string,
+  changes: Partial<FilmQuestion> = {},
+): FilmQuestion => ({
+  __typename: 'Question',
+  id: 'question',
+  kind,
+  message: 'A question',
+  pictures: [],
+  details: {},
+  proposed: null,
+  previous: null,
+  answer: null,
+  answeredAt: null,
+  ...changes,
 });

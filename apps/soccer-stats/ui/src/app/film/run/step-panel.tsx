@@ -7,9 +7,10 @@ import { FilmPageQuery, RerunFrom } from '../film-operations';
 import type { FilmRun, FilmStep } from '../film-operations';
 import { formatDuration } from '../format';
 import { Button, Problem } from '../parts';
+import { Picture } from '../picture';
 
 import { STEP_LOOKS } from './states';
-import { hasEnded, useSteady } from './use-run';
+import { hasEnded } from './use-run';
 
 /** All about one step. `children`: its question, or a way to change its answer. */
 export function StepPanel({
@@ -59,7 +60,7 @@ export function StepPanel({
           {step.pictures.map((link, i) => (
             <Picture
               key={i}
-              runId={run.id}
+              owner={run.id}
               link={link}
               name={`${step.label}, picture ${i + 1}`}
             />
@@ -67,28 +68,6 @@ export function StepPanel({
         </div>
       )}
     </section>
-  );
-}
-
-function Picture({
-  runId,
-  link,
-  name,
-}: {
-  runId: string;
-  link: string;
-  name: string;
-}) {
-  // Another run may have made it anew
-  const steady = useSteady(`${runId} ${link.split('?')[0]}`, link);
-  return (
-    <a href={steady} target="_blank" rel="noreferrer">
-      <img
-        src={steady}
-        alt={name}
-        className="w-full rounded border border-gray-200"
-      />
-    </a>
   );
 }
 
