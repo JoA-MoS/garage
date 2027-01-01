@@ -56,6 +56,7 @@ describe('marking the field', () => {
   let isNarrow: boolean;
   let onWidth: () => void;
   beforeEach(() => {
+    vi.stubEnv('VITE_ESRI_KEY', '');
     // The picture fits at half its size: a pixel on the screen is two of it
     frame = { width: 1000, height: 400 };
     isNarrow = false;

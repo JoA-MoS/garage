@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { filmMessage } from '../film-errors';
 import { DeleteVenue, SaveVenue, VenuesQuery } from '../film-operations';
 import type { FilmVenue } from '../film-operations';
+import { getEsriKey } from '../../services/environment';
 import { Button, Problem } from '../parts';
 import {
   allBoxes,
@@ -14,6 +15,8 @@ import {
   YARD,
 } from '../questions/field-sizes';
 import type { SizesSoFar } from '../questions/field-sizes';
+
+import { MeasureField } from './measure-field';
 
 export interface FieldValue {
   sizes: SizesSoFar;
@@ -40,10 +43,13 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
   });
   const venues = data?.venues ?? [];
   const isLoading = !data && !error;
+  const esriKey = getEsriKey();
 
   const { length_m, width_m } = value.sizes.metres;
   // What the coach asked to see. Until then, a size that is there shows first
-  const [asked, setAsked] = useState<'list' | 'size' | 'typing'>();
+  const [asked, setAsked] = useState<
+    'list' | 'size' | 'typing' | 'measuring'
+  >();
   const [usedId, setUsedId] = useState<string>();
   const view =
     asked ?? (length_m !== null || width_m !== null ? 'size' : 'list');
@@ -57,34 +63,60 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
   if (view === 'list' && isLoading) {
     return <p className="text-gray-500">Loading…</p>;
   }
-  if (view === 'list' && venues.length > 0) {
+  if (view === 'measuring') {
+    return (
+      <MeasureField
+        esriKey={esriKey}
+        players={players}
+        onType={() => setAsked('typing')}
+        onUse={(size) => {
+          // The boxes can't be seen so well: they stay as they are
+          const boxes = allBoxes(value.sizes);
+          onChange({
+            ...value,
+            sizes: fillSizes(value.sizes, { ...size, boxes }),
+          });
+          setAsked('typing');
+        }}
+      />
+    );
+  }
+  const measuring = esriKey && (
+    <Button onClick={() => setAsked('measuring')}>Measure a new field</Button>
+  );
+  if (view === 'list' && (venues.length > 0 || esriKey)) {
     return (
       <section className="space-y-3">
         <p className="font-medium">Which field was this game on?</p>
-        <ul className="divide-y divide-gray-200 rounded-md border border-gray-200">
-          {venues.map((venue) => (
-            <SavedField
-              key={venue.id}
-              teamId={teamId}
-              venue={venue}
-              onUse={() => {
-                onChange({
-                  sizes: fillSizes(value.sizes, {
-                    length_m: venue.lengthM,
-                    width_m: venue.widthM,
-                    boxes: venue.boxes,
-                  }),
-                  lines: venue.snapLines,
-                });
-                setUsedId(venue.id);
-                setAsked('size');
-              }}
-            />
-          ))}
-        </ul>
-        <Button onClick={() => setAsked('typing')}>
-          Type the size instead
-        </Button>
+        {venues.length > 0 && (
+          <ul className="divide-y divide-gray-200 rounded-md border border-gray-200">
+            {venues.map((venue) => (
+              <SavedField
+                key={venue.id}
+                teamId={teamId}
+                venue={venue}
+                onUse={() => {
+                  onChange({
+                    sizes: fillSizes(value.sizes, {
+                      length_m: venue.lengthM,
+                      width_m: venue.widthM,
+                      boxes: venue.boxes,
+                    }),
+                    lines: venue.snapLines,
+                  });
+                  setUsedId(venue.id);
+                  setAsked('size');
+                }}
+              />
+            ))}
+          </ul>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {measuring}
+          <Button onClick={() => setAsked('typing')}>
+            Type the size instead
+          </Button>
+        </div>
       </section>
     );
   }
@@ -122,6 +154,7 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
       />
       <div className="flex flex-wrap items-start gap-2">
         {another}
+        {measuring}
         <SaveField
           teamId={teamId}
           value={value}
@@ -323,9 +356,9 @@ function hasSize(venue: FilmVenue, sizes: SizesSoFar): boolean {
   });
 }
 
-/** As "72.5 × 48 m (79 × 52 yards)". */
+/** As "72.5 × 48.0 m (79.3 × 52.5 yards)". */
 function sizeText({ lengthM, widthM }: FilmVenue): string {
-  const metres = [lengthM, widthM].map((size) => Number(size.toFixed(1)));
-  const yards = [lengthM, widthM].map((size) => Math.round(size / YARD));
-  return `${metres.join(' × ')} m (${yards.join(' × ')} yards)`;
+  const inUnits = (unit: number) =>
+    [lengthM, widthM].map((size) => (size / unit).toFixed(1)).join(' × ');
+  return `${inUnits(1)} m (${inUnits(YARD)} yards)`;
 }

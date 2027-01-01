@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+/** In metres. */
 export const YARD = 0.9144;
 const FOOT = 0.3048;
 
@@ -75,6 +76,10 @@ export function fillSizes(
   // As before, for what differs from that is what has to be sent
   return { unit, metres, texts: {}, boxesBefore };
 }
+
+/** As "72.5 m (79.3 yards)". */
+export const lengthText = (metres: number): string =>
+  `${metres.toFixed(1)} m (${(metres / YARD).toFixed(1)} yards)`;
 
 /** All six in metres, or null if one is missing. */
 export function allBoxes({ metres }: SizesSoFar): Record<Box, number> | null {

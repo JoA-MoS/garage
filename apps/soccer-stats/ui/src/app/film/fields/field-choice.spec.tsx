@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FilmVenue } from '../film-operations';
 import { beginSizes, readSizes } from '../questions/field-sizes';
@@ -16,6 +16,18 @@ import { fakeFilmApi, refusal } from '../testing/fake-film';
 
 import { FieldChoice } from './field-choice';
 import type { FieldValue } from './field-choice';
+import type { MeasureField } from './measure-field';
+
+vi.mock('./measure-field', () => ({
+  MeasureField: ({ onUse, onType }: Parameters<typeof MeasureField>[0]) => (
+    <>
+      <button onClick={() => onUse({ length_m: 71.5, width_m: 47.25 })}>
+        Use this size
+      </button>
+      <button onClick={onType}>Type the size instead</button>
+    </>
+  ),
+}));
 
 const BOXES = {
   penalty_w: 30,
@@ -45,6 +57,9 @@ const SOUTH = aVenue({
 });
 
 describe('which field the game was on', () => {
+  // The developer may have a real one
+  beforeEach(() => vi.stubEnv('VITE_ESRI_KEY', ''));
+
   const show = async (
     field: Parameters<typeof beginSizes>[0] = {},
     { venues = [aVenue(), SOUTH], answers = {} as Answers } = {},
@@ -97,7 +112,7 @@ describe('which field the game was on', () => {
     expect(screen.getByText('Which field was this game on?')).toBeTruthy();
     expect(api.asked('FilmVenues')).toEqual([{ teamId: 'ours' }]);
     expect(
-      item('North Park').getByText('72 × 48 m (79 × 52 yards)'),
+      item('North Park').getByText('72.0 × 48.0 m (78.7 × 52.5 yards)'),
     ).toBeTruthy();
     expect(button('Use this field', item('South Park'))).toBeTruthy();
     expect(screen.queryByLabelText('Length')).toBeNull();
@@ -209,6 +224,41 @@ describe('which field the game was on', () => {
       expect(input('Length').value).toBe('80');
       expect(sizes()).toEqual({ length_m: 80, width_m: 50 });
     });
+  });
+
+  describe('with a key for the satellite photo', () => {
+    beforeEach(() => vi.stubEnv('VITE_ESRI_KEY', 'a key'));
+
+    it('a measured size is filled in, and can be saved', async () => {
+      const { sizes } = await show();
+      press('Measure a new field');
+      press('Use this size');
+      expect(sizes()).toEqual({ length_m: 71.5, width_m: 47.25 });
+      expect(input('Length').value).toBe('71.5');
+      expect(button('Save this field for next time')).toBeTruthy();
+    });
+
+    it('is offered too when nothing is saved', async () => {
+      await show({}, { venues: [] });
+      expect(button('Measure a new field')).toBeTruthy();
+      press('Type the size instead');
+      expect(input('Length').value).toBe('');
+      expect(button('Measure a new field')).toBeTruthy();
+    });
+
+    it('measuring can be left for typing', async () => {
+      await show();
+      press('Measure a new field');
+      press('Type the size instead');
+      expect(input('Length')).toBeTruthy();
+    });
+  });
+
+  it('offers no measuring without a key', async () => {
+    await show();
+    expect(
+      screen.queryByRole('button', { name: 'Measure a new field' }),
+    ).toBeNull();
   });
 
   it('a saved one can get another name', async () => {
