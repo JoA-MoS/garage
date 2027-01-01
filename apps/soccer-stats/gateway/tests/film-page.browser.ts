@@ -155,7 +155,7 @@ describe('the Film page in a browser', () => {
     const sheetIs = (height: number) =>
       until(`the picture of the groups is ${height} high`, () =>
         page
-          .getByAltText('The groups of colours')
+          .getByAltText('Group 0 on film')
           .evaluate((image: HTMLImageElement) => image.naturalHeight)
           .then((found) => found === height),
       );

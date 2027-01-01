@@ -43,7 +43,10 @@ def read_mask(path: Path) -> np.ndarray:
 
 
 def draw_groups(rows: list[tuple[str, list[np.ndarray]]]) -> np.ndarray:
-    """One row for each group of people: its label, then its pictures at one height."""
+    """One row for each group of people: its label, then its pictures at one height.
+
+    The film page cuts the sheet into its rows, so all of them are equally high.
+    """
     lines = []
     for label, pictures in rows:
         width = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)[0][0] + 2 * GAP_PX

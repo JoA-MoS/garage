@@ -51,11 +51,8 @@ describe('the question about the kits', () => {
   const sendButton = () =>
     screen.getByRole<HTMLButtonElement>('button', { name: 'Send' });
 
-  it('shows the sheet, and each group with its share', () => {
+  it('shows each group with its share', () => {
     show();
-    expect(screen.getByRole('img').getAttribute('src')).toBe(
-      '/sheet.jpg?1&of=question',
-    );
     expect(
       screen.getAllByRole('group').map(({ textContent }) => textContent),
     ).toEqual([
@@ -64,6 +61,23 @@ describe('the question about the kits', () => {
       expect.stringContaining('10%'),
       expect.stringContaining('under 1%'),
     ]);
+  });
+
+  it('shows each group its own row of the sheet, beside its choice', () => {
+    show();
+    [0, 1, 2, 3].forEach((id, i) => {
+      const picture = row(id).getByRole<HTMLImageElement>('img', {
+        name: `Group ${id} on film`,
+      });
+      expect(picture.getAttribute('src')).toBe('/sheet.jpg?1&of=question');
+      Object.defineProperties(picture, {
+        naturalWidth: { value: 1440 },
+        naturalHeight: { value: 960 },
+      });
+      fireEvent.load(picture);
+      expect(picture.style.transform).toBe(`translateY(-${25 * i}%)`);
+      expect(picture.parentElement?.style.aspectRatio).toBe('1440 / 240');
+    });
   });
 
   it('offers the choices in words', () => {
@@ -213,7 +227,6 @@ describe('the question about the kits', () => {
     expect(screen.queryAllByRole('combobox')).toEqual([]);
     expect(screen.queryByText(/Choose who/)).toBeNull();
     expect(row(0).getByText('Our players')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: /^Group 1 / })).toBeNull();
     expect(screen.getByText('There is nothing to choose now.')).toBeTruthy();
   });
 });

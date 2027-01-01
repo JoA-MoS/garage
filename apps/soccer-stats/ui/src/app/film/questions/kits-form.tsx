@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 
 import type { FilmQuestion } from '../film-operations';
 import { Button } from '../parts';
-import { Picture } from '../picture';
+import { usePictureLink } from '../run/use-run';
 
 /** As the worker calls them; null for people of several kinds. */
 export const KITS: { means: string | null; words: string }[] = [
@@ -56,6 +57,7 @@ export function KitsForm({
 }) {
   const { groups, missing, splits } = question.details as Details;
   const [names, setNames] = useState(() => chosenAlready(question));
+  const sheet = usePictureLink(question.id, question.pictures[0] ?? '');
   const [splitting, setSplitting] = useState<number>();
   const isOpen = (id: number) => names[id] === undefined;
   const open = missing.filter(isOpen);
@@ -73,37 +75,35 @@ export function KitsForm({
 
   return (
     <div className="space-y-4">
-      {question.pictures.map((link) => (
-        <Picture
-          key={link.split('?')[0]}
-          owner={question.id}
-          link={link}
-          name="The groups of colours"
-        />
-      ))}
       <p className="max-w-prose text-sm text-gray-600">
         {isSent ? 'There is nothing to choose now.' : HELP}
       </p>
-      {groups
-        .filter(({ id }) => !isSent || !isOpen(id))
-        .map((group) => (
-          <GroupRow
-            key={group.id}
-            group={group}
-            means={names[group.id]}
-            isSent={isSent}
-            onChoose={(means) => {
-              const next = { ...names };
-              if (means === undefined) delete next[group.id];
-              else next[group.id] = means;
-              setNames(next);
-            }}
-            onSplit={() => {
-              setSplitting(group.id);
-              change({ split: group.id }, [group.id]);
-            }}
-          />
-        ))}
+      {groups.map((group, i) => (
+        <GroupRow
+          key={group.id}
+          group={group}
+          picture={
+            <SheetRow
+              sheet={sheet}
+              id={group.id}
+              row={i}
+              rows={groups.length}
+            />
+          }
+          means={names[group.id]}
+          isSent={isSent}
+          onChoose={(means) => {
+            const next = { ...names };
+            if (means === undefined) delete next[group.id];
+            else next[group.id] = means;
+            setNames(next);
+          }}
+          onSplit={() => {
+            setSplitting(group.id);
+            change({ split: group.id }, [group.id]);
+          }}
+        />
+      ))}
       {!isSent && lastSplit !== undefined && (
         <Button
           onClick={() => {
@@ -146,14 +146,53 @@ const HELP =
   "Choose who most of the people in each group are. A few wrong pictures in a group don't matter. Split a group only if it mixes two kits.";
 const MIXED = 'mixed';
 
+/**
+ * One group's row of the sheet, which has a row for each group, all as high.
+ * Opens the whole sheet.
+ */
+function SheetRow({
+  sheet,
+  id,
+  row,
+  rows,
+}: {
+  sheet: string;
+  id: number;
+  row: number;
+  rows: number;
+}) {
+  const [aspectRatio, setAspectRatio] = useState<string>();
+  return (
+    <a
+      href={sheet}
+      target="_blank"
+      rel="noreferrer"
+      className="mb-2 block overflow-hidden"
+      style={{ aspectRatio }}
+    >
+      <img
+        src={sheet}
+        alt={`Group ${id} on film`}
+        onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) =>
+          setAspectRatio(`${naturalWidth} / ${naturalHeight / rows}`)
+        }
+        className="w-full"
+        style={{ transform: `translateY(-${(100 * row) / rows}%)` }}
+      />
+    </a>
+  );
+}
+
 function GroupRow({
   group: { id, share, tracks },
+  picture,
   means,
   isSent,
   onChoose,
   onSplit,
 }: {
   group: Group;
+  picture: ReactNode;
   means: string | null | undefined;
   isSent?: boolean;
   onChoose: (means: string | null | undefined) => void;
@@ -167,6 +206,7 @@ function GroupRow({
       <legend className="px-1 text-sm font-medium">
         Group {id} · {percent ? `${percent}%` : 'under 1%'} of the people
       </legend>
+      {picture}
       {isSent ? (
         <p>{words}</p>
       ) : (
