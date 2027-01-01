@@ -102,7 +102,7 @@ export class RunsResolver {
     @Context() context: FilmContext,
     @Args('runId', { type: () => ID }) runId: string,
   ): Promise<AsyncIterableIterator<unknown>> {
-    // Decides access, for as long as the connection lasts
+    // Refused here, it does not even listen
     await this.runs.get(context, runId);
     return this.events.watch(runId);
   }

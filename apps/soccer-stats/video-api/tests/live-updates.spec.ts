@@ -672,6 +672,28 @@ describe('live updates of a run', () => {
     });
   });
 
+  it('end after five minutes, so that access is decided again', async () => {
+    const { id } = await queuedRun();
+    const updates = watch(id);
+    await next(updates);
+
+    const now = Date.now();
+    const clock = jest.spyOn(Date, 'now');
+    clock.mockReturnValue(now + 4.5 * 60_000);
+    api.app.get(RunEvents).changed(id);
+    expect(await next(updates)).toMatchObject({ id });
+    await quiet();
+
+    clock.mockReturnValue(now + 5.5 * 60_000);
+    api.app.get(RunEvents).changed(id);
+    // The app takes this code as: subscribe again, with a new token
+    expect(await nextOf(updates)).toMatchObject({
+      error: { code: 'UNAUTHENTICATED' },
+    });
+    clock.mockRestore();
+    expect(await next(watch(id))).toMatchObject({ id });
+  });
+
   it("another team's coach cannot subscribe, nor make it listen", async () => {
     const { id } = await queuedRun();
     const watching = jest.spyOn(RunEvents.prototype, 'watch');

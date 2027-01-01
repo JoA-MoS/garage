@@ -18,6 +18,8 @@ export interface FilmContext {
   authorization?: string;
   /** Filled in by `FilmAccess.viewer`, once per request or connection. */
   viewer?: Promise<Viewer>;
+  /** Until when a connection's viewer counts, in ms since 1970. */
+  viewerUntil?: number;
 }
 
 /** Decides who may see film: only the staff of the video's team. */
@@ -37,7 +39,10 @@ export class FilmAccess {
   ) {}
 
   /** @throws UNAUTHENTICATED, or SERVICE_UNAVAILABLE if Clerk or stats can't answer */
-  viewer(context: FilmContext): Promise<Viewer> {
+  async viewer(context: FilmContext): Promise<Viewer> {
+    if (context.viewerUntil && Date.now() >= context.viewerUntil) {
+      throw new AccessError('UNAUTHENTICATED');
+    }
     return (context.viewer ??= this.findViewer(context.authorization));
   }
 

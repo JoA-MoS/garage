@@ -13,9 +13,15 @@ import { GameType } from '../videos/game-videos.resolver';
 
 import { API_PREFIX, getFederationEnabled } from './environment';
 
+/**
+ * How long a connection may go without its access being decided again, so that
+ * whoever leaves a team's staff soon sees no more of its film.
+ */
+const ACCESS_MS = 5 * 60_000;
+
 /** What graphql-ws keeps for each connection. */
 interface Connection {
-  extra: Pick<FilmContext, 'viewer'>;
+  extra: Pick<FilmContext, 'viewer' | 'viewerUntil'>;
   connectionParams?: Record<string, unknown>;
 }
 
@@ -33,9 +39,11 @@ export const videoGraphQL = GraphQLModule.forRootAsync<SubgraphDriverConfig>({
     subscriptions: {
       'graphql-ws': {
         // A token lasts about a minute, so stats can't be asked with it later:
-        // access is settled here, for as long as the connection lasts
+        // access is settled here. After ACCESS_MS every operation is refused
+        // with UNAUTHENTICATED, and the app subscribes again with a new token
         onConnect: async (connection) => {
           const { extra, connectionParams } = connection as Connection;
+          extra.viewerUntil = Date.now() + ACCESS_MS;
           extra.viewer = access.viewer({
             authorization: String(connectionParams?.['authorization']),
           });
@@ -54,7 +62,7 @@ export const videoGraphQL = GraphQLModule.forRootAsync<SubgraphDriverConfig>({
     context: ({ req, extra }: { req?: Request } & Connection): FilmContext =>
       req
         ? { authorization: req.headers.authorization }
-        : { viewer: extra.viewer },
+        : { viewer: extra.viewer, viewerUntil: extra.viewerUntil },
   }),
 });
 
