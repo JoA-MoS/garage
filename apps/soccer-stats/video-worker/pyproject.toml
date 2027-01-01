@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
   "soccer-stats-film-core",
   "soccer-stats-film-vision",
+  "httpx",
   "pandas",
   "pydantic",
   "typer",
@@ -15,7 +16,7 @@ dependencies = [
 film = "video_worker.cli:app"
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["graphql-core", "pytest", "ruff"]
 
 [tool.uv.sources]
 soccer-stats-film-core = { workspace = true }

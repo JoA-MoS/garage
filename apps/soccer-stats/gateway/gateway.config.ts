@@ -29,10 +29,18 @@ const signInPlugin: GatewayPlugin<SignInContext> = {
   },
 };
 
+/** Without the variable, the supergraph's own address counts. */
+const addressFrom = (variable: string) => {
+  const location = process.env[variable];
+  return location ? { location } : {};
+};
+
 export const gatewayConfig = defineConfig<SignInContext>({
   supergraph: process.env['SUPERGRAPH'] ?? './supergraph.graphql',
   port: Number(process.env['PORT'] ?? 3335),
   graphqlEndpoint: '/api/graphql',
+  // For HTTP requests, as the video API's own limit. Without it, Hive takes 25 MB.
+  maxRequestBodySize: 1024 * 1024,
   plugins: () => [signInPlugin],
   propagateHeaders: {
     fromClientToSubgraphs: ({ context }) => ({
@@ -40,14 +48,8 @@ export const gatewayConfig = defineConfig<SignInContext>({
     }),
   },
   transportEntries: {
-    stats: {
-      location:
-        process.env['STATS_API_URL'] ?? 'http://localhost:3333/api/graphql',
-    },
-    video: {
-      location:
-        process.env['VIDEO_API_URL'] ?? 'http://localhost:3334/api/graphql',
-    },
+    stats: addressFrom('STATS_API_URL'),
+    video: addressFrom('VIDEO_API_URL'),
     '*.http': {
       options: {
         // By default, equal queries sent at the same time share one answer,

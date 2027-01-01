@@ -40,7 +40,12 @@ underlying `pg-listen` connection when the Nest app shuts down.
 - `database/pg-listen-connection.ts` mirrors `database/typeorm.config.ts`:
   `DATABASE_URL` when set (ECS/Aurora), otherwise the individual `DB_*` vars
   (local Docker). No new environment variables are required.
-- `pg-listen` reconnects automatically on connection loss.
+- `pg-listen` reconnects automatically on connection loss, but gives up after
+  3 seconds. Then this process receives no events until it is restarted, or
+  until its last subscriber has been gone for a minute. The option
+  `keepListening` of `PubSubModule.forRoot` makes it go on trying; the video
+  API sets it, this API does not. After each reconnection, subscribers to
+  `PUBSUB_RESUMED` are told that they may have missed events.
 - `NOTIFY` payloads are capped at 8000 bytes by Postgres. Game event payloads
   are small, so this hasn't been a constraint - keep it in mind before
   publishing large objects.

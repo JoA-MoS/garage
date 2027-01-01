@@ -7,7 +7,11 @@ import tempfile
 from pathlib import Path
 from typing import Any, get_args
 
-from film_core.settings import GameSettings, Means
+from pydantic import ValidationError
+
+from film_core.settings import FieldSettings, GameSettings, Means
+from video_worker.execute import validation_problems
+from video_worker.steps import Question
 
 NO_MEANING = ("mixed", "unknown")  # both leave a group without a side
 CHOICES = (*get_args(Means), *NO_MEANING)
@@ -103,6 +107,72 @@ def answer_halves(words: list[str]) -> dict[str, Any]:
         seconds = 60 * int(found[1] or 0) + float(found[2])
     one_half = seconds is None
     return {"halves": {"halftime_s": seconds, "one_half": one_half, "us_defends_first": end}}
+
+
+def changes(settings: GameSettings, question: Question, answer: Any) -> dict[str, Any]:
+    """The settings to change for an answer given on the page; always with the question's section.
+
+    Raises AnswerError, whatever the answer is. The same answer again gives the same settings.
+    The answers, by the kind of question:
+
+    - name_groups: `{"names": {"0": "us", "3": "mixed"}, "split": 2}`, or "unsplit" for "split".
+      Each part can be left out. In names, null is the same as "mixed".
+    - halves: `{"halftime_s": 2070, "one_half": false, "us_defends_first": "left"}`
+    - field_marks: `{"length_m": 70, "width_m": 45, "snap_lines": ["touchlines"], "marks":
+      {"c_nl": {"x": 94, "y": 341}}}`, and whatever else the section `field` holds. All the marks;
+      any other part that is left out stays as it is.
+    """
+    use = {"name_groups": _names, "halves": _halves, "field_marks": _field}.get(question.kind)
+    if use is None:
+        raise AnswerError("this kind of question cannot be answered here")
+    if not isinstance(answer, dict):
+        raise AnswerError("the answer is empty or not complete")
+    return use(settings, question.details, answer)
+
+
+def _names(settings: GameSettings, asked: dict[str, Any], answer: dict) -> dict[str, Any]:
+    names, split, unsplit = (answer.get(key) for key in ("names", "split", "unsplit"))
+    if not isinstance(names, dict | None):
+        raise AnswerError("the names of the groups cannot be read")
+    if any(type(group) not in (int, type(None)) for group in (split, unsplit)):
+        raise AnswerError("the group to split is not a number")
+    if not names and split is None and unsplit is None:
+        raise AnswerError("say who wears the colours of a group, or choose a group to split")
+    items = [f"{id}={'mixed' if means is None else means}" for id, means in (names or {}).items()]
+    # As they were when it was asked: they differ only if this answer was already applied
+    before = settings.model_copy(update={"group_splits": list(asked["splits"])})
+    return answer_groups(before, asked, parse_names(items), split, unsplit)
+
+
+def _halves(settings: GameSettings, asked: dict[str, Any], answer: dict) -> dict[str, Any]:
+    time, one_half = answer.get("halftime_s"), answer.get("one_half") or False
+    if type(one_half) is not bool or type(time) not in (int, float, type(None)):
+        raise AnswerError("the time of half-time is not a number of seconds")
+    if one_half and time is not None:
+        raise AnswerError("there is no half-time if only one half was filmed")
+    if not one_half and time is None:
+        raise AnswerError("say when half-time was, or that only one half was filmed")
+    end = answer.get("us_defends_first")
+    if end is None:
+        raise AnswerError("say which end we defended first, left or right")
+    return answer_halves(["none" if time is None else str(time), end])
+
+
+def _field(settings: GameSettings, asked: dict[str, Any], answer: dict) -> dict[str, Any]:
+    if not isinstance(answer.get("marks"), dict) or not answer["marks"]:
+        raise AnswerError("mark the field's points on the picture")
+    now = settings.field.model_dump(mode="json") if settings.field else {"snap_lines": []}
+    given = now | answer | {"marks_panorama": asked["panorama"]}
+    length, width = given.get("length_m"), given.get("width_m")
+    if any(type(size) not in (int, float) for size in (length, width)):
+        raise AnswerError("enter the field's length and width in metres")
+    if length <= width:
+        raise AnswerError("the field's length must be greater than its width")
+    try:
+        field = FieldSettings.model_validate(given)
+    except ValidationError as error:
+        raise AnswerError("; ".join(validation_problems(error))) from None
+    return {"field": field.model_dump(mode="json")}
 
 
 def save(path: Path, changes: dict[str, Any]) -> None:

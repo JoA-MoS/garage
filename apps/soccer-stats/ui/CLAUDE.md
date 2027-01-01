@@ -12,6 +12,8 @@ pnpm nx run soccer-stats-graphql-codegen:codegen
 pnpm nx run soccer-stats-graphql-codegen:codegen-watch
 ```
 
+The schema is `apps/soccer-stats/gateway/public.graphql`, so no API has to run. After an API's schema has changed, write that file first (see `apps/soccer-stats/CLAUDE.md`).
+
 **Generated Files Location:** `libs/soccer-stats/graphql-codegen/src/generated/`
 
 **Important:** The GraphQL Code Generator is configured to use TypedDocumentNode mode for Apollo Client compatibility. Generated files are automatically formatted with Prettier.
@@ -27,7 +29,7 @@ This is useful when debugging build issues or verifying that codegen is regenera
 
 **GraphQL Integration:**
 
-1. Backend exposes GraphQL schema at `http://localhost:3333/api/graphql`
+1. The committed `public.graphql` holds the schema of the stats and video APIs
 2. Frontend queries/mutations are defined in `.tsx` files using `gql` template tags
 3. GraphQL Code Generator reads the schema and frontend documents
 4. Generates TypeScript types and Apollo Client hooks in `generated/`
@@ -55,7 +57,7 @@ When working with GraphQL in soccer-stats:
 2. **Run codegen** (or use watch mode during development):
 
    ```bash
-   pnpm nx graphql-codegen soccer-stats-ui
+   pnpm nx codegen soccer-stats-graphql-codegen
    ```
 
 3. **Import generated hooks** from `generated/`:
@@ -66,7 +68,9 @@ When working with GraphQL in soccer-stats:
    const { data, loading } = useGetPlayersQuery();
    ```
 
-**Configuration:** See `apps/soccer-stats/ui/codegen.ts` for GraphQL Code Generator setup.
+**Configuration:** See `libs/soccer-stats/graphql-codegen/codegen.ts` for GraphQL Code Generator setup.
+
+**Game film:** the types also cover the video API, which the live app does not have. Put operations that use it in a folder named `film`, and show them only if `isFilmEnabled` (`VITE_FILM=true`). A test checks that every operation elsewhere is valid against the stats API's own schema.
 
 ### Colocated Fragments Pattern (Required for New Development)
 

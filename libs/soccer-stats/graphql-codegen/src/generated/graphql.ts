@@ -29,6 +29,8 @@ export type Scalars = {
   Float: { input: number; output: number };
   /** A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format. */
   DateTime: { input: any; output: any };
+  /** Any JSON value */
+  JSON: { input: any; output: any };
 };
 
 export type AddPlayerToTeamInput = {
@@ -234,6 +236,13 @@ export type CreateUserInput = {
   phone?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CreatedVideo = {
+  __typename?: 'CreatedVideo';
+  /** Where to send each file with tus, in the order of the files. Valid for 24 hours; then a video that is not complete is removed. */
+  uploadUrls: Array<Scalars['String']['output']>;
+  video: Video;
+};
+
 export type DependentEvent = {
   __typename?: 'DependentEvent';
   description?: Maybe<Scalars['String']['output']>;
@@ -323,6 +332,8 @@ export type Game = {
   teams?: Maybe<Array<GameTeam>>;
   updatedAt: Scalars['DateTime']['output'];
   venue?: Maybe<Scalars['String']['output']>;
+  /** The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff. Null, with an error, if that can't be told. */
+  videos?: Maybe<Array<Video>>;
   weatherConditions?: Maybe<Scalars['String']['output']>;
 };
 
@@ -497,12 +508,14 @@ export type Mutation = {
   addPlayerToTeam: Team;
   addRoleToMember: TeamMember;
   addTeamMember: TeamMember;
+  answerQuestion: Run;
   /** Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated. */
   backfillMyTeamOwners: Array<Team>;
   /** Process multiple lineup changes (substitutions and swaps) in a single request */
   batchLineupChanges: Array<GameEvent>;
   /** Bring a player onto the field during a game (creates SUBSTITUTION_IN event). Used at halftime or when adding to an empty position mid-game. */
   bringPlayerOntoField: GameEvent;
+  cancelRun: Run;
   createGame: Game;
   createGameFormat: GameFormat;
   createTeam: Team;
@@ -510,11 +523,14 @@ export type Mutation = {
   createTeamCalendarSource: CalendarSource;
   createUnmanagedTeam: Team;
   createUser: User;
+  createVideo: CreatedVideo;
   deleteEventWithCascade: Scalars['Boolean']['output'];
   deleteGoal: Scalars['Boolean']['output'];
   deletePositionSwap: Scalars['Boolean']['output'];
   deleteStarterEntry: Scalars['Boolean']['output'];
   deleteSubstitution: Scalars['Boolean']['output'];
+  /** Removes the film and everything made from it, for good */
+  deleteVideo: Scalars['Boolean']['output'];
   /** End a period by creating PERIOD_END event and SUB_OUT events for all on-field players. Queries current lineup from database. SUB_OUT events are created as children of the PERIOD_END event. */
   endPeriod: PeriodResult;
   findOrCreateUnmanagedTeam: Team;
@@ -536,12 +552,18 @@ export type Mutation = {
   removeUser: Scalars['Boolean']['output'];
   /** Reopen a completed game to allow adding missed events. Deletes GAME_END and child events, sets status to SECOND_HALF. */
   reopenGame: Game;
+  /** Begins a new run that makes this step anew, with the video's settings of now */
+  rerunFrom: Run;
   resolveEventConflict: GameEvent;
+  /** Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy. */
+  saveSettings: VideoSettings;
   seedGameFormats: Scalars['Boolean']['output'];
   /** Set the second half lineup during halftime. Subs everyone out and in with new positions. */
   setSecondHalfLineup: SecondHalfLineupResult;
   /** Start a period by creating PERIOD_START event and SUB_IN events for the lineup. SUB_IN events are created as children of the PERIOD_START event. */
   startPeriod: PeriodResult;
+  /** Processes a video, with its team's shirt numbers of now */
+  startRun: Run;
   substitutePlayer: Array<GameEvent>;
   swapPositions: Array<GameEvent>;
   /** Immediately import or update games from a connected team calendar feed */
@@ -586,12 +608,21 @@ export type MutationAddTeamMemberArgs = {
   userId: Scalars['ID']['input'];
 };
 
+export type MutationAnswerQuestionArgs = {
+  answer: Scalars['JSON']['input'];
+  id: Scalars['ID']['input'];
+};
+
 export type MutationBatchLineupChangesArgs = {
   input: BatchLineupChangesInput;
 };
 
 export type MutationBringPlayerOntoFieldArgs = {
   input: BringPlayerOntoFieldInput;
+};
+
+export type MutationCancelRunArgs = {
+  id: Scalars['ID']['input'];
 };
 
 export type MutationCreateGameArgs = {
@@ -619,6 +650,12 @@ export type MutationCreateUserArgs = {
   createUserInput: CreateUserInput;
 };
 
+export type MutationCreateVideoArgs = {
+  files: Array<NewVideoFile>;
+  gameId: Scalars['ID']['input'];
+  teamId: Scalars['ID']['input'];
+};
+
 export type MutationDeleteEventWithCascadeArgs = {
   eventType: Scalars['String']['input'];
   gameEventId: Scalars['ID']['input'];
@@ -638,6 +675,10 @@ export type MutationDeleteStarterEntryArgs = {
 
 export type MutationDeleteSubstitutionArgs = {
   gameEventId: Scalars['ID']['input'];
+};
+
+export type MutationDeleteVideoArgs = {
+  id: Scalars['ID']['input'];
 };
 
 export type MutationEndPeriodArgs = {
@@ -708,10 +749,21 @@ export type MutationReopenGameArgs = {
   id: Scalars['ID']['input'];
 };
 
+export type MutationRerunFromArgs = {
+  runId: Scalars['ID']['input'];
+  stepId: Scalars['ID']['input'];
+};
+
 export type MutationResolveEventConflictArgs = {
   conflictId: Scalars['ID']['input'];
   keepAll?: InputMaybe<Scalars['Boolean']['input']>;
   selectedEventId: Scalars['ID']['input'];
+};
+
+export type MutationSaveSettingsArgs = {
+  basedOn: Scalars['Int']['input'];
+  document: Scalars['JSON']['input'];
+  videoId: Scalars['ID']['input'];
 };
 
 export type MutationSetSecondHalfLineupArgs = {
@@ -720,6 +772,10 @@ export type MutationSetSecondHalfLineupArgs = {
 
 export type MutationStartPeriodArgs = {
   input: StartPeriodInput;
+};
+
+export type MutationStartRunArgs = {
+  videoId: Scalars['ID']['input'];
 };
 
 export type MutationSubstitutePlayerArgs = {
@@ -806,6 +862,13 @@ export type MyDataRecentGamesArgs = {
 /** User-scoped data accessible via the `my` query */
 export type MyDataUpcomingGamesArgs = {
   limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type NewVideoFile = {
+  /** mp4, mov or mkv */
+  extension: Scalars['String']['input'];
+  /** In bytes */
+  size: Scalars['Float']['input'];
 };
 
 export type OnFieldSquadMetric = {
@@ -1015,6 +1078,7 @@ export type Query = {
   playersByName: Array<User>;
   playersByPosition: Array<User>;
   playersByTeam: Array<User>;
+  run: Run;
   team: Team;
   /** Calendar feeds connected to a team for schedule imports */
   teamCalendarSources: Array<CalendarSource>;
@@ -1030,6 +1094,7 @@ export type Query = {
   users: Array<User>;
   usersByName: Array<User>;
   usersByTeam: Array<User>;
+  video: Video;
 };
 
 export type QueryAmITeamMemberArgs = {
@@ -1124,6 +1189,10 @@ export type QueryPlayersByTeamArgs = {
   teamId: Scalars['ID']['input'];
 };
 
+export type QueryRunArgs = {
+  id: Scalars['ID']['input'];
+};
+
 export type QueryTeamArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1162,6 +1231,25 @@ export type QueryUsersByNameArgs = {
 
 export type QueryUsersByTeamArgs = {
   teamId: Scalars['ID']['input'];
+};
+
+export type QueryVideoArgs = {
+  id: Scalars['ID']['input'];
+};
+
+/** Something a step asks the coach */
+export type Question = {
+  __typename?: 'Question';
+  answer?: Maybe<Scalars['JSON']['output']>;
+  answeredAt?: Maybe<Scalars['DateTime']['output']>;
+  details: Scalars['JSON']['output'];
+  id: Scalars['ID']['output'];
+  /** Says what `details`, `proposed` and `answer` hold */
+  kind: Scalars['String']['output'];
+  message: Scalars['String']['output'];
+  /** Links that work for four hours */
+  pictures: Array<Scalars['String']['output']>;
+  proposed?: Maybe<Scalars['JSON']['output']>;
 };
 
 export type RecordFormationChangeInput = {
@@ -1250,6 +1338,11 @@ export type RemovePlayerFromFieldInput = {
   reason?: InputMaybe<SubstitutionReason>;
 };
 
+export enum Resource {
+  Cpu = 'cpu',
+  Gpu = 'gpu',
+}
+
 export type RosterPlayer = {
   __typename?: 'RosterPlayer';
   externalPlayerName?: Maybe<Scalars['String']['output']>;
@@ -1261,6 +1354,52 @@ export type RosterPlayer = {
   playerName?: Maybe<Scalars['String']['output']>;
   /** Position on field. null = on bench */
   position?: Maybe<Scalars['String']['output']>;
+};
+
+/** One pass of the pipeline over a video */
+export type Run = {
+  __typename?: 'Run';
+  createdAt: Scalars['DateTime']['output'];
+  finishedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  startedAt?: Maybe<Scalars['DateTime']['output']>;
+  state: RunState;
+  /** None until a worker has taken the run */
+  steps: Array<RunStep>;
+  videoId: Scalars['ID']['output'];
+  /** Whether there is work, and no worker seen for a minute */
+  waitingForWorker: Scalars['Boolean']['output'];
+};
+
+export enum RunState {
+  Cancelled = 'CANCELLED',
+  Done = 'DONE',
+  Failed = 'FAILED',
+  NeedsInput = 'NEEDS_INPUT',
+  Queued = 'QUEUED',
+  Running = 'RUNNING',
+}
+
+export type RunStep = {
+  __typename?: 'RunStep';
+  description: Scalars['String']['output'];
+  /** Seconds that its last try took, once it has ended */
+  duration?: Maybe<Scalars['Float']['output']>;
+  error?: Maybe<Scalars['String']['output']>;
+  /** Of this step in this run */
+  id: Scalars['ID']['output'];
+  label: Scalars['String']['output'];
+  /** The stepId of each step it needs */
+  needs: Array<Scalars['String']['output']>;
+  /** Null unless the step has reported some */
+  progress?: Maybe<StepProgress>;
+  /** The last one it asked. It needs an answer in NEEDS_INPUT. */
+  question?: Maybe<Question>;
+  resource: Resource;
+  state: StepState;
+  /** Of this step in every run, as in `needs` */
+  stepId: Scalars['String']['output'];
+  warnings: Array<Scalars['String']['output']>;
 };
 
 export type SecondHalfLineupPlayerInput = {
@@ -1334,6 +1473,25 @@ export type StatsFeaturesInput = {
   trackSubstitutions: Scalars['Boolean']['input'];
 };
 
+export type StepProgress = {
+  __typename?: 'StepProgress';
+  done: Scalars['Float']['output'];
+  note: Scalars['String']['output'];
+  /** Null if not known */
+  total?: Maybe<Scalars['Float']['output']>;
+};
+
+export enum StepState {
+  Cancelled = 'CANCELLED',
+  Done = 'DONE',
+  Failed = 'FAILED',
+  NeedsInput = 'NEEDS_INPUT',
+  Ready = 'READY',
+  Reused = 'REUSED',
+  Running = 'RUNNING',
+  Waiting = 'WAITING',
+}
+
 export type Subscription = {
   __typename?: 'Subscription';
   gameCreated: Game;
@@ -1341,6 +1499,8 @@ export type Subscription = {
   /** Subscribe to game team updates (stats tracking level changes) */
   gameTeamUpdated: GameTeam;
   gameUpdated: Game;
+  /** The run as it is now, and again after each change, at most about once a second */
+  runUpdated: Run;
   teamCreated: Team;
   teamUpdated: Team;
   userCreated: User;
@@ -1357,6 +1517,10 @@ export type SubscriptionGameTeamUpdatedArgs = {
 
 export type SubscriptionGameUpdatedArgs = {
   gameId: Scalars['ID']['input'];
+};
+
+export type SubscriptionRunUpdatedArgs = {
+  runId: Scalars['ID']['input'];
 };
 
 export type SubstitutePlayerInput = {
@@ -1703,6 +1867,41 @@ export type User = {
   teams: Array<Team>;
   updatedAt: Scalars['DateTime']['output'];
 };
+
+/** A game's film */
+export type Video = {
+  __typename?: 'Video';
+  /** In playing order */
+  files: Array<VideoFile>;
+  gameId: Scalars['ID']['output'];
+  id: Scalars['ID']['output'];
+  ownerId: Scalars['ID']['output'];
+  /** The latest first */
+  runs: Array<Run>;
+  settings: VideoSettings;
+  state: VideoState;
+  teamId: Scalars['ID']['output'];
+};
+
+export type VideoFile = {
+  __typename?: 'VideoFile';
+  /** In bytes */
+  size: Scalars['Float']['output'];
+  uploaded: Scalars['Boolean']['output'];
+};
+
+/** What the coach has said about the game, as the pipeline reads it */
+export type VideoSettings = {
+  __typename?: 'VideoSettings';
+  document: Scalars['JSON']['output'];
+  /** Changes each time they are saved */
+  version: Scalars['Int']['output'];
+};
+
+export enum VideoState {
+  Ready = 'READY',
+  Uploading = 'UPLOADING',
+}
 
 export type TeamGamesPageQueryVariables = Exact<{
   teamId: Scalars['ID']['input'];

@@ -1,0 +1,478 @@
+{
+  "$defs": {
+    "BoxSizes": {
+      "additionalProperties": false,
+      "description": "Painted shapes in metres. The defaults are the 9v9 RCL sizes.",
+      "properties": {
+        "penalty_w": {
+          "default": 32.9184,
+          "exclusiveMinimum": 0,
+          "title": "Penalty W",
+          "type": "number"
+        },
+        "penalty_d": {
+          "default": 12.8016,
+          "exclusiveMinimum": 0,
+          "title": "Penalty D",
+          "type": "number"
+        },
+        "goal_area_w": {
+          "default": 10.9728,
+          "exclusiveMinimum": 0,
+          "title": "Goal Area W",
+          "type": "number"
+        },
+        "goal_area_d": {
+          "default": 4.572,
+          "exclusiveMinimum": 0,
+          "title": "Goal Area D",
+          "type": "number"
+        },
+        "circle_r": {
+          "default": 7.3152,
+          "exclusiveMinimum": 0,
+          "title": "Circle R",
+          "type": "number"
+        },
+        "goal_w": {
+          "default": 5.638800000000001,
+          "exclusiveMinimum": 0,
+          "title": "Goal W",
+          "type": "number"
+        }
+      },
+      "title": "BoxSizes",
+      "type": "object"
+    },
+    "Clip": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "start_s": {
+          "minimum": 0,
+          "title": "Start S",
+          "type": "number"
+        },
+        "length_s": {
+          "exclusiveMinimum": 0,
+          "title": "Length S",
+          "type": "number"
+        }
+      },
+      "required": ["id", "label", "start_s", "length_s"],
+      "title": "Clip",
+      "type": "object"
+    },
+    "ColourGroup": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "means": {
+          "anyOf": [
+            {
+              "enum": ["us", "them", "us_gk", "them_gk", "official", "ignore"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who wears these colours; null means deliberately left unnamed.",
+          "title": "Means"
+        },
+        "active": {
+          "default": [],
+          "description": "Times in seconds when this applies; empty means the whole game.",
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "minimum": 0,
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "title": "Active",
+          "type": "array"
+        },
+        "centre": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The colours the group had when it was named, to offer the name again if the groups change. Written by `film answer`.",
+          "title": "Centre"
+        }
+      },
+      "required": ["id", "means"],
+      "title": "ColourGroup",
+      "type": "object"
+    },
+    "FieldSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "length_m": {
+          "maximum": 120,
+          "minimum": 40,
+          "title": "Length M",
+          "type": "number"
+        },
+        "width_m": {
+          "maximum": 80,
+          "minimum": 25,
+          "title": "Width M",
+          "type": "number"
+        },
+        "boxes": {
+          "$ref": "#/$defs/BoxSizes",
+          "default": {
+            "penalty_w": 32.9184,
+            "penalty_d": 12.8016,
+            "goal_area_w": 10.9728,
+            "goal_area_d": 4.572,
+            "circle_r": 7.3152,
+            "goal_w": 5.638800000000001
+          }
+        },
+        "snap_lines": {
+          "description": "Painted lines the camera tracker can use.",
+          "items": {
+            "enum": ["touchlines", "goal_lines", "halfway", "football_yards"],
+            "type": "string"
+          },
+          "title": "Snap Lines",
+          "type": "array"
+        },
+        "line_colour": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineColour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Colour of those lines; null means sample it from the picture."
+        },
+        "marks": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Mark"
+          },
+          "default": {},
+          "description": "Field points marked on the panorama, at least 6; empty until the field is marked. Near is the side of the field where the camera stands and far is the other side. Left and right are as seen in the picture. c_nl: near left corner; c_nr: near right corner; c_fl: far left corner; c_fr: far right corner; h_n: near end of the halfway line; h_f: far end of the halfway line; spot: centre spot; gl_n: left goal, foot of the near post; gl_f: left goal, foot of the far post; gr_n: right goal, foot of the near post; gr_f: right goal, foot of the far post.",
+          "propertyNames": {
+            "enum": [
+              "c_nl",
+              "c_nr",
+              "c_fl",
+              "c_fr",
+              "h_n",
+              "h_f",
+              "spot",
+              "gl_n",
+              "gl_f",
+              "gr_n",
+              "gr_f"
+            ]
+          },
+          "title": "Marks",
+          "type": "object"
+        },
+        "marks_panorama": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The `id` in panorama.json of the panorama the marks were made on. Marks without it, or with another one, are asked for again.",
+          "title": "Marks Panorama"
+        }
+      },
+      "required": ["length_m", "width_m", "snap_lines"],
+      "title": "FieldSettings",
+      "type": "object"
+    },
+    "HalfSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "halftime_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When half-time was; null if not known.",
+          "title": "Halftime S"
+        },
+        "one_half": {
+          "default": false,
+          "description": "The recording shows one half only.",
+          "title": "One Half",
+          "type": "boolean"
+        },
+        "us_defends_first": {
+          "anyOf": [
+            {
+              "enum": ["left", "right"],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The end we defend in the first half, as seen in the picture.",
+          "title": "Us Defends First"
+        }
+      },
+      "title": "HalfSettings",
+      "type": "object"
+    },
+    "LineColour": {
+      "additionalProperties": false,
+      "description": "OpenCV HSV ranges, both ends included.",
+      "properties": {
+        "hue": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 179,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "maximum": 179,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "title": "Hue",
+          "type": "array"
+        },
+        "sat": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "title": "Sat",
+          "type": "array"
+        },
+        "val": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            }
+          ],
+          "title": "Val",
+          "type": "array"
+        }
+      },
+      "required": ["hue", "sat", "val"],
+      "title": "LineColour",
+      "type": "object"
+    },
+    "Mark": {
+      "additionalProperties": false,
+      "description": "A position in pixels of panorama.jpg: x from its left edge, y down from its top.",
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": ["x", "y"],
+      "title": "Mark",
+      "type": "object"
+    },
+    "TeamSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "numbers": {
+          "default": [],
+          "description": "Shirt numbers; empty means unknown.",
+          "items": {
+            "maximum": 99,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": "Numbers",
+          "type": "array"
+        }
+      },
+      "required": ["display_name"],
+      "title": "TeamSettings",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "game_id": {
+      "pattern": "^[a-z0-9-]+$",
+      "title": "Game Id",
+      "type": "string"
+    },
+    "sources": {
+      "description": "Video file names inside the game folder, in playing order. If the recording time of every file is known and no two are equal, those times decide the order instead.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    },
+    "players_on_field": {
+      "default": 9,
+      "maximum": 11,
+      "minimum": 1,
+      "title": "Players On Field",
+      "type": "integer"
+    },
+    "us": {
+      "$ref": "#/$defs/TeamSettings"
+    },
+    "them": {
+      "$ref": "#/$defs/TeamSettings"
+    },
+    "field": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FieldSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "groups": {
+      "default": [],
+      "description": "What the coach said each colour group means. A group missing from this list is not answered yet; one present with a null meaning was deliberately left unnamed.",
+      "items": {
+        "$ref": "#/$defs/ColourGroup"
+      },
+      "title": "Groups",
+      "type": "array"
+    },
+    "group_splits": {
+      "default": [],
+      "description": "Ids of colour groups the coach asked to split, in order.",
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Group Splits",
+      "type": "array"
+    },
+    "groups_proposal": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The id of the colour groups the names in `groups` were given for. Answers without it, or for other groups, are asked for again.",
+      "title": "Groups Proposal"
+    },
+    "halves": {
+      "$ref": "#/$defs/HalfSettings",
+      "default": {
+        "halftime_s": null,
+        "one_half": false,
+        "us_defends_first": null
+      }
+    },
+    "clips": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Clip"
+      },
+      "title": "Clips",
+      "type": "array"
+    },
+    "tuning": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "default": {},
+      "description": "For experiments. No step reads any of it now.",
+      "title": "Tuning",
+      "type": "object"
+    }
+  },
+  "required": ["game_id", "sources", "us", "them"],
+  "title": "GameSettings",
+  "type": "object"
+}

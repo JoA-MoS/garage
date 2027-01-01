@@ -100,9 +100,18 @@ importers:
       '@theguild/federation-composition':
         specifier: ^0.30.0
         version: 0.30.0(graphql@16.11.0)
+      '@tus/file-store':
+        specifier: ^2.1.4
+        version: 2.1.4(@opentelemetry/api@1.10.0)
+      '@tus/server':
+        specifier: ^2.4.13
+        version: 2.4.13(@opentelemetry/api@1.10.0)
       '@types/pg':
         specifier: ^8.15.5
         version: 8.15.5
+      ajv:
+        specifier: ^8.17.1
+        version: 8.17.1
       aws-lambda:
         specifier: ^1.0.7
         version: 1.0.7
@@ -208,6 +217,9 @@ importers:
       typeorm-dynamodb:
         specifier: ^3.0.24
         version: 3.0.50(@aws-sdk/client-dynamodb@3.846.0)(@aws-sdk/lib-dynamodb@3.846.0(@aws-sdk/client-dynamodb@3.846.0))(@aws-sdk/util-dynamodb@3.846.0(@aws-sdk/client-dynamodb@3.846.0))(@smithy/node-http-handler@4.14.2)(babel-plugin-macros@3.1.0)(ioredis@6.2.0)(pg@8.16.3)(reflect-metadata@0.1.14)(ts-node@10.9.1(@swc/core@1.5.7(@swc/helpers@0.5.17))(@types/node@20.19.9)(typescript@5.9.3))
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4(bufferutil@4.0.9)(utf-8-validate@5.0.10)
       zone.js:
         specifier: 0.16.0
         version: 0.16.0
@@ -617,9 +629,6 @@ importers:
       webpack-merge:
         specifier: ^5.8.0
         version: 5.10.0
-      ws:
-        specifier: ^8.23.4
-        version: 8.23.4(bufferutil@4.0.9)(utf-8-validate@5.0.10)
 
 packages:
   2-thenable@1.0.0:
@@ -6232,6 +6241,12 @@ packages:
         integrity: sha512-Kqv1rZ3WbgOrS+hgzJ5xG5WQuhvzzSTRYvNeyPMLOAM78MHSnuKI20JeJGbpuAt//LCuP0vsexZcorqW7kWhJg==,
       }
 
+  '@ioredis/commands@1.10.0':
+    resolution:
+      {
+        integrity: sha512-UmeW7z4LfctwoQ5wkhVzgq8tXkreED2xZGpX+Bg+zA+WJFZCT6c062AfCK/Dfk81xZnnwdhJCUMkitihRaoC2Q==,
+      }
+
   '@ioredis/commands@2.4.0':
     resolution:
       {
@@ -10411,6 +10426,21 @@ packages:
       }
     engines: { node: '>=16.0.0' }
 
+  '@redis/client@5.12.5':
+    resolution:
+      {
+        integrity: sha512-7qaWn1/N8bvc1fnQE2UkiJ1h3FKTr9FX8XNec7xKCa8eCNdl5tQDv3vPBZulFmqeUCkswWLCf7y0We99iCTC8w==,
+      }
+    engines: { node: '>= 18.19.0' }
+    peerDependencies:
+      '@node-rs/xxhash': ^1.1.0
+      '@opentelemetry/api': '>=1 <2'
+    peerDependenciesMeta:
+      '@node-rs/xxhash':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+
   '@renovatebot/pep440@5.0.1':
     resolution:
       {
@@ -12789,6 +12819,27 @@ packages:
         integrity: sha512-Y8cK9aggNRsqJVaKUlEYs4s7CvQ1b1ta2DVPyAimb0I2qhzjNk+A+mxvll/klL0RlfuIUei8BF7YWiua4kQqww==,
       }
     engines: { node: ^20.17.0 || >=22.9.0 }
+
+  '@tus/file-store@2.1.4':
+    resolution:
+      {
+        integrity: sha512-vPgzF1fxdslr0Dt3xrUMRoDmNMH6k/rVsADboh0n5i/ofHaNHWEOlyQOm56/JL0jjY/vnZCUZcvSg6uXGZ6mpQ==,
+      }
+    engines: { node: '>=20.19.0' }
+
+  '@tus/server@2.4.13':
+    resolution:
+      {
+        integrity: sha512-McJdh3TPZq95rpf1P6QWEgIr9NCRbVstXv6vHbPoFC219LCJonbwMW7LaUiZpjiPR2/eMqwVItCVwm9mIaiaJg==,
+      }
+    engines: { node: '>=20.19.0' }
+
+  '@tus/utils@0.7.7':
+    resolution:
+      {
+        integrity: sha512-pxobl1cGm1e8MNaa5fqcpa9j/10p37t9ehFm7y8OUtJL7GnsyLXryS4JN/ub5Q4YFvUrHHlLhqvPip7pfbFLfw==,
+      }
+    engines: { node: '>=20.19.0' }
 
   '@tybys/wasm-util@0.10.1':
     resolution:
@@ -16466,6 +16517,20 @@ packages:
         integrity: sha512-JQHZ2QMW6l3aH/j6xCqQThY/9OH4D/9ls34cgkUBiEeocRTU04tHfKPBsUK1PqZCUQM7GiA0IIXJSuXHI64Kbg==,
       }
     engines: { node: '>=0.8' }
+
+  cluster-key-slot@1.1.1:
+    resolution:
+      {
+        integrity: sha512-rwHwUfXL40Chm1r08yrhU3qpUvdVlgkKNeyeGPOxnW8/SyVDvgRaed/Uz54AqWNaTCAThlj6QAs3TZcKI0xDEw==,
+      }
+    engines: { node: '>=0.10.0' }
+
+  cluster-key-slot@1.1.2:
+    resolution:
+      {
+        integrity: sha512-RMr0FhtfXemyinomL4hrWcYJxmX6deFdCxpJzhDttxgO1+bcCnkk+9drydLVDmAMG7NE6aN/fl4F7ucU/90gAA==,
+      }
+    engines: { node: '>=0.10.0' }
 
   cmd-shim@6.0.3:
     resolution:
@@ -21839,6 +21904,13 @@ packages:
       '@types/ioredis-mock': ^8
       ioredis: ^5 || ^6
 
+  ioredis@5.11.1:
+    resolution:
+      {
+        integrity: sha512-ehuGcf94bQXhfagULNXrJdfnWO38v070jxSx/qE87Kjzmu2fU7ro5EFAb+OPituLqgfyuQaym5DlrNydW2sJ9A==,
+      }
+    engines: { node: '>=12.22.0' }
+
   ioredis@6.2.0:
     resolution:
       {
@@ -24254,6 +24326,12 @@ packages:
     resolution:
       {
         integrity: sha512-HDWXG8isMntAyRF5vZ7xKuEvOhT4AhlRt/3czTSjvGUxjYCBVRQY48ViDHyfYz9VIoBkW4TMGQNapx+l3RUwdA==,
+      }
+
+  lodash.throttle@4.1.1:
+    resolution:
+      {
+        integrity: sha512-wIkUCfVKpVsWo3JSZlc+8MB5it+2AN5W8J7YVMST30UrvcQNZ1Okbj+rbVniijTWE6FGYy4XJq/rHkas8qJMLQ==,
       }
 
   lodash.topath@4.5.2:
@@ -28703,6 +28781,13 @@ packages:
       }
     engines: { node: '>=4' }
 
+  redis-parser@3.0.0:
+    resolution:
+      {
+        integrity: sha512-DJnGAeenTdpMEH6uAJRK/uiyEIH9WVsUmoLwzudwGJUwZPp80PDBWPHXSAGNPwNvIXAbe7MSUB1zQFugFml66A==,
+      }
+    engines: { node: '>=4' }
+
   reflect-metadata@0.1.14:
     resolution:
       {
@@ -30334,6 +30419,14 @@ packages:
         integrity: sha512-ed7OK4e9ywpE7pgRMkMQmZDPKSVdm0oX5IEtZiKnFucSF0zu6c80GZBe38UqHuVhTWJ9xsKgSMjCG2bml86KvA==,
       }
     engines: { node: '>=14' }
+
+  srvx@0.11.22:
+    resolution:
+      {
+        integrity: sha512-LqZxxBDMKuMAZzFzJnDCkFOrs9MZQZr0LvHiO/SuSZVdQaXD7xQ5UWTUxheJrQPve1qk9MG2B/yttUvJxw8egQ==,
+      }
+    engines: { node: '>=20.16.0' }
+    hasBin: true
 
   ssh2@1.16.0:
     resolution:
@@ -40257,6 +40350,9 @@ snapshots:
 
   '@ioredis/as-callback@3.0.0': {}
 
+  '@ioredis/commands@1.10.0':
+    optional: true
+
   '@ioredis/commands@2.4.0': {}
 
   '@isaacs/balanced-match@4.0.1': {}
@@ -44563,6 +44659,13 @@ snapshots:
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
 
+  '@redis/client@5.12.5(@opentelemetry/api@1.10.0)':
+    dependencies:
+      cluster-key-slot: 1.1.2
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+    optional: true
+
   '@renovatebot/pep440@5.0.1': {}
 
   '@repeaterjs/repeater@3.0.6': {}
@@ -46479,6 +46582,33 @@ snapshots:
     dependencies:
       '@tufjs/canonical-json': 2.0.0
       minimatch: 10.1.1
+
+  '@tus/file-store@2.1.4(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@tus/utils': 0.7.7
+      debug: 4.4.3(supports-color@9.4.0)
+    optionalDependencies:
+      '@redis/client': 5.12.5(@opentelemetry/api@1.10.0)
+    transitivePeerDependencies:
+      - '@node-rs/xxhash'
+      - '@opentelemetry/api'
+      - supports-color
+
+  '@tus/server@2.4.13(@opentelemetry/api@1.10.0)':
+    dependencies:
+      '@tus/utils': 0.7.7
+      debug: 4.4.3(supports-color@9.4.0)
+      lodash.throttle: 4.1.1
+      srvx: 0.11.22
+    optionalDependencies:
+      '@redis/client': 5.12.5(@opentelemetry/api@1.10.0)
+      ioredis: 5.11.1
+    transitivePeerDependencies:
+      - '@node-rs/xxhash'
+      - '@opentelemetry/api'
+      - supports-color
+
+  '@tus/utils@0.7.7': {}
 
   '@tybys/wasm-util@0.10.1':
     dependencies:
@@ -49162,6 +49292,12 @@ snapshots:
       mimic-response: 1.0.1
 
   clone@1.0.4: {}
+
+  cluster-key-slot@1.1.1:
+    optional: true
+
+  cluster-key-slot@1.1.2:
+    optional: true
 
   cmd-shim@6.0.3: {}
 
@@ -53008,6 +53144,19 @@ snapshots:
       ioredis: 6.2.0
       semver: 7.7.3
 
+  ioredis@5.11.1:
+    dependencies:
+      '@ioredis/commands': 1.10.0
+      cluster-key-slot: 1.1.1
+      debug: 4.4.3(supports-color@9.4.0)
+      denque: 2.1.0
+      redis-errors: 1.2.0
+      redis-parser: 3.0.0
+      standard-as-callback: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
   ioredis@6.2.0:
     dependencies:
       '@ioredis/commands': 2.4.0
@@ -55053,6 +55202,8 @@ snapshots:
   lodash.once@4.1.1: {}
 
   lodash.sortby@4.7.0: {}
+
+  lodash.throttle@4.1.1: {}
 
   lodash.topath@4.5.2: {}
 
@@ -57787,6 +57938,11 @@ snapshots:
 
   redis-errors@1.2.0: {}
 
+  redis-parser@3.0.0:
+    dependencies:
+      redis-errors: 1.2.0
+    optional: true
+
   reflect-metadata@0.1.14: {}
 
   reflect-metadata@0.2.2: {}
@@ -59151,6 +59307,8 @@ snapshots:
       es5-ext: 0.10.64
 
   sql-highlight@6.1.0: {}
+
+  srvx@0.11.22: {}
 
   ssh2@1.16.0:
     dependencies:

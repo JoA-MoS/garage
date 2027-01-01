@@ -1,11 +1,21 @@
-import { ApolloFederationDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import {
+  ApolloFederationDriver,
+  ApolloFederationDriverConfig,
+} from '@nestjs/apollo';
 import { Injectable } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
 import { GraphQLFederationFactory } from '@nestjs/graphql';
 import { buildSubgraphSchema } from '@apollo/subgraph';
-import { GraphQLError, GraphQLSchema } from 'graphql';
+import { GraphQLError, GraphQLField } from 'graphql';
 
-import { getFederationEnabled } from '../../app/environment';
+// `any`, as in GraphQLSchema's own fields
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type QueryField = GraphQLField<any, any>;
+
+export interface SubgraphDriverConfig extends ApolloFederationDriverConfig {
+  /** Whether to answer `_service` and `_entities`, which only a gateway needs. */
+  federationEnabled: boolean;
+}
 
 /**
  * ApolloFederationDriver that can refuse what only a gateway needs, and with
@@ -26,12 +36,17 @@ export class SubgraphDriver extends ApolloFederationDriver {
     super(schemaFactory, modulesContainer);
   }
 
-  override async generateSchema(options: ApolloDriverConfig) {
+  override async generateSchema(options: SubgraphDriverConfig) {
     const schema = await this.schemaFactory.generateSchema(options, (module) =>
       buildSubgraphSchema([module]),
     );
-    if (getFederationEnabled()) separateLookups(schema);
-    else refuseFederation(schema);
+    const { _service, _entities } = schema.getQueryType()?.getFields() ?? {};
+    if (!_service || !_entities) {
+      throw new Error('The schema has no _service or no _entities');
+    }
+
+    if (options.federationEnabled) separateLookups(_entities);
+    else refuse([_service, _entities]);
     return schema;
   }
 
@@ -45,12 +60,8 @@ export class SubgraphDriver extends ApolloFederationDriver {
  * Leaves the schema as it is, but answers `_service` and `_entities` with an
  * error. Neither may be null, so GraphQL stops at the first one it meets.
  */
-function refuseFederation(schema: GraphQLSchema) {
-  const fields = schema.getQueryType()?.getFields();
-  for (const name of ['_service', '_entities']) {
-    const field = fields?.[name];
-    if (!field) throw new Error(`The schema has no ${name}`);
-
+function refuse(fields: QueryField[]) {
+  for (const field of fields) {
     field.resolve = () => {
       throw new GraphQLError('Federation is turned off on this server', {
         extensions: { code: 'FEDERATION_DISABLED' },
@@ -68,9 +79,8 @@ function refuseFederation(schema: GraphQLSchema) {
  * separate async call can only fail as a promise, which GraphQL waits for, so
  * it gives an error for that entity alone.
  */
-function separateLookups(schema: GraphQLSchema) {
-  const field = schema.getQueryType()?.getFields()['_entities'];
-  const lookUp = field?.resolve;
+function separateLookups(field: QueryField) {
+  const lookUp = field.resolve;
   if (!lookUp) throw new Error('The schema has no entities to look up');
 
   field.resolve = (source, { representations }, context, info) =>

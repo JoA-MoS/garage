@@ -1,0 +1,440 @@
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.3"
+    import: [
+      "@composeDirective"
+      "@extends"
+      "@external"
+      "@inaccessible"
+      "@interfaceObject"
+      "@key"
+      "@override"
+      "@provides"
+      "@requires"
+      "@shareable"
+      "@tag"
+    ]
+  )
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+scalar _Any
+
+union _Entity = Game
+
+type _Service {
+  sdl: String
+}
+
+"""
+What was asked, and what the coach answered
+"""
+type ClaimedAnswer @inaccessible {
+  kind: String!
+  message: String!
+  """
+  File names
+  """
+  pictures: [String!]!
+  details: JSON!
+  proposed: JSON
+  settingsPath: String!
+  answer: JSON!
+}
+
+type ClaimedStep @inaccessible {
+  """
+  To report with
+  """
+  lease: ID!
+  runId: ID!
+  videoId: ID!
+  stepId: ID!
+  version: Int!
+  """
+  Whether to run it even if the cache has a result
+  """
+  force: Boolean!
+  settings: JSON!
+  """
+  Until saveRunSettings has saved its section
+  """
+  answer: ClaimedAnswer
+}
+
+directive @composeDirective(name: String) repeatable on SCHEMA
+
+type CreatedVideo {
+  video: Video!
+  """
+  Where to send each file with tus, in the order of the files. Valid for 24 hours; then a video that is not complete is removed.
+  """
+  uploadUrls: [String!]!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+directive @extends on OBJECT | INTERFACE
+
+directive @external on OBJECT | FIELD_DEFINITION
+
+scalar federation__FieldSet
+
+type Game @key(fields: "id") {
+  id: ID!
+  """
+  The film of the caller's own team, the latest first. Empty for whoever is not on a team's staff. Null, with an error, if that can't be told.
+  """
+  videos: [Video!]
+}
+
+directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION
+
+directive @interfaceObject on OBJECT
+
+"""
+Any JSON value
+"""
+scalar JSON
+
+directive @key(
+  fields: federation__FieldSet!
+  resolvable: Boolean = true
+) repeatable on OBJECT | INTERFACE
+
+directive @link(
+  url: String
+  as: String
+  for: link__Purpose
+  import: [link__Import]
+) repeatable on SCHEMA
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+type Mutation {
+  createVideo(gameId: ID!, teamId: ID!, files: [NewVideoFile!]!): CreatedVideo!
+  """
+  Removes the film and everything made from it, for good
+  """
+  deleteVideo(id: ID!): Boolean!
+  """
+  Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy.
+  """
+  saveSettings(
+    videoId: ID!
+    document: JSON!
+    """
+    VideoSettings.version
+    """
+    basedOn: Int!
+  ): VideoSettings!
+  """
+  Processes a video, with its team's shirt numbers of now
+  """
+  startRun(videoId: ID!): Run!
+  cancelRun(id: ID!): Run!
+  """
+  Begins a new run that makes this step anew, with the video's settings of now
+  """
+  rerunFrom(
+    runId: ID!
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run!
+  answerQuestion(id: ID!, answer: JSON!): Run!
+  """
+  To be called at each start. Gives the id to claim with.
+  """
+  registerWorker(name: String!, manifest: JSON!, resources: [Resource!]!): ID!
+    @inaccessible
+  """
+  The next step for these resources, if there is one
+  """
+  claimStep(workerId: ID!, free: [Resource!]!): ClaimedStep @inaccessible
+  """
+  Also the heartbeat, which has no progress to report
+  """
+  reportProgress(lease: ID!, progress: StepProgressInput): ProgressReply!
+    @inaccessible
+  askQuestion(lease: ID!, question: NewQuestion!): Boolean! @inaccessible
+  completeStep(lease: ID!, result: StepResult!): Boolean! @inaccessible
+  failStep(
+    lease: ID!
+    """
+    Shown to people
+    """
+    error: String!
+  ): Boolean! @inaccessible
+  """
+  Gives a step back, without using up a try
+  """
+  releaseStep(lease: ID!): Boolean! @inaccessible
+  """
+  Replaces whole sections, in the run and for later runs
+  """
+  saveRunSettings(lease: ID!, changes: JSON!): Boolean! @inaccessible
+}
+
+input NewQuestion @inaccessible {
+  kind: String!
+  message: String!
+  """
+  File names, in the folder `question` of the step
+  """
+  pictures: [String!]!
+  """
+  An object
+  """
+  details: JSON!
+  proposed: JSON
+  """
+  The section of the settings that the answer changes
+  """
+  settingsPath: String!
+}
+
+input NewVideoFile {
+  """
+  In bytes
+  """
+  size: Float!
+  """
+  mp4, mov or mkv
+  """
+  extension: String!
+}
+
+directive @override(from: String!) on FIELD_DEFINITION
+
+type ProgressReply @inaccessible {
+  """
+  Whether the run was cancelled: stop, then release
+  """
+  cancel: Boolean!
+}
+
+directive @provides(fields: federation__FieldSet!) on FIELD_DEFINITION
+
+type Query {
+  video(id: ID!): Video!
+  run(id: ID!): Run!
+}
+
+extend type Query {
+  _entities(representations: [_Any!]!): [_Entity]!
+  _service: _Service!
+}
+
+"""
+Something a step asks the coach
+"""
+type Question {
+  id: ID!
+  """
+  Says what `details`, `proposed` and `answer` hold
+  """
+  kind: String!
+  message: String!
+  """
+  Links that work for four hours
+  """
+  pictures: [String!]!
+  details: JSON!
+  proposed: JSON
+  answer: JSON
+  answeredAt: DateTime
+}
+
+directive @requires(fields: federation__FieldSet!) on FIELD_DEFINITION
+
+enum Resource {
+  cpu
+  gpu
+}
+
+"""
+One pass of the pipeline over a video
+"""
+type Run {
+  id: ID!
+  videoId: ID!
+  state: RunState!
+  createdAt: DateTime!
+  startedAt: DateTime
+  finishedAt: DateTime
+  """
+  None until a worker has taken the run
+  """
+  steps: [RunStep!]!
+  """
+  Whether there is work, and no worker seen for a minute
+  """
+  waitingForWorker: Boolean!
+}
+
+enum RunState {
+  QUEUED
+  RUNNING
+  NEEDS_INPUT
+  DONE
+  FAILED
+  CANCELLED
+}
+
+type RunStep {
+  """
+  Of this step in this run
+  """
+  id: ID!
+  """
+  Of this step in every run, as in `needs`
+  """
+  stepId: String!
+  label: String!
+  description: String!
+  """
+  The stepId of each step it needs
+  """
+  needs: [String!]!
+  resource: Resource!
+  state: StepState!
+  """
+  Null unless the step has reported some
+  """
+  progress: StepProgress
+  """
+  Seconds that its last try took, once it has ended
+  """
+  duration: Float
+  warnings: [String!]!
+  error: String
+  """
+  The last one it asked. It needs an answer in NEEDS_INPUT.
+  """
+  question: Question
+}
+
+directive @shareable repeatable on OBJECT | FIELD_DEFINITION
+
+input StepOutput @inaccessible {
+  name: String!
+  """
+  In bytes
+  """
+  size: Float!
+}
+
+type StepProgress {
+  done: Float!
+  """
+  Null if not known
+  """
+  total: Float
+  note: String!
+}
+
+input StepProgressInput @inaccessible {
+  done: Float!
+  total: Float
+  note: String! = ""
+}
+
+input StepResult @inaccessible {
+  """
+  Whether an earlier result still fitted
+  """
+  reused: Boolean!
+  cacheKey: String!
+  outputs: [StepOutput!]!
+  """
+  Numbers, or null, by name
+  """
+  measurements: JSON!
+  warnings: [String!]!
+}
+
+enum StepState {
+  WAITING
+  READY
+  RUNNING
+  NEEDS_INPUT
+  DONE
+  REUSED
+  FAILED
+  CANCELLED
+}
+
+type Subscription {
+  """
+  The run as it is now, and again after each change, at most about once a second
+  """
+  runUpdated(runId: ID!): Run!
+}
+
+directive @tag(
+  name: String!
+) repeatable on FIELD_DEFINITION | INTERFACE | OBJECT | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
+
+"""
+A game's film
+"""
+type Video {
+  id: ID!
+  gameId: ID!
+  teamId: ID!
+  ownerId: ID!
+  state: VideoState!
+  """
+  In playing order
+  """
+  files: [VideoFile!]!
+  settings: VideoSettings!
+  """
+  The latest first
+  """
+  runs: [Run!]!
+}
+
+type VideoFile {
+  """
+  In bytes
+  """
+  size: Float!
+  uploaded: Boolean!
+}
+
+"""
+What the coach has said about the game, as the pipeline reads it
+"""
+type VideoSettings {
+  """
+  Changes each time they are saved
+  """
+  version: Int!
+  document: JSON!
+}
+
+enum VideoState {
+  UPLOADING
+  READY
+}

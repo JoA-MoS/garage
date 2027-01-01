@@ -26,7 +26,8 @@
         "{workspaceRoot}/uv.lock",
         "{workspaceRoot}/.husky/pre-commit",
         "{workspaceRoot}/.github/workflows/main.yml",
-        "{workspaceRoot}/.github/actions/setup/action.yml"
+        "{workspaceRoot}/.github/actions/setup/action.yml",
+        "{workspaceRoot}/apps/soccer-stats/video-api/settings.schema.json"
       ],
       "options": {
         "cwd": "tools/film-checks",

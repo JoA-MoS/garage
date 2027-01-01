@@ -39,7 +39,7 @@ describe('SubgraphDriver', () => {
 
   it('lets no lookup affect the others, however it fails', async () => {
     const answer = await graphql({
-      schema: await createDriver().generateSchema({}),
+      schema: await createDriver().generateSchema({ federationEnabled: true }),
       source: `query ($representations: [_Any!]!) {
         _entities(representations: $representations) { __typename }
       }`,
@@ -65,16 +65,10 @@ describe('SubgraphDriver', () => {
   });
 
   describe('when federation is', () => {
-    const originalEnv = process.env;
-    afterEach(() => {
-      process.env = originalEnv;
-    });
-
-    const ask = async (enabled: string) => {
-      process.env = { ...originalEnv, FEDERATION_ENABLED: enabled };
+    const ask = async (federationEnabled: boolean) => {
       const lookUp = jest.spyOn(RESOLVERS.Good, '__resolveReference');
       const answer = await graphql({
-        schema: await createDriver().generateSchema({}),
+        schema: await createDriver().generateSchema({ federationEnabled }),
         source: `{
           a: _entities(representations: [{ __typename: "Good", id: "1" }]) {
             __typename
@@ -89,7 +83,7 @@ describe('SubgraphDriver', () => {
     };
 
     it('off, refuses once, before looking anything up', async () => {
-      const { answer, lookUps } = await ask('false');
+      const { answer, lookUps } = await ask(false);
 
       expect(answer.data).toBeNull();
       expect(answer.errors).toHaveLength(1);
@@ -97,7 +91,7 @@ describe('SubgraphDriver', () => {
     });
 
     it('on, answers', async () => {
-      const { answer, lookUps } = await ask('true');
+      const { answer, lookUps } = await ask(true);
 
       expect(answer.errors).toBeUndefined();
       expect(lookUps).toBe(1);

@@ -1,21 +1,36 @@
 import { EventEmitter, on } from 'node:events';
 import { createServer, IncomingMessage } from 'node:http';
 import { AddressInfo } from 'node:net';
+import { Duplex } from 'node:stream';
 import { json } from 'node:stream/consumers';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { buildSubgraphSchema } from '@apollo/subgraph';
-import { graphql, GraphQLArgs, parse } from 'graphql';
+import { graphql, GraphQLArgs, GraphQLError, parse } from 'graphql';
 import { useServer } from 'graphql-ws/use/ws';
-import { WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer } from 'ws';
 
 import { verifyFakeToken } from './fake-token';
 
 const PATH = '/api/graphql';
 const QUERY_MS = 200;
+// Less than the 12 to 24 s after which this subgraph itself drops a dead one
+const RELEASE_MS = 5_000;
 
 /** Who is asking, and over which subgraph connection. */
 type Caller = { user?: string; connection?: number };
+
+/** What a test can make go wrong. */
+export interface Faults {
+  /** New connections get this instead of an acknowledgement. */
+  onConnect?: (socket: WebSocket) => void;
+  /** New websockets are never opened, though the machine accepts them. */
+  ignoresUpgrades?: boolean;
+  /** Subscriptions are refused with this. */
+  refusal?: GraphQLError;
+  /** The subscription's resolver throws this, as a guard would. */
+  thrown?: GraphQLError;
+}
 
 export type FakeSubgraph = Awaited<ReturnType<typeof startFakeSubgraph>>;
 
@@ -33,9 +48,11 @@ export async function startFakeSubgraph({
   const events = new EventEmitter().setMaxListeners(0);
   let connections = 0;
   let sent = 0;
-  let acknowledges = true;
+  let faults: Faults = {};
+  /** The connections under the websockets, until both sides have hung up. */
+  const websockets = new Set<Duplex>();
 
-  const typeDefs = parse(/* GraphQL */ `
+  const sdl = /* GraphQL */ `
     extend schema
       @link(
         url: "https://specs.apollo.dev/federation/v2.3"
@@ -52,7 +69,7 @@ export async function startFakeSubgraph({
     type Subscription {
       ${name}Events: LiveEvent!
     }
-  `);
+  `;
   const resolvers = {
     Query: {
       [`${name}User`]: async (_: unknown, _args: unknown, { user }: Caller) => {
@@ -64,7 +81,10 @@ export async function startFakeSubgraph({
     },
     Subscription: {
       [`${name}Events`]: {
-        subscribe: () => on(events, 'event'),
+        subscribe: () => {
+          if (faults.thrown) throw faults.thrown;
+          return on(events, 'event');
+        },
         resolve: ([number]: [number], _args: unknown, caller: Caller) => ({
           ...caller,
           number,
@@ -72,7 +92,7 @@ export async function startFakeSubgraph({
       },
     },
   };
-  const schema = buildSubgraphSchema([{ typeDefs, resolvers }]);
+  const schema = buildSubgraphSchema([{ typeDefs: parse(sdl), resolvers }]);
 
   const listen = async (atPort: number) => {
     const server = createServer(async (request, response) => {
@@ -89,13 +109,28 @@ export async function startFakeSubgraph({
       response.setHeader('content-type', 'application/json');
       response.end(JSON.stringify(result));
     });
-    const sockets = new WebSocketServer({ server, path: PATH });
-    useServer<Record<string, unknown>, Caller>(
+    server.on('upgrade', (_request, socket) => {
+      websockets.add(socket);
+      socket.on('close', () => websockets.delete(socket));
+    });
+    const sockets = new WebSocketServer({
+      server,
+      path: PATH,
+      verifyClient: ({ req: { socket } }, accept) => {
+        if (!faults.ignoresUpgrades) return accept(true);
+        // Closes its side too once the gateway hangs up
+        socket.on('end', () => socket.end()).resume();
+      },
+    });
+    useServer<Record<string, unknown>, Caller & { socket: WebSocket }>(
       {
         schema,
         // Same settings as the stats API (app.module.ts)
         onConnect: ({ connectionParams, extra }) => {
-          if (!acknowledges) return new Promise<never>(() => undefined);
+          if (faults.onConnect) {
+            faults.onConnect(extra.socket);
+            return new Promise<never>(() => undefined);
+          }
           try {
             extra.user = verifyFakeToken(connectionParams?.['authorization']);
             extra.connection = ++connections;
@@ -104,6 +139,7 @@ export async function startFakeSubgraph({
             return false;
           }
         },
+        onSubscribe: () => faults.refusal && [faults.refusal],
         context: ({ extra: { user, connection } }) => ({ user, connection }),
       },
       sockets,
@@ -126,20 +162,31 @@ export async function startFakeSubgraph({
 
   return {
     name,
-    typeDefs,
+    sdl,
     url: `http://localhost:${boundPort}${PATH}`,
     /** Sends the next numbered event to every subscriber. */
     sendEvent: () => events.emit('event', ++sent),
     waitForSubscribers: async (count: number) => {
       while (events.listenerCount('event') !== count) await delay(20);
     },
-    /** While false, new connections open but are never acknowledged. */
-    acknowledgeConnections: (value: boolean) => (acknowledges = value),
-    /** Stops answering, as if the machine vanished, but closes nothing. */
-    pauseConnections: () =>
-      running.sockets.clients.forEach((socket) => socket.pause()),
-    resumeConnections: () =>
-      running.sockets.clients.forEach((socket) => socket.resume()),
+    /** Replaces the faults there were; without any, all works again. */
+    setFaults: (value: Faults = {}) => (faults = value),
+    waitForWebsocket: async () => {
+      while (websockets.size === 0) await delay(20);
+    },
+    /** Waits until the gateway has let go of every websocket's connection. */
+    waitForRelease: async () => {
+      const deadline = Date.now() + RELEASE_MS;
+      while (websockets.size > 0) {
+        if (Date.now() > deadline) throw new Error('Still connected');
+        await delay(20);
+      }
+    },
+    /** Open websockets ignore all they get, even a close, but stay open. */
+    goSilent: () =>
+      websockets.forEach((socket) =>
+        socket.removeAllListeners('data').resume(),
+      ),
     stop,
     restart: async () => {
       await stop();
