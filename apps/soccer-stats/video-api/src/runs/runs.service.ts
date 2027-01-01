@@ -68,9 +68,7 @@ export class RunsService {
     const { run, video } = await this.find(context, runId);
     // Said first, for a run in the queue has no steps yet
     if (UNFINISHED.includes(run.state)) throw new RunError('RUN_IN_PROGRESS');
-    if (!run.manifest?.steps.some(({ id }) => id === stepId)) {
-      throw new InputError(['stepId: this run has no such step']);
-    }
+    assertHasStep(run, stepId);
     return this.begin(context, video, [stepId]);
   }
 
@@ -85,6 +83,7 @@ export class RunsService {
     if (!canAskAgain(stepId)) {
       throw new InputError(['stepId: this step cannot ask again']);
     }
+    assertHasStep(run, stepId);
     return this.begin(context, video, [stepId], stepId);
   }
 
@@ -241,4 +240,10 @@ async function lockRun(manager: EntityManager, id: string): Promise<Run> {
   });
   if (!run) throw new AccessError('FORBIDDEN');
   return run;
+}
+
+function assertHasStep({ manifest }: Run, stepId: string): void {
+  if (!manifest?.steps.some(({ id }) => id === stepId)) {
+    throw new InputError(['stepId: this run has no such step']);
+  }
 }

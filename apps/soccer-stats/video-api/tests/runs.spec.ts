@@ -845,6 +845,24 @@ describe('runs', () => {
       expect((await settingsOf(videoId)).document).toEqual(before);
     });
 
+    it('is refused for a run that did not have that step', async () => {
+      const videoId = await api.readyVideo();
+      const { version, document } = await settingsOf(videoId);
+      await save(videoId, { ...document, field: FIELD, ...KITS }, version);
+      const { document: before } = await settingsOf(videoId);
+      const workerId = await register(step('ball'));
+      const { id } = await start(videoId);
+      await complete((await claim(workerId)).lease);
+
+      for (const stepId of ['field', 'groups']) {
+        expect(await askAgain(id, stepId)).toMatchObject(
+          refusedWith('BAD_USER_INPUT'),
+        );
+      }
+      expect((await settingsOf(videoId)).document).toEqual(before);
+      expect(await countRuns()).toBe(1);
+    });
+
     it('changes nothing while stats gives no answer', async () => {
       const { id, videoId, before } = await answered();
       api.stats.status = 500;
