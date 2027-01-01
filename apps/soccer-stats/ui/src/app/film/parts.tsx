@@ -1,0 +1,36 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+
+const LOOKS = {
+  main: 'bg-blue-600 text-white hover:bg-blue-700',
+  plain: 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
+};
+
+export function Button({
+  look = 'plain',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof LOOKS }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${LOOKS[look]} ${props.className ?? ''}`}
+    />
+  );
+}
+
+export const Card = ({ children }: { children: ReactNode }) => (
+  <section className="rounded-lg bg-white p-4 shadow sm:p-6">
+    {children}
+  </section>
+);
+
+/** Something that went wrong. Read out at once. */
+export const Problem = ({ children }: { children: ReactNode }) => (
+  <p
+    role="alert"
+    className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+  >
+    {children}
+  </p>
+);

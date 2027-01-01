@@ -208,6 +208,9 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.8.1
+      tus-js-client:
+        specifier: ^4.3.1
+        version: 4.3.1
       type-graphql:
         specifier: 2.0.0-rc.2
         version: 2.0.0-rc.2(class-validator@0.14.2)(graphql-scalars@2.0.1(graphql@16.11.0))(graphql@16.11.0)
@@ -16629,6 +16632,12 @@ packages:
       }
     engines: { node: '>=8.0.0' }
 
+  combine-errors@3.0.4:
+    resolution:
+      {
+        integrity: sha512-o2AO3DWIBbDrJ16unhIe8+9RwqHKh/DbaIMKrNlXjEc1Od0psMLv+Cn3xocQlipmyZ92Eth4TjJFJQWN3VDFBQ==,
+      }
+
   combined-stream@1.0.8:
     resolution:
       {
@@ -17489,6 +17498,12 @@ packages:
     resolution:
       {
         integrity: sha512-M1uQkMl8rQK/szD0LNhtqxIPLpimGm8sOBwU7lLnCpSbTyY3yeU1Vc7l4KT5zT4s/yOxHH5O7tIuuLOCnLADRw==,
+      }
+
+  custom-error-instance@2.1.1:
+    resolution:
+      {
+        integrity: sha512-p6JFxJc3M4OTD2li2qaHkDCw9SfMw82Ldr6OC9Je1aXiGfhx2W8p3GaoeaGrPJTUN9NirTM/KTxHWMUdR1rsUg==,
       }
 
   cypress@14.5.2:
@@ -23376,6 +23391,12 @@ packages:
       }
     engines: { node: '>=10' }
 
+  js-base64@3.9.12:
+    resolution:
+      {
+        integrity: sha512-6QZK1zm1hRkTzgYmTR9tJ5VJ4VEA42XWiE5/gx0l4VauWaLrGSix8tqTvwYMP3P8ibhE2HlRULGbKLjtgOdiew==,
+      }
+
   js-beautify@1.15.4:
     resolution:
       {
@@ -24181,6 +24202,42 @@ packages:
         integrity: sha512-mKnC+QJ9pWVzv+C4/U3rRsHapFfHvQFoFB92e52xeyGMcX6/OlIl78je1u8vePzYZSkkogMPJ2yjxxsb89cxyw==,
       }
 
+  lodash._baseiteratee@4.7.0:
+    resolution:
+      {
+        integrity: sha512-nqB9M+wITz0BX/Q2xg6fQ8mLkyfF7MU7eE+MNBNjTHFKeKaZAPEzEg+E8LWxKWf1DQVflNEn9N49yAuqKh2mWQ==,
+      }
+
+  lodash._basetostring@4.12.0:
+    resolution:
+      {
+        integrity: sha512-SwcRIbyxnN6CFEEK4K1y+zuApvWdpQdBHM/swxP962s8HIxPO3alBH5t3m/dl+f4CMUug6sJb7Pww8d13/9WSw==,
+      }
+
+  lodash._baseuniq@4.6.0:
+    resolution:
+      {
+        integrity: sha512-Ja1YevpHZctlI5beLA7oc5KNDhGcPixFhcqSiORHNsp/1QTv7amAXzw+gu4YOvErqVlMVyIJGgtzeepCnnur0A==,
+      }
+
+  lodash._createset@4.0.3:
+    resolution:
+      {
+        integrity: sha512-GTkC6YMprrJZCYU3zcqZj+jkXkrXzq3IPBcF/fIPpNEAB4hZEtXU8zp/RwKOvZl43NUmwDbyRk3+ZTbeRdEBXA==,
+      }
+
+  lodash._root@3.0.1:
+    resolution:
+      {
+        integrity: sha512-O0pWuFSK6x4EXhM1dhZ8gchNtG7JMqBtrHdoUFUWXD7dJnNSUze1GuyQr5sOs0aCvgGeI3o/OJW8f4ca7FDxmQ==,
+      }
+
+  lodash._stringtopath@4.8.0:
+    resolution:
+      {
+        integrity: sha512-SXL66C731p0xPDC5LZg4wI5H+dJo/EO4KTqOMwLYCH3+FmmfAKJEZCm6ohGpI+T1xwsDsJCfL4OnhorllvlTPQ==,
+      }
+
   lodash.camelcase@4.3.0:
     resolution:
       {
@@ -24356,6 +24413,12 @@ packages:
     resolution:
       {
         integrity: sha512-xfBaXQd9ryd9dlSDvnvI0lvxfLJlYAZzXomUYzLKtUeOQvOP5piqAWuGtrhWeqaXK9hhoM/iyJc5AV+XfsX3HQ==,
+      }
+
+  lodash.uniqby@4.5.0:
+    resolution:
+      {
+        integrity: sha512-IRt7cfTtHy6f1aRVA5n7kT8rgN3N1nH6MOWLcHfpWG2SH19E3JksLK38MktLxZDhlAjCP9jpIXkOnRXlu6oByQ==,
       }
 
   lodash.uniqby@4.7.0:
@@ -30428,13 +30491,6 @@ packages:
     engines: { node: '>=20.16.0' }
     hasBin: true
 
-  ssh2@1.16.0:
-    resolution:
-      {
-        integrity: sha512-r1X4KsBGedJqo7h8F5c4Ybpcr5RjyP+aWIG007uBPRjmdQWfEiVLzSK71Zji1B9sKxwaCvD8y8cwSkYrlLiRRg==,
-      }
-    engines: { node: '>=10.16.0' }
-
   ssh2@1.17.0:
     resolution:
       {
@@ -32014,6 +32070,13 @@ packages:
       {
         integrity: sha512-FHncC10WpBd2eOmGwpmQsWLDoK4cqsA/UT/GqNoaKOQnT8uzhtCbg3EoUDMvqpOSAI0S26mr0rkjzbOO6S3v1g==,
       }
+
+  tus-js-client@4.3.1:
+    resolution:
+      {
+        integrity: sha512-ZLeYmjrkaU1fUsKbIi8JML52uAocjEZtBx4DKjRrqzrZa0O4MYwT6db+oqePlspV+FxXJAyFBc/L5gwUi2OFsg==,
+      }
+    engines: { node: '>=18' }
 
   tweetnacl@0.14.5:
     resolution:
@@ -48037,7 +48100,7 @@ snapshots:
       graceful-fs: 4.2.11
       is-stream: 2.0.1
       lazystream: 1.0.1
-      lodash: 4.17.21
+      lodash: 4.18.1
       normalize-path: 3.0.0
       readable-stream: 4.7.0
 
@@ -49340,6 +49403,11 @@ snapshots:
       strip-ansi: 6.0.1
       wcwidth: 1.0.1
 
+  combine-errors@3.0.4:
+    dependencies:
+      custom-error-instance: 2.1.1
+      lodash.uniqby: 4.5.0
+
   combined-stream@1.0.8:
     dependencies:
       delayed-stream: 1.0.0
@@ -49992,6 +50060,8 @@ snapshots:
 
   csstype@3.1.3: {}
 
+  custom-error-instance@2.1.1: {}
+
   cypress@14.5.2:
     dependencies:
       '@cypress/request': 3.0.8
@@ -50034,7 +50104,7 @@ snapshots:
       request-progress: 3.0.0
       semver: 7.7.3
       supports-color: 8.1.1
-      tmp: 0.2.5
+      tmp: 0.2.7
       tree-kill: 1.2.2
       untildify: 4.0.0
       yauzl: 2.10.0
@@ -50357,7 +50427,7 @@ snapshots:
       debug: 4.4.3(supports-color@9.4.0)
       readable-stream: 3.6.2
       split-ca: 1.0.1
-      ssh2: 1.16.0
+      ssh2: 1.17.0
     transitivePeerDependencies:
       - supports-color
 
@@ -54544,6 +54614,8 @@ snapshots:
 
   joycon@3.1.1: {}
 
+  js-base64@3.9.12: {}
+
   js-beautify@1.15.4:
     dependencies:
       config-chain: 1.1.13
@@ -55155,6 +55227,25 @@ snapshots:
 
   lodash-es@4.17.21: {}
 
+  lodash._baseiteratee@4.7.0:
+    dependencies:
+      lodash._stringtopath: 4.8.0
+
+  lodash._basetostring@4.12.0: {}
+
+  lodash._baseuniq@4.6.0:
+    dependencies:
+      lodash._createset: 4.0.3
+      lodash._root: 3.0.1
+
+  lodash._createset@4.0.3: {}
+
+  lodash._root@3.0.1: {}
+
+  lodash._stringtopath@4.8.0:
+    dependencies:
+      lodash._basetostring: 4.12.0
+
   lodash.camelcase@4.3.0: {}
 
   lodash.capitalize@4.2.1: {}
@@ -55212,6 +55303,11 @@ snapshots:
   lodash.union@4.6.0: {}
 
   lodash.uniq@4.5.0: {}
+
+  lodash.uniqby@4.5.0:
+    dependencies:
+      lodash._baseiteratee: 4.7.0
+      lodash._baseuniq: 4.6.0
 
   lodash.uniqby@4.7.0: {}
 
@@ -59310,14 +59406,6 @@ snapshots:
 
   srvx@0.11.22: {}
 
-  ssh2@1.16.0:
-    dependencies:
-      asn1: 0.2.6
-      bcrypt-pbkdf: 1.0.2
-    optionalDependencies:
-      cpu-features: 0.0.10
-      nan: 2.23.0
-
   ssh2@1.17.0:
     dependencies:
       asn1: 0.2.6
@@ -60516,6 +60604,16 @@ snapshots:
     optional: true
 
   turbo-stream@2.4.0: {}
+
+  tus-js-client@4.3.1:
+    dependencies:
+      buffer-from: 1.1.2
+      combine-errors: 3.0.4
+      is-stream: 2.0.1
+      js-base64: 3.9.12
+      lodash.throttle: 4.1.1
+      proper-lockfile: 4.1.2
+      url-parse: 1.5.10
 
   tweetnacl@0.14.5: {}
 

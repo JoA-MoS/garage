@@ -33,6 +33,9 @@
       "@garage/soccer-stats/graphql-codegen": [
         "libs/soccer-stats/graphql-codegen/src/index.ts"
       ],
+      "@garage/soccer-stats/graphql-codegen/film": [
+        "libs/soccer-stats/graphql-codegen/src/film.ts"
+      ],
       "@garage/soccer-stats/graphql-codegen/schema": [
         "libs/soccer-stats/graphql-codegen/src/schema.ts"
       ],

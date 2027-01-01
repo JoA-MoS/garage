@@ -13,6 +13,10 @@ This library provides centralized GraphQL type generation using [GraphQL Code Ge
 - **Watch Mode**: Continuous regeneration during development
 - **Reusable**: Generated types can be shared across multiple applications
 
+## Two entry points
+
+Operations in folders named `film` are generated apart, for `@garage/soccer-stats/graphql-codegen/film`. Each generated `gql.ts` holds the text of all its operations, and the live app, which has no film, must not load those of film.
+
 ## Usage
 
 ### Running Code Generation
