@@ -4,7 +4,7 @@ const RUN_FIELDS = `
   steps {
     id stepId label description needs resource state
     progress { done total note }
-    duration warnings error
+    duration warnings error pictures measurements
     question {
       id kind message pictures details proposed answer answeredAt
     }
@@ -66,7 +66,12 @@ export const WORKER = {
   }`,
 };
 
-export const step = (id: string, needs: string[] = [], resource = 'cpu') => ({
+export const step = (
+  id: string,
+  needs: string[] = [],
+  resource = 'cpu',
+  pictures?: string[],
+) => ({
   id,
   label: `The ${id}`,
   description: `Makes the ${id}`,
@@ -75,6 +80,8 @@ export const step = (id: string, needs: string[] = [], resource = 'cpu') => ({
   settings: ['sources'],
   resource,
   version: 3,
+  // Left out by workers from before this was asked for
+  ...(pictures && { pictures }),
 });
 
 export const manifest = (...steps: ReturnType<typeof step>[]) => ({

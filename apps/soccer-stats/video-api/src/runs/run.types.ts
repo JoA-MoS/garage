@@ -28,7 +28,9 @@ export class QuestionType {
   @Field()
   message: string;
 
-  @Field(() => [String], { description: 'Links that work for four hours' })
+  @Field(() => [String], {
+    description: 'Links that work for at least four hours',
+  })
   pictures: string[];
 
   @Field(() => Json)
@@ -99,6 +101,19 @@ export class RunStepType {
 
   @Field(() => String, { nullable: true })
   error: string | null;
+
+  @Field(() => [String], {
+    description:
+      'Links to what it made for people to look at, once it has finished. ' +
+      'They work for at least four hours.',
+  })
+  pictures: string[];
+
+  @Field(() => Json, {
+    nullable: true,
+    description: 'Numbers about its result, by name',
+  })
+  measurements: Record<string, number | null> | null;
 }
 
 @ObjectType('Run', { description: 'One pass of the pipeline over a video' })

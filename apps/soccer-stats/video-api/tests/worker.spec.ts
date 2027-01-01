@@ -137,6 +137,11 @@ describe("the worker's mutations", () => {
   describe('registerWorker', () => {
     it.each<[string, unknown, string]>([
       ['no object', 'steps', 'the manifest: must be object'],
+      [
+        'a picture in another folder',
+        manifest(step('a', [], 'cpu', ['../b/sheet.jpg'])),
+        'steps.0.pictures: must be file names',
+      ],
       ['no steps', manifest(), 'steps: must NOT have fewer than 1 items'],
       [
         'another version',

@@ -304,6 +304,8 @@ describe('runs', () => {
           duration: null,
           warnings: [],
           error: null,
+          pictures: [],
+          measurements: null,
           question: null,
         },
         expect.objectContaining({
@@ -320,6 +322,7 @@ describe('runs', () => {
         state: 'DONE',
         duration: expect.any(Number),
         warnings: ['Few tracks'],
+        measurements: { tracks: 2, error: null },
       });
       expect(steps[0].duration).toBeGreaterThan(0);
       expect(steps[1]).toMatchObject({ state: 'READY' });
@@ -333,6 +336,49 @@ describe('runs', () => {
         state: 'FAILED',
         finishedAt: expect.any(String),
         steps: [{}, { state: 'FAILED', error: 'No ball' }],
+      });
+    });
+
+    describe('pictures', () => {
+      const PICTURES = ['sheet.jpg', 'gone.jpg'];
+      const withSheet = {
+        ...RESULT,
+        outputs: [...RESULT.outputs, { name: 'sheet.jpg', size: 3 }],
+      };
+      const running = async () => {
+        const videoId = await api.readyVideo();
+        const workerId = await register(step('a', [], 'cpu', PICTURES));
+        const { id } = await start(videoId);
+        const { lease } = await claim(workerId);
+        return { videoId, id, lease };
+      };
+
+      it.each([false, true])(
+        'of a finished step are links to those it made, reused or not (%s)',
+        async (reused) => {
+          const { videoId, id, lease } = await running();
+          expect((await read(id)).steps[0].pictures).toEqual([]);
+
+          await api.worker(WORKER.completeStep, {
+            lease,
+            result: { ...withSheet, reused },
+          });
+
+          const { steps } = await read(id);
+          expect(steps[0].pictures).toEqual([
+            expect.stringContaining(`/film/media/${videoId}/a/sheet.jpg?`),
+          ]);
+        },
+      );
+
+      it('of a failed step are none', async () => {
+        const { id, lease } = await running();
+        await api.worker(WORKER.failStep, { lease, error: 'No field' });
+
+        expect((await read(id)).steps[0]).toMatchObject({
+          state: 'FAILED',
+          pictures: [],
+        });
       });
     });
 

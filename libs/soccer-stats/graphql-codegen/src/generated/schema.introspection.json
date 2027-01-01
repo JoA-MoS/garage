@@ -8539,7 +8539,7 @@
           },
           {
             "name": "pictures",
-            "description": "Links that work for four hours",
+            "description": "Links that work for at least four hours",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -9318,8 +9318,40 @@
             "deprecationReason": null
           },
           {
+            "name": "measurements",
+            "description": "Numbers about its result, by name",
+            "args": [],
+            "type": { "kind": "SCALAR", "name": "JSON", "ofType": null },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "needs",
             "description": "The stepId of each step it needs",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "SCALAR",
+                    "name": "String",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "pictures",
+            "description": "Links to what it made for people to look at, once it has finished. They work for at least four hours.",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -12713,6 +12745,18 @@
         "isOneOf": null,
         "fields": [
           {
+            "name": "createdAt",
+            "description": null,
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": { "kind": "SCALAR", "name": "DateTime", "ofType": null }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "files",
             "description": "In playing order",
             "args": [],
@@ -12733,6 +12777,14 @@
                 }
               }
             },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "film",
+            "description": "A link to all files as one film, once they are joined. It works for at least four hours.",
+            "args": [],
+            "type": { "kind": "SCALAR", "name": "String", "ofType": null },
             "isDeprecated": false,
             "deprecationReason": null
           },

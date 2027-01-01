@@ -76,10 +76,7 @@ def halves(ctx: StepContext, guess: HalvesGuess) -> NeedsInput:
 
     The answer is halves.
     """
-    message = (
-        "Say when half-time was and which end we defended first, as in "
-        "`film answer SETTINGS halves 34:30 left`; use none if only one half was filmed"
-    )
+    message = "Say when half-time was and which end we defended first"
     proposed = {
         "halftime_s": guess.halftime_s,
         "one_half": guess.halftime_s is None and guess.us_defends_first is not None,

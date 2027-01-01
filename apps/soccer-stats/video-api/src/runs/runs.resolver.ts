@@ -14,7 +14,7 @@ import {
 import type { FilmContext } from '../access/film-access.service';
 import { SignedInGuard } from '../access/signed-in.guard';
 import { Json } from '../app/json.scalar';
-import { Run, RunState, StepRun } from '../entities';
+import { Run, RunState, StepRun, StepState } from '../entities';
 import type { Manifest } from '../entities';
 import { mediaLink } from '../media/signed-links';
 import { FilmLoaders } from '../videos/film-loaders';
@@ -187,5 +187,21 @@ function describe(step: StepRun): RunStepType {
         : null,
     warnings: step.warnings,
     error: step.error,
+    pictures: picturesOf(step, about.pictures).map((name) =>
+      mediaLink(videoId, `${step.stepId}/${name}`),
+    ),
+    measurements: step.measurements,
   };
+}
+
+/** The names of those that a finished step has made. */
+function picturesOf(
+  { state, outputs }: StepRun,
+  pictures: string[] = [],
+): string[] {
+  if (![StepState.DONE, StepState.REUSED].includes(state)) return [];
+  const made = Array.isArray(outputs) ? outputs : [];
+  return pictures.filter((name) =>
+    made.some((output) => output?.name === name),
+  );
 }

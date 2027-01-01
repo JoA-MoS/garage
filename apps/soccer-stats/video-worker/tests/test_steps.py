@@ -56,8 +56,19 @@ def test_manifest_is_plain_json():
         "description": "Makes a.",
         "needs": [],
         "outputs": ["out.txt"],
+        "pictures": [],
         "settings": ["field"],
         "resource": "gpu",
         "version": 3,
     }
     assert [s["id"] for s in got["steps"]] == ["a", "b"]
+
+
+def test_manifest_names_the_outputs_that_are_pictures():
+    got = manifest([step("a", outputs=("out.txt", "a.jpg"), pictures=("a.jpg",))])
+    assert got["steps"][0]["pictures"] == ["a.jpg"]
+
+
+def test_a_picture_that_is_no_output_is_refused():
+    with pytest.raises(ValueError, match="a.jpg"):
+        in_order([step("a", pictures=("a.jpg",))])

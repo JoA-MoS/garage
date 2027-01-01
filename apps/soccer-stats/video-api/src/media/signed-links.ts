@@ -6,7 +6,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { API_PREFIX, getMediaSecret } from '../app/environment';
 
-const MEDIA_LINK_MS = 4 * 3_600_000;
+const HOUR_MS = 3_600_000;
+const MEDIA_LINK_HOURS = 4;
 
 export type LinkScope = 'upload' | 'media';
 
@@ -59,9 +60,14 @@ export function linkTo(
   return `/${API_PREFIX}/${LINK_ROUTES[scope]}/${address}?${query}`;
 }
 
-/** To a part ("part-1.mp4") or a result of the worker ("step/file"). */
-export const mediaLink = (videoId: string, path: string): string =>
-  linkTo('media', videoId, path, new Date(Date.now() + MEDIA_LINK_MS));
+/**
+ * To a part ("part-1.mp4") or a result of the worker ("step/file"). It is the
+ * same for an hour, or each live update would have the browser load it again.
+ */
+export function mediaLink(videoId: string, path: string): string {
+  const hour = Math.ceil(Date.now() / HOUR_MS) + MEDIA_LINK_HOURS;
+  return linkTo('media', videoId, path, new Date(hour * HOUR_MS));
+}
 
 /** Whether the address that was asked for came from `linkTo`. */
 export function isSignedLink(

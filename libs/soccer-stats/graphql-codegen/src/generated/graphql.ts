@@ -1247,7 +1247,7 @@ export type Question = {
   /** Says what `details`, `proposed` and `answer` hold */
   kind: Scalars['String']['output'];
   message: Scalars['String']['output'];
-  /** Links that work for four hours */
+  /** Links that work for at least four hours */
   pictures: Array<Scalars['String']['output']>;
   proposed?: Maybe<Scalars['JSON']['output']>;
 };
@@ -1389,8 +1389,12 @@ export type RunStep = {
   /** Of this step in this run */
   id: Scalars['ID']['output'];
   label: Scalars['String']['output'];
+  /** Numbers about its result, by name */
+  measurements?: Maybe<Scalars['JSON']['output']>;
   /** The stepId of each step it needs */
   needs: Array<Scalars['String']['output']>;
+  /** Links to what it made for people to look at, once it has finished. They work for at least four hours. */
+  pictures: Array<Scalars['String']['output']>;
   /** Null unless the step has reported some */
   progress?: Maybe<StepProgress>;
   /** The last one it asked. It needs an answer in NEEDS_INPUT. */
@@ -1871,8 +1875,11 @@ export type User = {
 /** A game's film */
 export type Video = {
   __typename?: 'Video';
+  createdAt: Scalars['DateTime']['output'];
   /** In playing order */
   files: Array<VideoFile>;
+  /** A link to all files as one film, once they are joined. It works for at least four hours. */
+  film?: Maybe<Scalars['String']['output']>;
   gameId: Scalars['ID']['output'];
   id: Scalars['ID']['output'];
   ownerId: Scalars['ID']['output'];

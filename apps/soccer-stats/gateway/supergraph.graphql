@@ -1126,7 +1126,7 @@ type Question @join__type(graph: VIDEO) {
   kind: String!
   message: String!
   """
-  Links that work for four hours
+  Links that work for at least four hours
   """
   pictures: [String!]!
   details: JSON!
@@ -1183,6 +1183,14 @@ type RunStep @join__type(graph: VIDEO) {
   warnings: [String!]!
   error: String
   """
+  Links to what it made for people to look at, once it has finished. They work for at least four hours.
+  """
+  pictures: [String!]!
+  """
+  Numbers about its result, by name
+  """
+  measurements: JSON
+  """
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
@@ -1206,10 +1214,15 @@ type Video @join__type(graph: VIDEO) {
   teamId: ID!
   ownerId: ID!
   state: VideoState!
+  createdAt: DateTime!
   """
   In playing order
   """
   files: [VideoFile!]!
+  """
+  A link to all files as one film, once they are joined. It works for at least four hours.
+  """
+  film: String
   settings: VideoSettings!
   """
   The latest first

@@ -425,6 +425,30 @@ describe('videos', () => {
     });
   });
 
+  it('links to the joined film once it is prepared', async () => {
+    const id = await readyVideo();
+    const read = async () =>
+      (
+        await api.graphql(
+          `query ($id: ID!) { video(id: $id) { createdAt film } }`,
+          {
+            id,
+          },
+        )
+      ).video;
+    const { createdAt, film } = await read();
+    expect(film).toBeNull();
+    expect(Date.now() - Date.parse(createdAt)).toBeLessThan(60_000);
+
+    const folder = join(api.filmData, id, 'artifacts', 'prepare');
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'video.mp4'), 'film');
+
+    const link = (await read()).film;
+    expect(link).toContain(`/film/media/${id}/prepare/video.mp4?`);
+    expect(await (await fetch(api.url + link)).text()).toBe('film');
+  });
+
   it('shows a video to its own team', async () => {
     const id = await readyVideo();
 

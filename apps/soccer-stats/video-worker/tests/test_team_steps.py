@@ -106,6 +106,16 @@ def test_settings_win_over_the_guess(storage):
     assert any("another time" in text for text in result.records["halves"].warnings)
 
 
+def test_halves_are_measured(storage):
+    measured = run(storage, halftime_s=1900, us_defends_first="left").records["halves"].measurements
+    assert (measured["halftime_s"], measured["us_defends_left"]) == (1900, 1)
+
+
+def test_one_half_has_no_half_time_to_measure(storage):
+    measured = run(storage, one_half=True, us_defends_first="right").records["halves"].measurements
+    assert "halftime_s" not in measured and measured["us_defends_left"] == 0
+
+
 def test_settings_that_do_not_fit_are_reported(storage):
     result = run(storage, us_defends_first="right", one_half=True)
     warnings = result.records["halves"].warnings

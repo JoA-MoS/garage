@@ -270,6 +270,9 @@ def _run_halves(ctx: StepContext) -> None:
             name = ("first", "second")[half - 1]
             ctx.warn(f"The keeper at the {end} goal is not found for most of the {name} half")
     minutes = roles.role.value_counts() / FPS / 60
+    if halves.halftime_s is not None:
+        ctx.measure(halftime_s=halves.halftime_s)
+    ctx.measure(us_defends_left=halves.us_defends_first == "left")
     ctx.measure(
         agreement=halves.agreement, **{f"{role}_min": value for role, value in minutes.items()}
     )
@@ -545,6 +548,7 @@ PANORAMA = Step(
     resource="cpu",
     version=5,
     run=_run_panorama,
+    pictures=("panorama.jpg",),
 )
 
 FIELD = Step(
@@ -557,6 +561,7 @@ FIELD = Step(
     resource="cpu",
     version=1,
     run=_run_field,
+    pictures=("check.jpg",),
 )
 
 CAMERA = Step(
@@ -593,6 +598,7 @@ GROUPS = Step(
     resource="cpu",
     version=2,
     run=_run_groups,
+    pictures=("groups.jpg",),
 )
 
 TEAMS_STEP = Step(
@@ -687,7 +693,7 @@ BEFORE_VIEWER: tuple[Step, ...] = (
 VIEWER = Step(
     id="viewer",
     label="Prepare the pages",
-    description="Writes what the player page shows of each clip, and what `film score` reads.",
+    description="Writes what the player page shows of each clip.",
     needs=tuple(step.id for step in BEFORE_VIEWER),  # all, for it shows the warnings of all
     outputs=("people.parquet", "*.json"),
     settings=("us", "them", "field", "players_on_field", "clips"),

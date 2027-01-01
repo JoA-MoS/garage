@@ -37,6 +37,7 @@ class Step:
     version: int  # raise it when the same input would give another output
     run: Callable[["StepContext"], None]
     reads_warnings: bool = False  # uses StepContext.earlier_warnings
+    pictures: tuple[str, ...] = ()  # the outputs that show people what the step did
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,9 @@ def _check(step: Step) -> None:
     for name in step.outputs:
         if not _is_file_name(name.replace("*", "x")) or name in RESERVED | {"*"}:
             refuse(f"cannot have an output called {name}")
+    for name in step.pictures:
+        if name not in step.outputs:
+            refuse(f"the picture {name} is not one of its outputs")
     unknown = set(step.settings) - set(GameSettings.model_fields)
     if unknown:
         refuse(f"unknown settings section {', '.join(sorted(unknown))}")
@@ -265,6 +269,7 @@ def manifest(steps: Iterable[Step]) -> dict:
                 "description": step.description,
                 "needs": list(step.needs),
                 "outputs": list(step.outputs),
+                "pictures": list(step.pictures),
                 "settings": list(step.settings),
                 "resource": step.resource,
                 "version": step.version,

@@ -38,6 +38,7 @@ const isManifest = new Ajv2020({ allErrors: true }).compile<Manifest>({
           description: { type: 'string' },
           needs: TEXTS,
           outputs: TEXTS,
+          pictures: TEXTS,
           settings: TEXTS,
           resource: { enum: ['cpu', 'gpu'] },
           version: { type: 'integer' },
@@ -59,7 +60,10 @@ export function assertManifest(given: unknown): asserts given is Manifest {
 
   const problems: string[] = [];
   const earlier = new Set<string>();
-  given.steps.forEach(({ id, needs }, i) => {
+  given.steps.forEach(({ id, needs, pictures = [] }, i) => {
+    if (!pictures.every(isPicture)) {
+      problems.push(`steps.${i}.pictures: must be file names`);
+    }
     if (earlier.has(id)) problems.push(`steps.${i}.id: is used twice`);
     // Else it could wait for ever, as in a circle
     if (!needs.every((need) => earlier.has(need))) {

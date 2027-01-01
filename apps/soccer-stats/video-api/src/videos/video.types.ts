@@ -40,6 +40,9 @@ export class VideoType {
   @Field(() => VideoState)
   state: VideoState;
 
+  @Field()
+  createdAt: Date;
+
   @Field(() => [VideoFileType], { description: 'In playing order' })
   files: VideoFileType[];
 }
