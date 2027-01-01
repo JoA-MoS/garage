@@ -123,7 +123,7 @@ export function SizeInputs({
               texts: { ...texts, [name]: target.value },
             })
           }
-          className="w-28 rounded border border-gray-300 px-2 py-1"
+          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1"
         />
       </label>
     );
@@ -135,7 +135,10 @@ export function SizeInputs({
         {input('length_m', 'Length')}
         {input('width_m', 'Width')}
         {(['metres', 'yards'] as const).map((name) => (
-          <label key={name} className="flex items-center gap-1 pb-1 text-sm">
+          <label
+            key={name}
+            className="flex min-h-11 items-center gap-1 text-sm"
+          >
             <input
               type="radio"
               checked={unit === name}

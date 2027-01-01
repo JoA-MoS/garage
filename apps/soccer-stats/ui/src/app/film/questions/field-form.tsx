@@ -161,7 +161,7 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
               type="button"
               aria-pressed={name === now.asked}
               onClick={() => setNow({ ...now, asked: name })}
-              className={`rounded border px-2 py-1 ${
+              className={`min-h-11 min-w-11 rounded border px-2 py-1 ${
                 name === now.asked
                   ? 'border-yellow-500 bg-yellow-50'
                   : 'border-gray-300 bg-white'
@@ -182,7 +182,7 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
         </legend>
         <div className="mt-1 flex flex-wrap gap-4">
           {LINES.map(({ name, words }) => (
-            <label key={name} className="flex items-center gap-2">
+            <label key={name} className="flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 checked={lines.includes(name)}

@@ -119,6 +119,28 @@ describe('the Film page in a browser', () => {
     );
     await button(/^Upload/).click();
 
+    /** What is smaller than a finger needs, which is 44 px. */
+    const tooSmall = () =>
+      page
+        .locator('button, select, input:not([type=file])')
+        .evaluateAll((controls) =>
+          controls
+            // The row of a checkbox is pressed, not only its box
+            .map(
+              (one) =>
+                (one.matches('[type=checkbox], [type=radio]') &&
+                  one.closest('label')) ||
+                one,
+            )
+            .map((one) => ({ one, box: one.getBoundingClientRect() }))
+            .filter(
+              ({ box }) => box.width && (box.width < 44 || box.height < 44),
+            )
+            .map(
+              ({ one, box }) => `${one.outerHTML.slice(0, 80)} ${box.height}`,
+            ),
+        );
+
     // The field, looked at closely
     await page.getByText('Click this point: near left corner').waitFor();
     const picture = page.getByAltText('The panorama');
@@ -149,6 +171,7 @@ describe('the Film page in a browser', () => {
     }
     await page.getByLabel('Length').fill('70');
     await page.getByLabel('Width', { exact: true }).fill('45');
+    expect(await tooSmall()).toEqual([]);
     await button('Done').click();
 
     // The kits, one of which is two
@@ -162,6 +185,7 @@ describe('the Film page in a browser', () => {
     await sheetIs(300);
     const kit = (id: number) => page.getByLabel(`Who is group ${id}?`);
     await kit(0).selectOption('Our players');
+    expect(await tooSmall()).toEqual([]);
     await page
       .getByRole('group', { name: /^Group 1 / })
       .getByRole('button', { name: 'These are two kinds of people' })

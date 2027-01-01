@@ -68,13 +68,13 @@ export function HalvesForm({
           disabled={isOneHalf}
           placeholder="34:30"
           onChange={({ target }) => setTime(target.value)}
-          className="w-28 rounded border border-gray-300 px-2 py-1"
+          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1"
         />
         <span className="ml-2 text-sm text-gray-600">
           minutes and seconds in the film
         </span>
       </div>
-      <label className="flex items-center gap-2 text-sm">
+      <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={isOneHalf}
@@ -87,7 +87,7 @@ export function HalvesForm({
           Which end did your team defend first?
         </legend>
         {ENDS.map((value) => (
-          <label key={value} className="flex items-center gap-2">
+          <label key={value} className="flex min-h-11 items-center gap-2">
             <input
               type="radio"
               name={`${id}-end`}

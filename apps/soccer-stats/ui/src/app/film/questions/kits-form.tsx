@@ -222,7 +222,7 @@ function GroupRow({
                 value === '' ? undefined : value === MIXED ? null : value,
               )
             }
-            className="rounded border border-gray-300 px-2 py-2 text-sm"
+            className="min-h-11 rounded border border-gray-300 px-2 py-2 text-sm"
           >
             <option value="">Choose…</option>
             {KITS.map(({ means, words }) => (
