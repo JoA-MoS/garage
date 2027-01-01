@@ -68,7 +68,7 @@ apps/soccer-stats/ui/src/app/film/
 
 - Create: `film_vision/result_pictures.py`, `video_worker/pictures.py`
 - Modify: `video_worker/serve.py`, `video_worker/api.py`
-- Modify: `video-api/src/worker/worker.types.ts`, `video-api/src/runs/{queue.service,runs.resolver}.ts`, `video-api/src/entities/step-run.entity.ts`; a migration
+- Modify: `video-api/src/worker/worker.types.ts`, `video-api/src/runs/{queue.service,runs.resolver}.ts`, `video-api/src/entities/step-run.entity.ts`, `video-api/src/storage/film-files.ts` (it gives out `<step>/pictures/<file>` too); a migration
 - Test: `test_result_pictures.py`, `test_pictures.py`, `test_serve.py`; `queue.spec.ts`, `runs.spec.ts`, `media.spec.ts`
 
 **Interfaces:**
