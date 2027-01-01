@@ -254,6 +254,70 @@ describe('which field the game was on', () => {
     });
   });
 
+  describe('correcting a saved one', () => {
+    const line = (name: string) =>
+      screen.getByLabelText<HTMLInputElement>(name);
+    const update = () => screen.queryByRole('button', { name: /^Update/ });
+
+    it('keeps its painted lines when they are changed', async () => {
+      const { api, lines } = await show();
+      press('Use this field', item('North Park'));
+      expect(update()).toBeNull();
+      fireEvent.click(line('Halfway line'));
+      expect(lines()).toEqual(['touchlines', 'halfway']);
+      press('Update North Park');
+      await waitFor(() => expect(update()).toBeNull());
+      expect(api.asked('FilmSaveVenue')).toEqual([
+        {
+          teamId: 'ours',
+          id: 'north',
+          venue: {
+            name: 'North Park',
+            lengthM: 72,
+            widthM: 48,
+            boxes: BOXES,
+            snapLines: ['touchlines', 'halfway'],
+          },
+        },
+      ]);
+    });
+
+    it('keeps its size when that is changed', async () => {
+      const { api } = await show();
+      press('Use this field', item('North Park'));
+      press('Change the size');
+      expect(update()).toBeNull();
+      type('Length', '75');
+      press('Update North Park');
+      await screen.findByText(/^75\.0 × 48\.0 m/);
+      expect(api.asked('FilmSaveVenue')).toMatchObject([
+        { id: 'north', venue: { name: 'North Park', lengthM: 75 } },
+      ]);
+    });
+
+    it('says why it was not kept', async () => {
+      await show(
+        {},
+        { answers: { FilmSaveVenue: () => refusal('FORBIDDEN') } },
+      );
+      press('Use this field', item('North Park'));
+      fireEvent.click(line('Halfway line'));
+      press('Update North Park');
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(update()).toBeTruthy();
+    });
+
+    it('is not offered for another field', async () => {
+      await show();
+      press('Use this field', item('North Park'));
+      press('Choose another field');
+      press('Type the size instead');
+      type('Length', '75');
+      expect(update()).toBeNull();
+      expect(button('Save this field for next time')).toBeTruthy();
+    });
+  });
+
   it('offers no measuring without a key', async () => {
     await show();
     expect(

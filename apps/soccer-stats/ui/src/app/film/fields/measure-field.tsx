@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState } from 'react';
+import { Component, lazy, Suspense, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { Button, Problem } from '../parts';
@@ -62,6 +62,8 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
   };
 
   const { clicks, usesSpot, asked } = now;
+  // The film's live updates must not end a drag
+  const points = useMemo(() => pointsOf(clicks), [clicks]);
   const { length_m, width_m, problems } = measure(clicks);
   const size =
     length_m !== null && width_m !== null ? { length_m, width_m } : null;
@@ -122,8 +124,16 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
               <SatelliteMap
                 esriKey={esriKey}
                 centre={centre}
-                points={pointsOf(clicks)}
-                onClick={(place) => asked && change(click(now, asked, place))}
+                points={points}
+                onClick={(place) => {
+                  if (!asked) return;
+                  const next = click(now, asked, place);
+                  // First all of this line, also if another has begun
+                  change(
+                    next,
+                    isDone(next.clicks, asked) ? nextOf(next) : asked,
+                  );
+                }}
                 onMove={(id, place) =>
                   change({ usesSpot, clicks: move(clicks, id, place) }, asked)
                 }

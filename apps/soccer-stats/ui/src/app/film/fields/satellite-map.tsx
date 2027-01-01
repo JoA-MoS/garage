@@ -1,5 +1,6 @@
 import * as Leaflet from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import './satellite-map.css';
 import { useEffect, useRef } from 'react';
 
 import type { Place } from './measure';
@@ -24,6 +25,7 @@ export interface SatelliteMapProps {
   esriKey: string;
   /** A new object moves the map there, also if it is the same place. */
   centre: Place;
+  /** A new array draws them anew, which ends a drag. */
   points: MapPoint[];
   onClick: (place: Place) => void;
   onMove: (id: string, place: Place) => void;
@@ -131,7 +133,7 @@ export default function SatelliteMap(props: SatelliteMapProps) {
         ref={holder}
         role="application"
         aria-label="Satellite photo. Arrow keys move it, Enter places a point in its middle."
-        className="peer isolate h-[28rem] w-full rounded-md [&_.leaflet-bar_a]:!h-11 [&_.leaflet-bar_a]:!w-11 [&_.leaflet-bar_a]:!leading-[2.75rem]"
+        className="satellite-map peer isolate h-[28rem] w-full rounded-md"
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.target !== holder.current) return;
           event.preventDefault();

@@ -127,6 +127,36 @@ describe('measuring a field', () => {
     expect(screen.getByText(/Length 76\./)).toBeTruthy();
   });
 
+  it('keeps to the line that is chosen until it has its points', async () => {
+    await show();
+    await click(GOAL_A[0]);
+    press(/^the near touchline/);
+    await click(NEAR[0]);
+    expect(asked()).toContain('the near touchline');
+    await click(NEAR[1]);
+    expect(map.points.map(({ line }) => line)).toEqual([
+      'goal_a',
+      'near',
+      'near',
+    ]);
+    // Then back to the one that was left
+    expect(asked()).toContain('one goal line');
+  });
+
+  it('draws nothing anew on a live update, which would end a drag', async () => {
+    const form = () => (
+      <MeasureField esriKey="key" players={9} onUse={onUse} onType={onType} />
+    );
+    const { rerender } = render(form());
+    go('12.3456, 65.4321');
+    await screen.findByText('The map');
+    await click(...GOAL_A);
+    const { points, centre } = map;
+    rerender(form());
+    expect(map.points).toBe(points);
+    expect(map.centre).toBe(centre);
+  });
+
   it('takes back one change after the other', async () => {
     await show();
     expect(button('Undo').disabled).toBe(true);

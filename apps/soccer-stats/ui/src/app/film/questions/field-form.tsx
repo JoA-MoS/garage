@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { FieldChoice } from '../fields/field-choice';
+import { FieldChoice, LINES } from '../fields/field-choice';
 import type { FilmQuestion } from '../film-operations';
 import { Button } from '../parts';
 import { usePictureLink } from '../run/use-run';
@@ -15,17 +15,6 @@ import { MarkingPicture } from './marking-picture';
 
 /** As many as the worker needs to place the field. */
 const ENOUGH = 6;
-
-const LINES = [
-  { name: 'touchlines', words: 'Touchlines', isUsual: true },
-  { name: 'goal_lines', words: 'Goal lines', isUsual: true },
-  { name: 'halfway', words: 'Halfway line', isUsual: true },
-  {
-    name: 'football_yards',
-    words: 'American football yard lines',
-    isUsual: false,
-  },
-];
 
 interface Details {
   /** The id of the panorama. Points on another one mean nothing. */
@@ -182,30 +171,6 @@ function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
           </li>
         ))}
       </ol>
-
-      <fieldset className="text-sm">
-        <legend className="font-medium">
-          Which lines are painted clearly?
-        </legend>
-        <div className="mt-1 flex flex-wrap gap-4">
-          {LINES.map(({ name, words }) => (
-            <label key={name} className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={lines.includes(name)}
-                onChange={({ target }) =>
-                  setLines(
-                    target.checked
-                      ? [...lines, name]
-                      : lines.filter((line) => line !== name),
-                  )
-                }
-              />
-              {words}
-            </label>
-          ))}
-        </div>
-      </fieldset>
 
       {problem && <p className="text-sm text-red-700">{problem}</p>}
       {!isSent && (
