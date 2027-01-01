@@ -46,6 +46,8 @@ const ON_LINES = [
 ];
 const ESRI =
   'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer';
+const GEOCODER =
+  'https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates';
 const TILE = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#2f6b34" stroke="#3f8f46"/></svg>`;
 
 /** How far a place so many metres east and north of PLACE is on the map. */
@@ -141,6 +143,19 @@ describe('the Film page in a browser', () => {
         if (address.startsWith(`${ESRI}/tile/`)) {
           return route.fulfill({ contentType: 'image/svg+xml', body: TILE });
         }
+        if (address === GEOCODER) {
+          return route.fulfill({
+            json: {
+              candidates: [
+                {
+                  address: '1 Made-up Street',
+                  location: { x: PLACE.lng, y: PLACE.lat },
+                },
+              ],
+            },
+            headers: { 'access-control-allow-origin': '*' },
+          });
+        }
         if (address.startsWith(`${ESRI}?f=json`)) {
           return route.fulfill({
             json: { copyrightText: 'The drawn sky' },
@@ -218,14 +233,16 @@ describe('the Film page in a browser', () => {
   /** Clicks the lines of FIELD on the satellite photo. */
   const measureField = async () => {
     await button('Measure a new field').click();
-    await page
-      .getByLabel('Coordinates of the field')
-      .fill(`${PLACE.lat}, ${PLACE.lng}`);
+    await page.getByLabel('Address of the field').fill('1 Made-up Street');
     await button('Go').click();
     const map = page.getByRole('application', { name: /^Satellite photo/ });
     await map.getByText('The drawn sky').waitFor();
     await map.getByText('Powered by Esri').waitFor();
     expect(await tooSmall()).toEqual([]);
+    // The middle of the photo, which is where the address is
+    await page.getByText('click the middle of your field').waitFor();
+    await map.click();
+    await page.getByText('Click two points on one goal line').waitFor();
     for (let closer = 0; closer < 2; closer++) {
       await map.getByRole('button', { name: 'Zoom in' }).click();
       await delay(600); // it glides there

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { findPlaces } from './find-place';
 import { MeasureField } from './measure-field';
 import type { Place } from './measure';
 import type { SatelliteMapProps } from './satellite-map';
@@ -12,6 +13,8 @@ vi.mock('./satellite-map', () => ({
     return <p>The map</p>;
   },
 }));
+
+vi.mock('./find-place', () => ({ findPlaces: vi.fn() }));
 
 const NORTH = 110_614; // metres a degree, near enough, at 12.3456°
 const EAST = 108_770;
@@ -36,7 +39,7 @@ describe('measuring a field', () => {
   const press = (name: string | RegExp) => fireEvent.click(button(name));
   const asked = () => screen.getByTestId('asked-line').textContent;
   const go = (text: string) => {
-    fireEvent.change(screen.getByLabelText('Coordinates of the field'), {
+    fireEvent.change(screen.getByLabelText('Address of the field'), {
       target: { value: text },
     });
     press('Go');
@@ -56,20 +59,89 @@ describe('measuring a field', () => {
 
   it('goes to coordinates that are pasted', async () => {
     await show();
-    expect(map.centre).toEqual({ lat: 12.3456, lng: 65.4321 });
+    expect(map.centre).toEqual({ lat: 12.3456, lng: 65.4321, zoom: 18 });
     go('-1.5 2.5');
-    expect(map.centre).toEqual({ lat: -1.5, lng: 2.5 });
+    expect(map.centre).toEqual({ lat: -1.5, lng: 2.5, zoom: 18 });
+    expect(findPlaces).not.toHaveBeenCalled();
   });
 
-  it('says how coordinates look', () => {
-    render(
-      <MeasureField esriKey="key" players={9} onUse={onUse} onType={onType} />,
-    );
-    go('the park');
-    expect(screen.getByRole('alert').textContent).toBe(
-      'Paste coordinates such as 12.3456, 65.4321.',
-    );
-    expect(screen.queryByText('The map')).toBeNull();
+  describe('by address', () => {
+    const PARK = { address: '1 Park Rd, Town', lat: 12, lng: 65 };
+    const OTHER = { address: '1 Park Rd, Village', lat: 13, lng: 66 };
+    const form = () =>
+      render(
+        <MeasureField
+          esriKey="key"
+          players={9}
+          onUse={onUse}
+          onType={onType}
+        />,
+      );
+
+    it('goes near it, and begins once the field is clicked', async () => {
+      vi.mocked(findPlaces).mockResolvedValue([PARK]);
+      form();
+      go(' 1 Park Rd ');
+      await screen.findByText('The map');
+      expect(vi.mocked(findPlaces).mock.lastCall?.slice(0, 2)).toEqual([
+        '1 Park Rd',
+        'key',
+      ]);
+      expect(map.centre).toEqual({ lat: 12, lng: 65, zoom: 16 });
+      expect(asked()).toContain('click the middle of your field');
+      expect(screen.queryByRole('button', { name: /goal line/ })).toBeNull();
+
+      await click(at(0, 0));
+      expect(map.centre).toEqual({ ...at(0, 0), zoom: 18 });
+      expect(map.points).toEqual([]);
+      expect(asked()).toContain('one goal line');
+      await click(GOAL_A[0]);
+      expect(map.points).toHaveLength(1);
+    });
+
+    it('offers the other places that it may be', async () => {
+      vi.mocked(findPlaces).mockResolvedValue([PARK, OTHER]);
+      form();
+      go('1 Park Rd');
+      await screen.findByText('The map');
+      expect(button(PARK.address).getAttribute('aria-pressed')).toBe('true');
+      press(OTHER.address);
+      expect(map.centre).toEqual({ lat: 13, lng: 66, zoom: 16 });
+      await click(at(0, 0));
+      expect(screen.queryByRole('button', { name: PARK.address })).toBeNull();
+    });
+
+    it('says so when there is no such address', async () => {
+      vi.mocked(findPlaces).mockResolvedValue([]);
+      form();
+      go('nowhere');
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'No such address was found. Add the town, or try a street nearby.',
+      );
+      expect(screen.queryByText('The map')).toBeNull();
+    });
+
+    it('says so when addresses cannot be looked up', async () => {
+      vi.mocked(findPlaces).mockRejectedValue(new Error('403'));
+      form();
+      go('1 Park Rd');
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        "Addresses can't be looked up now. Try again, paste the field's coordinates, or type the size instead.",
+      );
+    });
+
+    it('does not let a slow answer undo a later search', async () => {
+      let answer: (places: (typeof PARK)[]) => void = vi.fn();
+      vi.mocked(findPlaces).mockReturnValue(
+        new Promise((resolve) => (answer = resolve)),
+      );
+      form();
+      go('1 Park Rd');
+      go('12.3456, 65.4321');
+      await screen.findByText('The map');
+      await act(async () => answer([PARK]));
+      expect(map.centre).toEqual({ lat: 12.3456, lng: 65.4321, zoom: 18 });
+    });
   });
 
   it('asks for one line after the other, and gives the size', async () => {

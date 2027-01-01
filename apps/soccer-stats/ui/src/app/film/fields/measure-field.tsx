@@ -1,15 +1,30 @@
-import { Component, lazy, Suspense, useMemo, useState } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ReactNode } from 'react';
 
 import { Button, Problem } from '../parts';
 import { beginSizes, lengthText, readSizes } from '../questions/field-sizes';
 
+import { findPlaces } from './find-place';
+import type { FoundPlace } from './find-place';
 import { measure, readPlace, unusualSize } from './measure';
 import type { Clicks, LineName, Place } from './measure';
-import type { MapPoint } from './satellite-map';
+import type { MapPoint, View } from './satellite-map';
 
 // Only who measures gets the code of the map
 const SatelliteMap = lazy(() => import('./satellite-map'));
+
+/** The streets around an address, to find the field by. */
+const AROUND = 16;
+/** The whole field, and some room for coordinates that are beside it. */
+const FIELD = 18;
 
 type Target = LineName | 'spot';
 const WORDS: Record<Target, string> = {
@@ -47,8 +62,13 @@ interface Props {
 /** Measures a field by clicking its lines. The places stay in this page. */
 export function MeasureField({ esriKey, players, onUse, onType }: Props) {
   const [text, setText] = useState('');
-  const [isUnreadable, setIsUnreadable] = useState(false);
-  const [centre, setCentre] = useState<Place>();
+  const [isLooking, setIsLooking] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  const [centre, setCentre] = useState<View>();
+  /** Where the address may be, until the field is clicked. */
+  const [found, setFound] = useState<FoundPlace[]>([]);
+  const search = useRef<AbortController>();
+  useEffect(() => () => search.current?.abort(), []);
   const [hasNoPhoto, setHasNoPhoto] = useState(false);
   const [past, setPast] = useState<Progress[]>([]);
   const [now, setNow] = useState<Progress>({
@@ -61,6 +81,41 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
     setNow({ ...next, asked });
   };
 
+  const go = async () => {
+    search.current?.abort();
+    const { signal } = (search.current = new AbortController());
+    setProblem(undefined);
+    setIsLooking(false);
+    const address = text.trim();
+    if (!address) return;
+    const place = readPlace(address);
+    if (place) {
+      setFound([]);
+      setCentre({ ...place, zoom: FIELD });
+      return;
+    }
+    setIsLooking(true);
+    try {
+      const places = await findPlaces(address, esriKey, signal);
+      if (signal.aborted) return;
+      if (places.length) {
+        setFound(places);
+        setCentre(around(places[0]));
+      } else {
+        setProblem(
+          'No such address was found. Add the town, or try a street nearby.',
+        );
+      }
+    } catch {
+      if (signal.aborted) return;
+      setProblem(
+        "Addresses can't be looked up now. Try again, paste the field's coordinates, or type the size instead.",
+      );
+    }
+    setIsLooking(false);
+  };
+
+  const isFinding = found.length > 0;
   const { clicks, usesSpot, asked } = now;
   // The film's live updates must not end a drag
   const points = useMemo(() => pointsOf(clicks), [clicks]);
@@ -77,32 +132,29 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
         className="flex flex-wrap items-end gap-2"
         onSubmit={(event) => {
           event.preventDefault();
-          const place = readPlace(text);
-          setIsUnreadable(!place);
-          if (place) setCentre(place);
+          void go();
         }}
       >
         <label className="text-sm">
-          <span className="block font-medium">Coordinates of the field</span>
+          <span className="block font-medium">Address of the field</span>
           <input
             value={text}
             autoComplete="off"
-            placeholder="12.3456, 65.4321"
+            placeholder="Street and town"
             onChange={({ target }) => setText(target.value)}
-            className="min-h-11 w-64 max-w-full rounded border border-gray-300 px-2 py-1"
+            className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-2 py-1"
           />
         </label>
         <Button type="submit" look={centre ? 'plain' : 'main'}>
           Go
         </Button>
-        <p className="basis-full text-sm text-gray-600">
-          In Google Maps, right-click the field. The numbers at the top of the
-          menu are its coordinates: click them to copy.
-        </p>
       </form>
-      {isUnreadable && (
-        <Problem>Paste coordinates such as 12.3456, 65.4321.</Problem>
+      {isLooking && (
+        <p role="status" className="text-gray-500">
+          Looking for the address…
+        </p>
       )}
+      {problem && <Problem>{problem}</Problem>}
       {hasNoPhoto && (
         <Problem>
           The satellite photo can&apos;t be loaded. You can type the size
@@ -110,14 +162,38 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
         </Problem>
       )}
 
+      {found.length > 1 && (
+        <div className="space-y-1">
+          <p className="text-sm">
+            Not the right place? It may be one of these:
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {found.map((place) => (
+              <li key={place.address}>
+                <Button
+                  aria-pressed={
+                    place.lat === centre?.lat && place.lng === centre.lng
+                  }
+                  onClick={() => setCentre(around(place))}
+                >
+                  {place.address}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {centre && (
         <>
           <p data-testid="asked-line" className="text-lg font-medium">
-            {!asked
-              ? 'All lines are done. Choose one below to click it again.'
-              : asked === 'spot'
-                ? `Click ${WORDS.spot}.`
-                : `Click two points on ${WORDS[asked]}, far apart.`}
+            {isFinding
+              ? 'Drag the photo until you see it, then click the middle of your field.'
+              : !asked
+                ? 'All lines are done. Choose one below to click it again.'
+                : asked === 'spot'
+                  ? `Click ${WORDS.spot}.`
+                  : `Click two points on ${WORDS[asked]}, far apart.`}
           </p>
           <NoMap onFailed={() => setHasNoPhoto(true)}>
             <Suspense fallback={<p className="text-gray-500">Loading…</p>}>
@@ -126,6 +202,11 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
                 centre={centre}
                 points={points}
                 onClick={(place) => {
+                  if (isFinding) {
+                    setFound([]);
+                    setCentre({ ...place, zoom: FIELD });
+                    return;
+                  }
                   if (!asked) return;
                   const next = click(now, asked, place);
                   // First all of this line, also if another has begun
@@ -141,83 +222,87 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
               />
             </Suspense>
           </NoMap>
-          <ol className="flex flex-wrap gap-2 text-sm">
-            {targets(usesSpot).map((target) => (
-              <li key={target}>
-                <button
-                  type="button"
-                  aria-pressed={target === asked}
-                  onClick={() => setNow({ ...now, asked: target })}
-                  className={`min-h-11 rounded border px-3 py-1 ${
-                    target === asked
-                      ? 'border-yellow-500 bg-yellow-50'
-                      : 'border-gray-300 bg-white'
-                  }`}
-                >
-                  <span
-                    aria-hidden
-                    className="mr-1 inline-block h-3 w-3 rounded-full border border-gray-400"
-                    style={{ background: COLORS[target] }}
-                  />
-                  {WORDS[target]}
-                  {isDone(clicks, target) && ' ✓ done'}
-                </button>
-              </li>
-            ))}
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              disabled={!past.length}
-              onClick={() => {
-                setNow(past[past.length - 1]);
-                setPast(past.slice(0, -1));
-              }}
-            >
-              Undo
-            </Button>
-            {usesSpot ? (
-              <Button
-                onClick={() =>
-                  change({
-                    usesSpot: false,
-                    clicks: { ...clicks, spot: undefined },
-                  })
-                }
-              >
-                Use the far touchline instead
-              </Button>
-            ) : (
-              asked === 'far' && (
+          {!isFinding && (
+            <>
+              <ol className="flex flex-wrap gap-2 text-sm">
+                {targets(usesSpot).map((target) => (
+                  <li key={target}>
+                    <button
+                      type="button"
+                      aria-pressed={target === asked}
+                      onClick={() => setNow({ ...now, asked: target })}
+                      className={`min-h-11 rounded border px-3 py-1 ${
+                        target === asked
+                          ? 'border-yellow-500 bg-yellow-50'
+                          : 'border-gray-300 bg-white'
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className="mr-1 inline-block h-3 w-3 rounded-full border border-gray-400"
+                        style={{ background: COLORS[target] }}
+                      />
+                      {WORDS[target]}
+                      {isDone(clicks, target) && ' ✓ done'}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="flex flex-wrap gap-2">
                 <Button
-                  onClick={() =>
-                    change({
-                      usesSpot: true,
-                      clicks: { ...clicks, far: undefined },
-                    })
-                  }
+                  disabled={!past.length}
+                  onClick={() => {
+                    setNow(past[past.length - 1]);
+                    setPast(past.slice(0, -1));
+                  }}
                 >
-                  It&apos;s hidden: use the centre spot
+                  Undo
                 </Button>
-              )
-            )}
-          </div>
-          <div aria-live="polite" className="space-y-1">
-            {length_m !== null && <p>Length {lengthText(length_m)}</p>}
-            {width_m !== null && <p>Width {lengthText(width_m)}</p>}
-            {[...problems, unusual].map(
-              (words) =>
-                words && (
-                  <p key={words} className="text-sm text-amber-800">
-                    {words}
-                  </p>
-                ),
-            )}
-            {refused && <p className="text-sm text-red-700">{refused}</p>}
-          </div>
+                {usesSpot ? (
+                  <Button
+                    onClick={() =>
+                      change({
+                        usesSpot: false,
+                        clicks: { ...clicks, spot: undefined },
+                      })
+                    }
+                  >
+                    Use the far touchline instead
+                  </Button>
+                ) : (
+                  asked === 'far' && (
+                    <Button
+                      onClick={() =>
+                        change({
+                          usesSpot: true,
+                          clicks: { ...clicks, far: undefined },
+                        })
+                      }
+                    >
+                      It&apos;s hidden: use the centre spot
+                    </Button>
+                  )
+                )}
+              </div>
+              <div aria-live="polite" className="space-y-1">
+                {length_m !== null && <p>Length {lengthText(length_m)}</p>}
+                {width_m !== null && <p>Width {lengthText(width_m)}</p>}
+                {[...problems, unusual].map(
+                  (words) =>
+                    words && (
+                      <p key={words} className="text-sm text-amber-800">
+                        {words}
+                      </p>
+                    ),
+                )}
+                {refused && <p className="text-sm text-red-700">{refused}</p>}
+              </div>
+            </>
+          )}
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        {centre && (
+        {centre && !isFinding && (
           <Button
             look="main"
             disabled={!size || !!refused}
@@ -231,6 +316,8 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
     </section>
   );
 }
+
+const around = ({ lat, lng }: Place): View => ({ lat, lng, zoom: AROUND });
 
 const targets = (usesSpot: boolean): Target[] => [
   'goal_a',

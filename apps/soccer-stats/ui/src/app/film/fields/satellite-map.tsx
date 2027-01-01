@@ -10,8 +10,6 @@ const SERVICE =
 /** Until the service has said whose pictures they are. */
 const CREDIT = 'Esri, Maxar, Earthstar Geographics, and the GIS User Community';
 const SHARPEST = 19;
-/** The whole field, and some room for coordinates that are beside it. */
-const START = 18;
 const FAILED_TILES = 3;
 
 export interface MapPoint extends Place {
@@ -21,10 +19,14 @@ export interface MapPoint extends Place {
   color: string;
 }
 
+export interface View extends Place {
+  zoom: number;
+}
+
 export interface SatelliteMapProps {
   esriKey: string;
   /** A new object moves the map there, also if it is the same place. */
-  centre: Place;
+  centre: View;
   /** A new array draws them anew, which ends a drag. */
   points: MapPoint[];
   onClick: (place: Place) => void;
@@ -36,6 +38,7 @@ export interface SatelliteMapProps {
 /**
  * Esri's satellite photo. Only this file knows Leaflet, and it is loaded apart
  * from the rest. Esri gets to know the area and the app's address, no more.
+ * (And an address that is looked up: see find-place.ts.)
  */
 export default function SatelliteMap(props: SatelliteMapProps) {
   const { esriKey, centre, points } = props;
@@ -49,10 +52,10 @@ export default function SatelliteMap(props: SatelliteMapProps) {
 
   useEffect(() => {
     if (!holder.current) return;
-    const { lat, lng } = latest.current.centre;
+    const { lat, lng, zoom } = latest.current.centre;
     const made = Leaflet.map(holder.current, {
       center: [lat, lng],
-      zoom: START,
+      zoom,
       maxZoom: SHARPEST + 3,
       doubleClickZoom: false,
     });
@@ -91,7 +94,9 @@ export default function SatelliteMap(props: SatelliteMapProps) {
   }, [esriKey]);
 
   useEffect(() => {
-    map.current?.setView([centre.lat, centre.lng], START, { animate: false });
+    map.current?.setView([centre.lat, centre.lng], centre.zoom, {
+      animate: false,
+    });
   }, [centre]);
 
   useEffect(() => {

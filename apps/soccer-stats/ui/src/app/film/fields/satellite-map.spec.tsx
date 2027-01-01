@@ -9,7 +9,7 @@ vi.hoisted(() => {
   Object.assign(SVGSVGElement.prototype, { createSVGRect: () => ({}) });
 });
 
-const CENTRE = { lat: 12.3456, lng: 65.4321 };
+const CENTRE = { lat: 12.3456, lng: 65.4321, zoom: 18 };
 
 describe('the satellite photo', () => {
   const asked: string[] = [];
@@ -62,6 +62,11 @@ describe('the satellite photo', () => {
       );
     }
     expect(asked).toEqual([expect.stringMatching(/MapServer\?f=json&token=/)]);
+  });
+
+  it('begins as close as it is told', async () => {
+    const { tiles } = await show({ centre: { ...CENTRE, zoom: 16 } });
+    expect(tiles()[0].getAttribute('src')).toContain('/tile/16/');
   });
 
   it("shows Esri's name and the service's own credit, as text", async () => {
