@@ -1,10 +1,12 @@
 """The real steps, run by the real runner on small made-up videos."""
 
+import ast
 import json
 import shutil
 import subprocess
 import sys
 import types
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -12,13 +14,57 @@ import pytest
 from fakes import go, settings
 
 from film_core.schema import PEOPLE as COLUMNS
-from video_worker import pipeline
+from video_worker import pipeline, questions
 from video_worker.pipeline import PEOPLE, PIPELINE, PREPARE
 from video_worker.steps import State, manifest
 
 
 def test_the_real_pipeline_is_well_formed():
     assert [s["id"] for s in manifest(PIPELINE)["steps"]][:2] == ["prepare", "people"]
+
+
+def test_manifest_lists_pictures():
+    found = {s["id"]: s["pictures"] for s in manifest(PIPELINE)["steps"] if s["pictures"]}
+    assert found == {"panorama": ["panorama.jpg"], "field": ["check.jpg"], "groups": ["groups.jpg"]}
+
+
+# What finished results are kept by: another value throws away over an hour of work per game
+RESULTS = {
+    "prepare": (("video.mp4", "video.json"), 1),
+    "people": (("people.parquet",), 2),
+    "panorama": (("panorama.jpg", "panorama.json", "overlay.png"), 5),
+    "field": (("fit.json", "check.jpg", "line_colour.json"), 1),
+    "camera": (("camera.npz",), 1),
+    "colours": (("colours.parquet",), 1),
+    "groups": (("groups.json", "groups.jpg", "sides.parquet"), 2),
+    "teams": (("teams.parquet",), 1),
+    "halves": (("roles.parquet", "halves.json"), 3),
+    "read_numbers": (("digits.parquet",), 1),
+    "score_numbers": (("reads.parquet",), 2),
+    "tracks": (("tracks.parquet",), 4),
+    "ball": (("candidates.parquet",), 2),
+    "ball_path": (("ball_path.parquet",), 2),
+    "viewer": (("people.parquet", "*.json"), 1),
+}
+
+
+def test_outputs_and_versions_are_unchanged():
+    assert {step.id: (step.outputs, step.version) for step in PIPELINE} == RESULTS
+
+
+def test_messages_name_no_command():
+    """They are shown on a page, where nobody has a terminal."""
+    for module in (pipeline, questions):
+        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
+        docs = {
+            id(node.body[0].value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Module | ast.FunctionDef | ast.ClassDef)
+            and isinstance(node.body[0], ast.Expr)
+        }
+        texts = [n for n in ast.walk(tree) if isinstance(n, ast.Constant) and id(n) not in docs]
+        said = [n.value for n in texts if isinstance(n.value, str) and "`" in n.value]
+        assert said == []
 
 
 def test_the_worker_starts_without_the_gpu_packages():

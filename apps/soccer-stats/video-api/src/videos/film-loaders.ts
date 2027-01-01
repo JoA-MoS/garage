@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, IsNull, Not } from 'typeorm';
 
 import {
   GameSettings,
@@ -78,6 +78,15 @@ export class FilmLoaders {
       .getMany();
     const byStep = new Map(found.map((one) => [one.stepRunId, one]));
     return (id) => byStep.get(id) ?? null;
+  });
+
+  /** By video: the runs that asked something again, the latest first. */
+  readonly asksAgain = batch<string, Run[]>(async (ids) => {
+    const found = await this.dataSource.manager.find(Run, {
+      where: { videoId: In(ids), replaced: Not(IsNull()) },
+      order: { createdAt: 'DESC', id: 'ASC' },
+    });
+    return (id) => found.filter(({ videoId }) => videoId === id);
   });
 
   private readonly workerSeen = batch<'any', boolean>(async () => {

@@ -530,11 +530,17 @@ type Video {
   teamId: ID!
   ownerId: ID!
   state: VideoState!
+  createdAt: DateTime!
 
   """
   In playing order
   """
   files: [VideoFile!]!
+
+  """
+  A link to all files as one film, once they are joined. It works for at least four hours.
+  """
+  film: String
   settings: VideoSettings!
 
   """
@@ -636,6 +642,16 @@ type RunStep {
   error: String
 
   """
+  Links to what it made for people to look at, once it has finished. They work for at least four hours.
+  """
+  pictures: [String!]!
+
+  """
+  Numbers about its result, by name
+  """
+  measurements: JSON
+
+  """
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
@@ -680,11 +696,16 @@ type Question {
   message: String!
 
   """
-  Links that work for four hours
+  Links that work for at least four hours
   """
   pictures: [String!]!
   details: JSON!
   proposed: JSON
+
+  """
+  The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal`
+  """
+  previous: JSON
   answer: JSON
   answeredAt: DateTime
 }
@@ -1161,6 +1182,18 @@ type Mutation {
   Begins a new run that makes this step anew, with the video's settings of now
   """
   rerunFrom(
+    runId: ID!
+
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run!
+
+  """
+  For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`.
+  """
+  askAgain(
     runId: ID!
 
     """

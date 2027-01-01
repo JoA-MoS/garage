@@ -3861,6 +3861,43 @@
             "deprecationReason": null
           },
           {
+            "name": "askAgain",
+            "description": "For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`.",
+            "args": [
+              {
+                "name": "runId",
+                "description": null,
+                "type": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": { "kind": "SCALAR", "name": "ID", "ofType": null }
+                },
+                "defaultValue": null,
+                "isDeprecated": false,
+                "deprecationReason": null
+              },
+              {
+                "name": "stepId",
+                "description": "RunStep.stepId",
+                "type": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": { "kind": "SCALAR", "name": "ID", "ofType": null }
+                },
+                "defaultValue": null,
+                "isDeprecated": false,
+                "deprecationReason": null
+              }
+            ],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": { "kind": "OBJECT", "name": "Run", "ofType": null }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "backfillMyTeamOwners",
             "description": "Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated.",
             "args": [],
@@ -8539,7 +8576,7 @@
           },
           {
             "name": "pictures",
-            "description": "Links that work for four hours",
+            "description": "Links that work for at least four hours",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -8558,6 +8595,14 @@
                 }
               }
             },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "previous",
+            "description": "The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal`",
+            "args": [],
+            "type": { "kind": "SCALAR", "name": "JSON", "ofType": null },
             "isDeprecated": false,
             "deprecationReason": null
           },
@@ -9318,8 +9363,40 @@
             "deprecationReason": null
           },
           {
+            "name": "measurements",
+            "description": "Numbers about its result, by name",
+            "args": [],
+            "type": { "kind": "SCALAR", "name": "JSON", "ofType": null },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "needs",
             "description": "The stepId of each step it needs",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "kind": "LIST",
+                "name": null,
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "kind": "SCALAR",
+                    "name": "String",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "pictures",
+            "description": "Links to what it made for people to look at, once it has finished. They work for at least four hours.",
             "args": [],
             "type": {
               "kind": "NON_NULL",
@@ -12713,6 +12790,18 @@
         "isOneOf": null,
         "fields": [
           {
+            "name": "createdAt",
+            "description": null,
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": { "kind": "SCALAR", "name": "DateTime", "ofType": null }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "files",
             "description": "In playing order",
             "args": [],
@@ -12733,6 +12822,14 @@
                 }
               }
             },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "film",
+            "description": "A link to all files as one film, once they are joined. It works for at least four hours.",
+            "args": [],
+            "type": { "kind": "SCALAR", "name": "String", "ofType": null },
             "isDeprecated": false,
             "deprecationReason": null
           },

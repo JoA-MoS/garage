@@ -66,6 +66,7 @@ export async function startWholeSystem() {
 
     return {
       gateway,
+      statsUrl: new URL(stats.url).origin,
       /** The video API itself, for uploads and the worker. */
       videoUrl: video.url,
       /** To move a lease into the past, instead of waiting for it. */
@@ -222,7 +223,7 @@ export function follow<T>(
   };
 }
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const server = createServer().listen(0);
   await once(server, 'listening');
   const { port } = server.address() as { port: number };

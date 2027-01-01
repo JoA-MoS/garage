@@ -75,6 +75,7 @@ import { buildGoalAction } from '../outbox/goal-action';
 import { applyGamePatch, type GameClockAction } from '../outbox/game-patches';
 import { buildGameClockAction } from '../outbox/game-clock-action';
 import { rememberViewedGame } from '../outbox/live-game-resume';
+import { FilmTab } from '../film/film-tab';
 import { SyncStatus } from '../components/smart/sync-status.smart';
 import { pruneDeletedGameEvents } from '../services/game-event-cache';
 import {
@@ -1875,6 +1876,10 @@ const GamePageContent = () => {
                   {tab.charAt(0).toUpperCase() + tab.slice(1)}
                 </button>
               ))}
+              <FilmTab
+                gameId={game.id}
+                teamIds={(game.teams ?? []).map(({ team }) => team.id)}
+              />
             </nav>
           </div>
 

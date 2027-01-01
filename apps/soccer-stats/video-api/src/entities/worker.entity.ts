@@ -13,6 +13,8 @@ export interface Manifest {
     description: string;
     needs: string[];
     outputs: string[];
+    /** Those outputs that show a coach what the step did. Older lists lack it. */
+    pictures?: string[];
     settings: string[];
     resource: Resource;
     version: number;

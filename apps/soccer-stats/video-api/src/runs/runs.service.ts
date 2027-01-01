@@ -7,6 +7,7 @@ import { FilmAccess, FilmContext } from '../access/film-access.service';
 import { StatsClient } from '../access/stats-client';
 import { InputError } from '../app/input-error';
 import {
+  GameSettings,
   isUuid,
   Question,
   Run,
@@ -17,11 +18,13 @@ import {
   Video,
   VideoState,
 } from '../entities';
+import type { ReplacedAnswer } from '../entities';
 import { lockVideo } from '../videos/lock-video';
 import { SettingsService } from '../videos/settings.service';
 import { VideosService } from '../videos/videos.service';
 
 import { assertObject } from './input-validation';
+import { canAskAgain, removeAnswer } from './earlier-answers';
 import { RunError } from './run-error';
 import { RunEvents } from './run-events';
 import { runState } from './run-state';
@@ -65,10 +68,23 @@ export class RunsService {
     const { run, video } = await this.find(context, runId);
     // Said first, for a run in the queue has no steps yet
     if (UNFINISHED.includes(run.state)) throw new RunError('RUN_IN_PROGRESS');
-    if (!run.manifest?.steps.some(({ id }) => id === stepId)) {
-      throw new InputError(['stepId: this run has no such step']);
-    }
+    assertHasStep(run, stepId);
     return this.begin(context, video, [stepId]);
+  }
+
+  /** As `rerunFrom`, without the answer that this step has. */
+  async askAgain(
+    context: FilmContext,
+    runId: string,
+    stepId: string,
+  ): Promise<Run> {
+    const { run, video } = await this.find(context, runId);
+    if (UNFINISHED.includes(run.state)) throw new RunError('RUN_IN_PROGRESS');
+    if (!canAskAgain(stepId)) {
+      throw new InputError(['stepId: this step cannot ask again']);
+    }
+    assertHasStep(run, stepId);
+    return this.begin(context, video, [stepId], stepId);
   }
 
   /** A running step keeps its lease, for its worker may still be writing. */
@@ -168,6 +184,7 @@ export class RunsService {
     context: FilmContext,
     { id: videoId, teamId }: Video,
     force: string[],
+    askAgain?: string,
   ): Promise<Run> {
     // Asked before the transaction, which would else wait for the stats API
     const numbers = await this.stats.shirtNumbers(
@@ -188,12 +205,28 @@ export class RunsService {
       });
       if (isInProgress) throw new RunError('RUN_IN_PROGRESS');
 
+      let replaced: ReplacedAnswer | null = null;
+      if (askAgain) {
+        const { document } = await manager.findOneByOrFail(GameSettings, {
+          videoId,
+        });
+        const removal = removeAnswer(askAgain, document);
+        replaced = removal.replaced;
+        if (replaced) {
+          await this.settings.change(videoId, removal.changes, manager);
+        }
+      }
       const settings = await this.settings.refreshNumbers(
         videoId,
         numbers,
         manager,
       );
-      const { id } = await manager.save(Run, { videoId, settings, force });
+      const { id } = await manager.save(Run, {
+        videoId,
+        settings,
+        force,
+        replaced,
+      });
       return manager.findOneByOrFail(Run, { id });
     });
   }
@@ -207,4 +240,10 @@ async function lockRun(manager: EntityManager, id: string): Promise<Run> {
   });
   if (!run) throw new AccessError('FORBIDDEN');
   return run;
+}
+
+function assertHasStep({ manifest }: Run, stepId: string): void {
+  if (!manifest?.steps.some(({ id }) => id === stepId)) {
+    throw new InputError(['stepId: this run has no such step']);
+  }
 }

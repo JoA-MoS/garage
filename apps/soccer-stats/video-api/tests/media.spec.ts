@@ -61,7 +61,7 @@ describe('media', () => {
 
     expect(answer.status).toBe(200);
     expect(answer.headers.get('content-type')).toBe('video/mp4');
-    expect(answer.headers.get('cache-control')).toBe('private');
+    expect(answer.headers.get('cache-control')).toBe('private, no-cache');
     expect(answer.headers.get('access-control-allow-origin')).toBeNull();
     expect(sha256(Buffer.from(await answer.arrayBuffer()))).toBe(sha256(film));
     for (const [path, content] of [
@@ -79,7 +79,7 @@ describe('media', () => {
 
     expect(answer.status).toBe(206);
     expect(answer.headers.get('content-range')).toBe('bytes 100-199/1000');
-    expect(answer.headers.get('cache-control')).toBe('private');
+    expect(answer.headers.get('cache-control')).toBe('private, no-cache');
     const bytes = Buffer.from(await answer.arrayBuffer());
     expect(bytes.equals(film.subarray(100, 200))).toBe(true);
 
@@ -126,11 +126,14 @@ describe('media', () => {
     }
   });
 
-  it('gives links for four hours', async () => {
+  it('gives links for at least four hours', async () => {
     const link = mediaLink(videoId, 'part-1.mp4');
     const expires = Number(/expires=(\d+)/.exec(link)?.[1]);
 
-    expect(Math.abs(expires - Date.now() - 4 * HOUR)).toBeLessThan(5000);
+    // To the full hour after that, so that the link stays the same for a while
+    const left = expires - Date.now();
+    expect(left).toBeGreaterThan(4 * HOUR - 5000);
+    expect(left).toBeLessThanOrEqual(5 * HOUR);
     const old = linkTo('media', videoId, 'part-1.mp4', new Date(Date.now()));
     expect((await read(old)).status).toBe(403);
   });

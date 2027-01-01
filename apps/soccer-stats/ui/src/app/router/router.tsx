@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 
+import { isFilmEnabled } from '../services/environment';
 import { Layout } from '../components/layout/layout';
 import { DashboardPage } from '../pages/dashboard.page';
 import { HistoryPage } from '../pages/history.page';
@@ -55,6 +56,10 @@ export const router = createBrowserRouter([
             path: 'events',
             element: <GamePage />,
           },
+          // Loaded when opened. The live app has no film, and no such address.
+          ...(isFilmEnabled
+            ? [{ path: 'film', lazy: () => import('../film/film-route') }]
+            : []),
         ],
       },
       {

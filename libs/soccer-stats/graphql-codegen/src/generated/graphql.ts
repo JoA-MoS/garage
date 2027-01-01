@@ -509,6 +509,8 @@ export type Mutation = {
   addRoleToMember: TeamMember;
   addTeamMember: TeamMember;
   answerQuestion: Run;
+  /** For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`. */
+  askAgain: Run;
   /** Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated. */
   backfillMyTeamOwners: Array<Team>;
   /** Process multiple lineup changes (substitutions and swaps) in a single request */
@@ -611,6 +613,11 @@ export type MutationAddTeamMemberArgs = {
 export type MutationAnswerQuestionArgs = {
   answer: Scalars['JSON']['input'];
   id: Scalars['ID']['input'];
+};
+
+export type MutationAskAgainArgs = {
+  runId: Scalars['ID']['input'];
+  stepId: Scalars['ID']['input'];
 };
 
 export type MutationBatchLineupChangesArgs = {
@@ -1247,8 +1254,10 @@ export type Question = {
   /** Says what `details`, `proposed` and `answer` hold */
   kind: Scalars['String']['output'];
   message: Scalars['String']['output'];
-  /** Links that work for four hours */
+  /** Links that work for at least four hours */
   pictures: Array<Scalars['String']['output']>;
+  /** The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal` */
+  previous?: Maybe<Scalars['JSON']['output']>;
   proposed?: Maybe<Scalars['JSON']['output']>;
 };
 
@@ -1389,8 +1398,12 @@ export type RunStep = {
   /** Of this step in this run */
   id: Scalars['ID']['output'];
   label: Scalars['String']['output'];
+  /** Numbers about its result, by name */
+  measurements?: Maybe<Scalars['JSON']['output']>;
   /** The stepId of each step it needs */
   needs: Array<Scalars['String']['output']>;
+  /** Links to what it made for people to look at, once it has finished. They work for at least four hours. */
+  pictures: Array<Scalars['String']['output']>;
   /** Null unless the step has reported some */
   progress?: Maybe<StepProgress>;
   /** The last one it asked. It needs an answer in NEEDS_INPUT. */
@@ -1871,8 +1884,11 @@ export type User = {
 /** A game's film */
 export type Video = {
   __typename?: 'Video';
+  createdAt: Scalars['DateTime']['output'];
   /** In playing order */
   files: Array<VideoFile>;
+  /** A link to all files as one film, once they are joined. It works for at least four hours. */
+  film?: Maybe<Scalars['String']['output']>;
   gameId: Scalars['ID']['output'];
   id: Scalars['ID']['output'];
   ownerId: Scalars['ID']['output'];

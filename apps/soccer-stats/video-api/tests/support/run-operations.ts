@@ -4,9 +4,9 @@ const RUN_FIELDS = `
   steps {
     id stepId label description needs resource state
     progress { done total note }
-    duration warnings error
+    duration warnings error pictures measurements
     question {
-      id kind message pictures details proposed answer answeredAt
+      id kind message pictures details proposed previous answer answeredAt
     }
   }`;
 
@@ -26,6 +26,9 @@ export const COACH = {
   cancelRun: `mutation ($id: ID!) { cancelRun(id: $id) { ${RUN_FIELDS} } }`,
   rerunFrom: `mutation ($runId: ID!, $stepId: ID!) {
     rerunFrom(runId: $runId, stepId: $stepId) { ${RUN_FIELDS} }
+  }`,
+  askAgain: `mutation ($runId: ID!, $stepId: ID!) {
+    askAgain(runId: $runId, stepId: $stepId) { ${RUN_FIELDS} }
   }`,
   answerQuestion: `mutation ($id: ID!, $answer: JSON!) {
     answerQuestion(id: $id, answer: $answer) { ${RUN_FIELDS} }
@@ -66,7 +69,12 @@ export const WORKER = {
   }`,
 };
 
-export const step = (id: string, needs: string[] = [], resource = 'cpu') => ({
+export const step = (
+  id: string,
+  needs: string[] = [],
+  resource = 'cpu',
+  pictures?: string[],
+) => ({
   id,
   label: `The ${id}`,
   description: `Makes the ${id}`,
@@ -75,6 +83,8 @@ export const step = (id: string, needs: string[] = [], resource = 'cpu') => ({
   settings: ['sources'],
   resource,
   version: 3,
+  // Left out by workers from before this was asked for
+  ...(pictures && { pictures }),
 });
 
 export const manifest = (...steps: ReturnType<typeof step>[]) => ({

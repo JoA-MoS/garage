@@ -14,6 +14,8 @@ import {
 import type { FilmContext } from '../access/film-access.service';
 import { SignedInGuard } from '../access/signed-in.guard';
 import { Json } from '../app/json.scalar';
+import { mediaLink } from '../media/signed-links';
+import { FilmFiles } from '../storage/film-files';
 
 import { FilmLoaders } from './film-loaders';
 import { SettingsService } from './settings.service';
@@ -24,6 +26,9 @@ import {
   VideoType,
 } from './video.types';
 import { VideosService } from './videos.service';
+
+/** What the worker makes of the files, in playing order. */
+const FILM = 'prepare/video.mp4';
 
 /**
  * `VideosService` checks the team of each video. Nothing checks it again for the
@@ -36,6 +41,7 @@ export class VideosResolver {
     private readonly videos: VideosService,
     private readonly settings: SettingsService,
     private readonly loaders: FilmLoaders,
+    private readonly files: FilmFiles,
   ) {}
 
   @Query(() => VideoType)
@@ -82,6 +88,15 @@ export class VideosResolver {
   ): Promise<VideoSettingsType> {
     await this.videos.get(context, videoId);
     return this.settings.replace(videoId, document, basedOn);
+  }
+
+  @ResolveField(() => String, {
+    nullable: true,
+    description:
+      'A link to all files as one film, once they are joined. It works for at least four hours.',
+  })
+  async film(@Parent() { id }: VideoType): Promise<string | null> {
+    return (await this.files.find(id, FILM)) && mediaLink(id, FILM);
   }
 
   @ResolveField('settings', () => VideoSettingsType)

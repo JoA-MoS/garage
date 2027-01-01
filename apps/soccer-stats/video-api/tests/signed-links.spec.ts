@@ -1,4 +1,10 @@
-import { isSignedLink, linkTo, sign, verify } from '../src/media/signed-links';
+import {
+  isSignedLink,
+  linkTo,
+  mediaLink,
+  sign,
+  verify,
+} from '../src/media/signed-links';
 
 const HOUR = 3_600_000;
 
@@ -58,6 +64,28 @@ describe('signed links', () => {
     now.mockReturnValue(+expiresAt);
     expect(check()).toBe(false);
     now.mockRestore();
+  });
+
+  it('gives the same link for an hour, which works for 4 to 5 hours', () => {
+    const now = jest.spyOn(Date, 'now');
+    const at = (time: number) => {
+      now.mockReturnValue(time);
+      const link = mediaLink('video', 'step/file.jpg');
+      const until = +(/expires=(\d+)/.exec(link) as RegExpExecArray)[1];
+      return { link, hours: (until - time) / HOUR };
+    };
+    const hour = 500_000 * HOUR;
+
+    const first = at(hour + 1);
+    const last = at(hour + HOUR);
+    const next = at(hour + HOUR + 1);
+    now.mockRestore();
+
+    expect(last.link).toBe(first.link);
+    expect(next.link).not.toBe(first.link);
+    expect(last.hours).toBe(4);
+    expect(first.hours).toBeGreaterThan(4);
+    expect(first.hours).toBeLessThan(5);
   });
 
   it('reads the link it made', () => {
