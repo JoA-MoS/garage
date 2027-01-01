@@ -1,7 +1,7 @@
 # Film Screens: Upload, Live Pipeline and Questions — Design
 
 **Date:** 2026-12-31
-**Status:** Waiting for the coach's approval
+**Status:** Approved 2026-12-31
 **Domain:** `soccer-stats`, milestone 3 of `2026-12-23-soccer-stats-video-design.md`, which stays the
 authority for everything not said here
 
