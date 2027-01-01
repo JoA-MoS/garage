@@ -65,6 +65,21 @@ describe('measuring a field', () => {
     expect(findPlaces).not.toHaveBeenCalled();
   });
 
+  it('begins anew at another place, but not when none is found', async () => {
+    await show();
+    await click(...GOAL_A, ...GOAL_B, ...NEAR, ...FAR);
+    vi.mocked(findPlaces).mockResolvedValue([]);
+    go('nowhere');
+    await screen.findByRole('alert');
+    expect(button('Use this size').disabled).toBe(false);
+
+    go('-1.5 2.5');
+    expect(map.points).toEqual([]);
+    expect(asked()).toContain('one goal line');
+    expect(button('Use this size').disabled).toBe(true);
+    expect(button('Undo').disabled).toBe(true);
+  });
+
   describe('by address', () => {
     const PARK = { address: '1 Park Rd, Town', lat: 12, lng: 65 };
     const OTHER = { address: '1 Park Rd, Village', lat: 13, lng: 66 };

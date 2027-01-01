@@ -50,6 +50,8 @@ interface Progress {
   asked: Target | null;
 }
 
+const NOTHING: Progress = { clicks: {}, usesSpot: false, asked: 'goal_a' };
+
 interface Props {
   esriKey: string;
   /** On the field, of one team. */
@@ -71,11 +73,14 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
   useEffect(() => () => search.current?.abort(), []);
   const [hasNoPhoto, setHasNoPhoto] = useState(false);
   const [past, setPast] = useState<Progress[]>([]);
-  const [now, setNow] = useState<Progress>({
-    clicks: {},
-    usesSpot: false,
-    asked: 'goal_a',
-  });
+  const [now, setNow] = useState(NOTHING);
+  /** Points at another place are of another field. */
+  const beginAt = (view: View, places: FoundPlace[] = []) => {
+    setPast([]);
+    setNow(NOTHING);
+    setFound(places);
+    setCentre(view);
+  };
   const change = (next: Omit<Progress, 'asked'>, asked = nextOf(next)) => {
     setPast([...past, now]);
     setNow({ ...next, asked });
@@ -90,8 +95,7 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
     if (!address) return;
     const place = readPlace(address);
     if (place) {
-      setFound([]);
-      setCentre({ ...place, zoom: FIELD });
+      beginAt({ ...place, zoom: FIELD });
       return;
     }
     setIsLooking(true);
@@ -99,8 +103,7 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
       const places = await findPlaces(address, esriKey, signal);
       if (signal.aborted) return;
       if (places.length) {
-        setFound(places);
-        setCentre(around(places[0]));
+        beginAt(around(places[0]), places);
       } else {
         setProblem(
           'No such address was found. Add the town, or try a street nearby.',

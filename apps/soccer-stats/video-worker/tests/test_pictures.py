@@ -59,9 +59,7 @@ def game(storage):
     ball = people().iloc[::2].assign(conf=0.9)
     put(storage, "ball/candidates.parquet", ball)
     put(storage, "ball_path/ball_path.parquet", ball.assign(X=1.0, Y=2.0, src="det"))
-    reads = pd.DataFrame(
-        {"det": [0, 1], "side": ["us", "them"], "text": ["7", "8"], "conf": 0.99}
-    )
+    reads = pd.DataFrame({"det": [0, 1], "side": ["us", "them"], "text": ["7", "8"], "conf": 0.99})
     put(
         storage,
         "score_numbers/reads.parquet",
@@ -116,7 +114,7 @@ def test_draws_each_step_beside_its_result(game, tmp_path, id, count):
         assert picture is not None
         if id != "prepare":  # its film is one colour
             assert len(np.unique(picture.reshape(-1, 3), axis=0)) > 20, "something is drawn"
-    assert not list(tmp_path.glob("*-pictures"))
+    assert not list(tmp_path.glob("*-pictures*"))
 
 
 def test_a_step_without_pictures_has_none_and_no_warning(storage, tmp_path):
@@ -138,6 +136,37 @@ def test_draws_again_only_for_another_result_or_way_of_drawing(game, tmp_path, m
     assert list(json.loads(game.path("tracks/pictures/made.json").read_text())["names"]) == []
 
 
+def test_one_that_was_given_up_draws_no_more_and_is_in_nobodys_way(game, tmp_path, monkeypatch):
+    drawn = []
+
+    def draws(source):
+        for i in range(3):
+            drawn.append(i)
+            if i == 1 and len(drawn) == 2:
+                slow.give_up()
+                # Of the same step, while the slow one still works
+                assert draw(game, "tracks", tmp_path) == (
+                    [f"pictures/{n}.jpg" for n in (1, 2, 3)],
+                    None,
+                )
+            yield np.zeros((4, 4, 3), np.uint8)
+
+    monkeypatch.setitem(DRAWERS, "tracks", draws)
+    slow = Drawing(step("tracks"), record("tracks"), game, settings(field=FIELD), tmp_path)
+    other = Drawing(step("tracks"), record("tracks"), game, settings(field=FIELD), tmp_path)
+    slow.work()
+    assert drawn == [0, 1, 0, 1, 2], "the slow one stops at its next picture"
+    assert not list(tmp_path.glob("*-pictures*"))
+
+    slow.work()
+    assert len(drawn) == 5, "nor does it begin"
+    other.work()
+    other_too = Drawing(step("tracks"), record("tracks"), game, settings(field=FIELD), tmp_path)
+    other_too.work()
+    other_too.give_up()
+    assert other.publish()[1] is None
+
+
 def test_an_error_is_a_warning_and_leaves_no_picture_of_another_result(
     game, tmp_path, monkeypatch, caplog
 ):
@@ -151,7 +180,7 @@ def test_an_error_is_a_warning_and_leaves_no_picture_of_another_result(
     assert draw(game, "tracks", tmp_path, key="other") == ([], NO_PICTURE)
     assert game.names("tracks") == ["tracks.parquet"]
     assert "OSError" in caplog.text and "someone" not in caplog.text
-    assert not list(tmp_path.glob("*-pictures"))
+    assert not list(tmp_path.glob("*-pictures*"))
 
 
 @pytest.mark.parametrize(

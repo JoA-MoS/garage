@@ -92,9 +92,7 @@ def test_a_label_never_leaves_the_map(at):
 
     plain = draw_map(FIELD, [])
     whole = np.array([(0, 10), (0, 10)], float)
-    in_the_open = np.count_nonzero(
-        (draw_map(FIELD, [(whole, RED, "88")]) != plain).any(axis=-1)
-    )
+    in_the_open = np.count_nonzero((draw_map(FIELD, [(whole, RED, "88")]) != plain).any(axis=-1))
     assert ink("88") > ink("") + 0.6 * (in_the_open - 20)
 
 

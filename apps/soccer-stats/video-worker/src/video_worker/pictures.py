@@ -8,6 +8,8 @@ before. They show children: they stay in the game's folder.
 import json
 import logging
 import shutil
+import threading
+import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -222,7 +224,9 @@ class Drawing:
         self._about = {"key": record.key, "version": PICTURES_VERSION}
         self._storage = storage
         self._source = Source(storage, settings)
-        self._folder = folder / f"{step.id}-pictures"  # no step can have this id
+        # No step can have this id. And its own, for one that was given up may still be at work
+        self._folder = folder / f"{step.id}-pictures-{uuid.uuid4().hex}"
+        self._is_given_up = threading.Event()
         self._files: list[Path] | None = None
         self._error: BaseException | None = None
 
@@ -243,10 +247,14 @@ class Drawing:
 
     def work(self) -> None:
         try:
+            if self._is_given_up.is_set():
+                return
             self._folder.mkdir()
             files = []
             for i, picture in enumerate(DRAWERS[self._step_id](self._source), start=1):
                 files.append(self._folder / f"{i}.jpg")
+                if self._is_given_up.is_set():
+                    return
                 write_picture(files[-1], picture)
             self._files = files
         except BaseException as error:  # noqa: BLE001 - the caller has to hear of any
@@ -278,8 +286,9 @@ class Drawing:
         return [], NO_PICTURE
 
     def give_up(self) -> tuple[list[str], str]:
-        """In place of publish(), while work() goes on. What that still writes is thrown away."""
+        """In place of publish(), while work() goes on. That ends at its next picture."""
         log.warning("No pictures of %s: it took too long, or had to stop", self._step_id)
+        self._is_given_up.set()
         shutil.rmtree(self._folder, ignore_errors=True)
         return [], NO_PICTURE
 
