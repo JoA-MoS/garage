@@ -531,6 +531,8 @@ export type Mutation = {
   deletePositionSwap: Scalars['Boolean']['output'];
   deleteStarterEntry: Scalars['Boolean']['output'];
   deleteSubstitution: Scalars['Boolean']['output'];
+  /** Games keep the sizes they have */
+  deleteVenue: Scalars['Boolean']['output'];
   /** Removes the film and everything made from it, for good */
   deleteVideo: Scalars['Boolean']['output'];
   /** End a period by creating PERIOD_END event and SUB_OUT events for all on-field players. Queries current lineup from database. SUB_OUT events are created as children of the PERIOD_END event. */
@@ -559,6 +561,8 @@ export type Mutation = {
   resolveEventConflict: GameEvent;
   /** Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy. */
   saveSettings: VideoSettings;
+  /** Refused with VENUE_NAME_TAKEN if another field of the team has this name. Games keep the sizes that they have. */
+  saveVenue: Venue;
   seedGameFormats: Scalars['Boolean']['output'];
   /** Set the second half lineup during halftime. Subs everyone out and in with new positions. */
   setSecondHalfLineup: SecondHalfLineupResult;
@@ -684,6 +688,10 @@ export type MutationDeleteSubstitutionArgs = {
   gameEventId: Scalars['ID']['input'];
 };
 
+export type MutationDeleteVenueArgs = {
+  id: Scalars['ID']['input'];
+};
+
 export type MutationDeleteVideoArgs = {
   id: Scalars['ID']['input'];
 };
@@ -771,6 +779,12 @@ export type MutationSaveSettingsArgs = {
   basedOn: Scalars['Int']['input'];
   document: Scalars['JSON']['input'];
   videoId: Scalars['ID']['input'];
+};
+
+export type MutationSaveVenueArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  teamId: Scalars['ID']['input'];
+  venue: VenueInput;
 };
 
 export type MutationSetSecondHalfLineupArgs = {
@@ -1101,6 +1115,8 @@ export type Query = {
   users: Array<User>;
   usersByName: Array<User>;
   usersByTeam: Array<User>;
+  /** By name */
+  venues: Array<Venue>;
   video: Video;
 };
 
@@ -1237,6 +1253,10 @@ export type QueryUsersByNameArgs = {
 };
 
 export type QueryUsersByTeamArgs = {
+  teamId: Scalars['ID']['input'];
+};
+
+export type QueryVenuesArgs = {
   teamId: Scalars['ID']['input'];
 };
 
@@ -1881,6 +1901,30 @@ export type User = {
   teamMemberships: Array<TeamMember>;
   teams: Array<Team>;
   updatedAt: Scalars['DateTime']['output'];
+};
+
+/** A field that a team plays on */
+export type Venue = {
+  __typename?: 'Venue';
+  /** In metres, as `field.boxes` in the settings. Null for the usual ones. */
+  boxes?: Maybe<Scalars['JSON']['output']>;
+  id: Scalars['ID']['output'];
+  lengthM: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  /** As `field.snap_lines` */
+  snapLines: Array<Scalars['String']['output']>;
+  teamId: Scalars['ID']['output'];
+  widthM: Scalars['Float']['output'];
+};
+
+export type VenueInput = {
+  /** All six, or null */
+  boxes?: InputMaybe<Scalars['JSON']['input']>;
+  lengthM: Scalars['Float']['input'];
+  /** Up to 80 characters */
+  name: Scalars['String']['input'];
+  snapLines: Array<Scalars['String']['input']>;
+  widthM: Scalars['Float']['input'];
 };
 
 /** A game's film */
