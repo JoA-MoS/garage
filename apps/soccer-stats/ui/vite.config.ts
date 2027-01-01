@@ -33,22 +33,16 @@ function getGitSha(): string {
   }
 }
 
-// Sends the app through the gateway; see serve-film
-const film = process.env['VITE_FILM'] === 'true';
-const proxyConfig = proxyFor(film);
-
 /** The live API has no film yet, so the live app must not offer it. */
-function refuseFilmInProduction(command: string, mode: string) {
-  if (command !== 'build' || mode !== 'production') return;
-  // As the app will see it: from the environment or a .env file
-  if (loadEnv(mode, __dirname).VITE_FILM !== 'true') return;
+function refuseFilmInProduction(film: boolean, command: string, mode: string) {
+  if (!film || command !== 'build' || mode !== 'production') return;
   throw new Error(
     'VITE_FILM is on: a production build cannot include film, for the live ' +
       'API has none. Unset it, also in .env files.',
   );
 }
 
-const config = () => ({
+const config = (film: boolean) => ({
   root: __dirname,
   cacheDir: '../../../node_modules/.vite/apps/soccer-stats',
   define: {
@@ -60,12 +54,12 @@ const config = () => ({
   server: {
     port: 4200,
     host: 'localhost',
-    proxy: proxyConfig,
+    proxy: proxyFor(film),
   },
   preview: {
     port: 4200,
     host: 'localhost',
-    proxy: proxyConfig,
+    proxy: proxyFor(film),
   },
   plugins: [
     react(),
@@ -99,6 +93,9 @@ const config = () => ({
 });
 
 export default defineConfig(({ command, mode }) => {
-  refuseFilmInProduction(command, mode);
-  return config();
+  // As the app will see it: from the environment or a .env file. With it the
+  // app goes through the gateway; see serve-film
+  const film = loadEnv(mode, __dirname).VITE_FILM === 'true';
+  refuseFilmInProduction(film, command, mode);
+  return config(film);
 });
