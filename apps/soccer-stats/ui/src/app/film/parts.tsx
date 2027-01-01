@@ -34,3 +34,22 @@ export const Problem = ({ children }: { children: ReactNode }) => (
     {children}
   </p>
 );
+
+export const ProgressBar = ({
+  percent,
+  label,
+}: {
+  percent: number;
+  label: string;
+}) => (
+  <div
+    role="progressbar"
+    aria-label={label}
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={percent}
+    className="h-2 overflow-hidden rounded-full bg-gray-200"
+  >
+    <div className="h-full bg-blue-600" style={{ width: `${percent}%` }} />
+  </div>
+);

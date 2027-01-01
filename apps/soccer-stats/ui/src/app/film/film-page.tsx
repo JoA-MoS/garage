@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { filmMessage } from './film-errors';
@@ -7,7 +7,14 @@ import { DeleteVideo, FilmPageQuery } from './film-operations';
 import type { FilmVideo } from './film-operations';
 import { Button, Card, Problem } from './parts';
 import { staffTeams } from './staff';
+import { StartProcessing } from './upload/start-processing';
 import { UploadPanel } from './upload/upload-panel';
+import { UploadStatus } from './upload/upload-status';
+import { uploads } from './upload/upload-store';
+
+/** In the address, instead of the id of a video. */
+const NEW = 'new';
+const ARRIVING_MS = 10_000;
 
 const RUN_WORDS = {
   QUEUED: 'Waiting to begin',
@@ -30,10 +37,13 @@ export function FilmPage({
   userId: string;
 }) {
   const [address, setAddress] = useSearchParams();
-  const { data, error, loading, refetch } = useQuery(FilmPageQuery, {
-    variables: { gameId },
-    notifyOnNetworkStatusChange: true,
-  });
+  const { data, error, loading, refetch, startPolling, stopPolling } = useQuery(
+    FilmPageQuery,
+    {
+      variables: { gameId },
+      notifyOnNetworkStatusChange: true,
+    },
+  );
   const open = (id: string) => setAddress({ video: id }, { replace: true });
 
   const videos = data?.game?.videos;
@@ -43,7 +53,17 @@ export function FilmPage({
     teams.map(({ id }) => id),
   );
   const selected =
-    videos?.find(({ id }) => id === address.get('video')) ?? videos?.[0];
+    address.get('video') === NEW
+      ? undefined
+      : (videos?.find(({ id }) => id === address.get('video')) ?? videos?.[0]);
+
+  // Another device or window may be sending it
+  const isArriving = selected?.state === 'UPLOADING';
+  useEffect(() => {
+    if (!isArriving) return;
+    startPolling(ARRIVING_MS);
+    return stopPolling;
+  }, [isArriving, startPolling, stopPolling]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4">
@@ -87,12 +107,18 @@ export function FilmPage({
                   />
                 </li>
               ))}
+              {selected && (
+                <li className="self-center">
+                  <Button onClick={() => open(NEW)}>Add film</Button>
+                </li>
+              )}
             </ul>
           )}
           {selected ? (
             <OpenVideo
               key={selected.id}
               video={selected}
+              userId={userId}
               onDeleted={() => void refetch()}
             />
           ) : (
@@ -101,6 +127,7 @@ export function FilmPage({
                 gameId={gameId}
                 userId={userId}
                 teams={teams.filter(({ id }) => mine.includes(id))}
+                onCreated={(id) => void refetch().then(() => open(id))}
               />
             </Card>
           )}
@@ -146,14 +173,30 @@ function VideoButton({
 
 function OpenVideo({
   video,
+  userId,
   onDeleted,
 }: {
   video: FilmVideo;
+  userId: string;
   onDeleted: () => void;
 }) {
+  const { id, gameId, state, runs } = video;
   return (
     <Card>
-      <DeleteFilm videoId={video.id} onDeleted={onDeleted} />
+      <div className="space-y-6">
+        {state === 'UPLOADING' ? (
+          <UploadStatus videoId={id} gameId={gameId} userId={userId} />
+        ) : (
+          !runs.length && <StartProcessing videoId={id} />
+        )}
+        <DeleteFilm
+          videoId={id}
+          onDeleted={() => {
+            uploads.forget(userId, id);
+            onDeleted();
+          }}
+        />
+      </div>
     </Card>
   );
 }
