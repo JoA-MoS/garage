@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 
+import { formatClock } from '../format';
 import { Button } from '../parts';
 
 export interface Halves {
@@ -21,6 +22,7 @@ export function HalvesForm({
   film,
   onFilmFailed,
   onSend,
+  sendLabel = 'Send',
   isSent,
 }: {
   proposed: Halves | null;
@@ -28,12 +30,13 @@ export function HalvesForm({
   /** The link may have expired. A new one is taken when it comes. */
   onFilmFailed: () => void;
   onSend: (halves: Halves) => void;
+  sendLabel?: string;
   isSent?: boolean;
 }) {
   const id = useId();
   const [time, setTime] = useState(
     typeof proposed?.halftime_s === 'number'
-      ? formatTime(proposed.halftime_s)
+      ? formatClock(proposed.halftime_s)
       : '',
   );
   const [isOneHalf, setIsOneHalf] = useState(proposed?.one_half ?? false);
@@ -50,7 +53,7 @@ export function HalvesForm({
           startAt={proposed?.halftime_s ?? 0}
           onFailed={onFilmFailed}
           onUse={(now) => {
-            setTime(formatTime(now));
+            setTime(formatClock(now));
             setIsOneHalf(false);
           }}
         />
@@ -107,7 +110,7 @@ export function HalvesForm({
             })
           }
         >
-          Send
+          {sendLabel}
         </Button>
       )}
     </div>
@@ -166,12 +169,6 @@ function Player({
     </div>
   );
 }
-
-/** As "34:30", also past an hour, like the clock of a game. */
-const formatTime = (seconds: number): string => {
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
-};
 
 function readTime(text: string): number | null {
   const found = /^(?:(\d):)?(\d{1,3}):([0-5]\d)$/.exec(text.trim());

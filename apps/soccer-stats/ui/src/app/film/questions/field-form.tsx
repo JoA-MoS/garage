@@ -35,7 +35,7 @@ interface Details {
 }
 
 /** The section `field` of the settings. */
-type Field = Partial<FieldSizes> & {
+export type Field = Partial<FieldSizes> & {
   snap_lines?: string[];
   marks?: Marks;
   marks_panorama?: string | null;

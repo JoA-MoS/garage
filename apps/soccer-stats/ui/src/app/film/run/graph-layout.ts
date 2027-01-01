@@ -31,3 +31,16 @@ export function layOut(steps: Placed[]): {
   }
   return { columns, lines };
 }
+
+/** All steps that need this one, also through others, as they were given. */
+export function stepsAfter(steps: Placed[], stepId: string): string[] {
+  const found = new Set([stepId]);
+  for (let before = 0; before < found.size; ) {
+    before = found.size;
+    for (const step of steps) {
+      if (step.needs.some((need) => found.has(need))) found.add(step.stepId);
+    }
+  }
+  found.delete(stepId);
+  return steps.map(({ stepId }) => stepId).filter((id) => found.has(id));
+}

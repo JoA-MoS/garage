@@ -6,6 +6,7 @@ import { CancelRun } from '../film-operations';
 import type { FilmRun } from '../film-operations';
 import { formatDuration } from '../format';
 import { Button, Problem } from '../parts';
+import { canChange, ChangeAnswer } from '../questions/change-answer';
 import { questionOf, StepQuestion } from '../questions/step-question';
 import { StartProcessing } from '../upload/start-processing';
 
@@ -59,8 +60,10 @@ export function RunView({ runId }: { runId: string }) {
           />
           {open && (
             <StepPanel key={open.stepId} run={run} step={open}>
-              {question && (
+              {question ? (
                 <StepQuestion key={question.id} run={run} question={question} />
+              ) : (
+                canChange(open) && <ChangeAnswer run={run} step={open} />
               )}
             </StepPanel>
           )}
