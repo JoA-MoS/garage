@@ -20,7 +20,13 @@ export function RunView({ runId }: { runId: string }) {
   const { run, isSilent, error } = useRun(runId);
   const [chosen, setChosen] = useState<string>();
 
-  const asking = run?.steps.find(({ state }) => state === 'NEEDS_INPUT');
+  // The one that opened by itself stays until it is answered: another question
+  // must not take its place, and what was filled in with it
+  const [held, setHeld] = useState<string>();
+  const allAsking = run?.steps.filter(({ state }) => state === 'NEEDS_INPUT');
+  const asking =
+    allAsking?.find(({ stepId }) => stepId === held) ?? allAsking?.[0];
+  if (asking?.stepId !== held) setHeld(asking?.stepId);
   const open =
     run?.steps.find(({ stepId }) => stepId === chosen) ??
     asking ??

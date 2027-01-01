@@ -171,8 +171,8 @@ describe('the pipeline on the Film page', () => {
     const link = '/api/film/media/v/prepare/panorama.jpg?expires=1&signature=x';
     await showStep({ state: 'DONE', pictures: [link] });
     const panel = open();
-    expect(panel.getByRole('img').getAttribute('src')).toBe(link);
-    expect(panel.getByRole('link').getAttribute('href')).toBe(link);
+    expect(panel.getByRole('img').getAttribute('src')).toBe(`${link}&of=run`);
+    expect(panel.getByRole('link').getAttribute('href')).toBe(`${link}&of=run`);
     expect(panel.getByRole('link').getAttribute('target')).toBe('_blank');
   });
 

@@ -54,14 +54,18 @@ const aFieldQuestion = (changes: Partial<FilmQuestion> = {}) =>
 describe('marking the field', () => {
   let frame: { width: number; height: number };
   let isNarrow: boolean;
+  let onWidth: () => void;
   beforeEach(() => {
     // The picture fits at half its size: a pixel on the screen is two of it
     frame = { width: 1000, height: 400 };
     isNarrow = false;
     vi.stubGlobal('PointerEvent', class extends MouseEvent {});
     vi.stubGlobal('matchMedia', () => ({
-      matches: isNarrow,
-      addEventListener: () => undefined,
+      get matches() {
+        return isNarrow;
+      },
+      addEventListener: (_: string, listener: () => void) =>
+        (onWidth = listener),
       removeEventListener: () => undefined,
     }));
     Element.prototype.setPointerCapture = () => undefined;
@@ -234,7 +238,7 @@ describe('marking the field', () => {
 
       update(aFieldQuestion({ pictures: ['/panorama.jpg?2'] }));
       expect(screen.getByAltText('The panorama').getAttribute('src')).toBe(
-        '/panorama.jpg?1',
+        '/panorama.jpg?1&of=question',
       );
       frame = { width: 700, height: 300 };
       act(() => void window.dispatchEvent(new Event('resize')));
@@ -382,6 +386,17 @@ describe('marking the field', () => {
     expect(screen.queryByRole('application')).toBeNull();
   });
 
+  it('keeps the points when the window is made narrow', () => {
+    const { sent } = show();
+    for (let i = 0; i < 6; i++) click(100 * i + 10, 300);
+    const before = sent().marks;
+    expect(Object.keys(before)).toHaveLength(6);
+
+    isNarrow = true;
+    act(() => onWidth());
+    expect(sent().marks).toEqual(before);
+  });
+
   it('comes back with its message, picture and points if it did not fit', async () => {
     const asking = (question: FilmQuestion) =>
       aRun({
@@ -429,7 +444,7 @@ describe('marking the field', () => {
 
     await waitFor(() =>
       expect(screen.queryByAltText('The panorama')?.getAttribute('src')).toBe(
-        '/check.jpg?1',
+        '/check.jpg?1&of=next',
       ),
     );
     expect(

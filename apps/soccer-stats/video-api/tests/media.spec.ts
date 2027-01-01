@@ -61,7 +61,7 @@ describe('media', () => {
 
     expect(answer.status).toBe(200);
     expect(answer.headers.get('content-type')).toBe('video/mp4');
-    expect(answer.headers.get('cache-control')).toBe('private');
+    expect(answer.headers.get('cache-control')).toBe('private, no-cache');
     expect(answer.headers.get('access-control-allow-origin')).toBeNull();
     expect(sha256(Buffer.from(await answer.arrayBuffer()))).toBe(sha256(film));
     for (const [path, content] of [
@@ -79,7 +79,7 @@ describe('media', () => {
 
     expect(answer.status).toBe(206);
     expect(answer.headers.get('content-range')).toBe('bytes 100-199/1000');
-    expect(answer.headers.get('cache-control')).toBe('private');
+    expect(answer.headers.get('cache-control')).toBe('private, no-cache');
     const bytes = Buffer.from(await answer.arrayBuffer());
     expect(bytes.equals(film.subarray(100, 200))).toBe(true);
 

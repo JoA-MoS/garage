@@ -53,7 +53,9 @@ describe('the question about the kits', () => {
 
   it('shows the sheet, and each group with its share', () => {
     show();
-    expect(screen.getByRole('img').getAttribute('src')).toBe('/sheet.jpg?1');
+    expect(screen.getByRole('img').getAttribute('src')).toBe(
+      '/sheet.jpg?1&of=question',
+    );
     expect(
       screen.getAllByRole('group').map(({ textContent }) => textContent),
     ).toEqual([

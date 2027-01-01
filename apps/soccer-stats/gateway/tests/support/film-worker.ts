@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
@@ -55,6 +55,9 @@ export async function startFilmWorker(system: WholeSystem) {
     const file = join(system.filmData, claim.videoId, 'artifacts', name);
     await mkdir(join(file, '..'), { recursive: true });
     await run('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', ...how, file]);
+    // A browser may keep an old file for long, if nothing tells it not to
+    const yesterday = new Date(Date.now() - 86_400_000);
+    await utimes(file, yesterday, yesterday);
   };
   const askQuestion = (
     { lease, stepId }: Claim,
@@ -135,7 +138,9 @@ export async function startFilmWorker(system: WholeSystem) {
       await draw(
         claim,
         'groups/question/groups.jpg',
-        ...['-i', 'testsrc=size=600x300', '-frames:v', '1'],
+        // Higher with each split, at the same address
+        ...['-i', `testsrc=size=600x${300 + 100 * splits.length}`],
+        ...['-frames:v', '1'],
       );
       const ids = splits.length ? [0, 1, 2] : [0, 1];
       const names = answer?.names ?? {};

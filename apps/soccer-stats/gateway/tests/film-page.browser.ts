@@ -152,12 +152,22 @@ describe('the Film page in a browser', () => {
     await button('Done').click();
 
     // The kits, one of which is two
+    const sheetIs = (height: number) =>
+      until(`the picture of the groups is ${height} high`, () =>
+        page
+          .getByAltText('The groups of colours')
+          .evaluate((image: HTMLImageElement) => image.naturalHeight)
+          .then((found) => found === height),
+      );
+    await sheetIs(300);
     const kit = (id: number) => page.getByLabel(`Who is group ${id}?`);
     await kit(0).selectOption('Our players');
     await page
       .getByRole('group', { name: /^Group 1 / })
       .getByRole('button', { name: 'These are two kinds of people' })
       .click();
+    await kit(2).waitFor();
+    await sheetIs(400);
     await kit(2).selectOption('Referee');
     await kit(1).selectOption('Their players');
     await button('Send').click();

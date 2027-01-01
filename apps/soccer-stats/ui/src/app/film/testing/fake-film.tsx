@@ -36,14 +36,20 @@ export const refusal = (code: string, message = 'No') =>
 export function fakeFilmApi(answers: Answers) {
   const asked: { name: string; variables: Variables }[] = [];
   const listeners = new Set<(run: FilmRun) => void>();
+  const ends = new Set<() => void>();
   const link = new ApolloLink(({ operationName, variables }) => {
     const name = operationName ?? '';
     return new Observable((observer) => {
       if (name === 'FilmRunUpdated') {
         const listener = (run: FilmRun) =>
           observer.next({ data: { runUpdated: run } });
+        const end = () => observer.complete();
         listeners.add(listener);
-        return () => listeners.delete(listener);
+        ends.add(end);
+        return () => {
+          listeners.delete(listener);
+          ends.delete(end);
+        };
       }
       asked.push({ name, variables });
       void (async () => {
@@ -80,6 +86,8 @@ export function fakeFilmApi(answers: Answers) {
       asked.filter((one) => one.name === name).map((one) => one.variables),
     update: (run: FilmRun) =>
       act(async () => listeners.forEach((listener) => listener(run))),
+    /** As when the API stops: the updates end, and nothing says why. */
+    endUpdates: () => act(async () => [...ends].forEach((end) => end())),
     get isWatched() {
       return listeners.size > 0;
     },

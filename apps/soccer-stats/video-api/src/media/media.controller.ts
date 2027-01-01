@@ -50,7 +50,8 @@ export class MediaController {
         headers: {
           // Express would call it application/mp4
           ...(extname(file) === '.mp4' && { 'Content-Type': 'video/mp4' }),
-          'Cache-Control': 'private',
+          // The worker may make the file anew at the same address
+          'Cache-Control': 'private, no-cache',
           'X-Content-Type-Options': 'nosniff',
         },
       },

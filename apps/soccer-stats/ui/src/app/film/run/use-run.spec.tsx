@@ -11,7 +11,7 @@ import type { FilmRun } from '../film-operations';
 import { aRun, aStep, fakeFilmApi, refusal } from '../testing/fake-film';
 
 import { StepPanel } from './step-panel';
-import { useRun, useSteady } from './use-run';
+import { usePictureLink, useRun, useSteady } from './use-run';
 
 describe('a run that is followed', () => {
   beforeEach(() => {
@@ -88,6 +88,17 @@ describe('a run that is followed', () => {
     expect(api.asked('FilmRun')).toHaveLength(2);
   });
 
+  it('follows it again when the updates have ended', async () => {
+    const { api, result } = await follow(at(1));
+    await api.endUpdates();
+    expect(api.isWatched).toBe(false);
+
+    await pass(76_000);
+    await api.update(at(5));
+    expect(result.current.run?.steps[0].progress?.done).toBe(5);
+    expect(result.current.isSilent).toBe(false);
+  });
+
   it('says what went wrong', async () => {
     const api = fakeFilmApi({ FilmRun: () => refusal('FORBIDDEN') });
     const { result } = renderHook(() => useRun('run'), {
@@ -110,6 +121,19 @@ describe('a link that is in use', () => {
     expect(result.current).toBe('/b?3');
     rerender({ key: 'b', link: '/b?4' });
     expect(result.current).toBe('/b?3');
+  });
+
+  it('to a picture is another for each owner, and else the same', () => {
+    const { result, rerender } = renderHook(
+      ({ owner, link }) => usePictureLink(owner, link),
+      { initialProps: { owner: 'first', link: '/a.jpg?expires=1' } },
+    );
+    const first = result.current;
+    rerender({ owner: 'first', link: '/a.jpg?expires=2' });
+    expect(result.current).toBe(first);
+    // The same file, made anew in the same hour
+    rerender({ owner: 'second', link: '/a.jpg?expires=1' });
+    expect(result.current).not.toBe(first);
   });
 
   it('stays through ten updates of a run', () => {

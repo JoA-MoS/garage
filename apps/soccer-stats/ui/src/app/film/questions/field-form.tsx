@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { FilmQuestion } from '../film-operations';
 import { Button } from '../parts';
-import { useSteady } from '../run/use-run';
+import { usePictureLink } from '../run/use-run';
 import { useIsNarrow } from '../use-is-narrow';
 
 import { FieldDrawing } from './field-drawing';
@@ -63,7 +63,11 @@ export function fieldMessage({ message, details }: FilmQuestion): string {
 
 /** The size of the field, its lines, and where its points are in the picture. */
 export function FieldForm(props: Props) {
-  return useIsNarrow() ? (
+  const isNarrow = useIsNarrow();
+  // Once it is open it stays, for it holds the points
+  const [isOpen, setIsOpen] = useState(!isNarrow);
+  if (!isNarrow && !isOpen) setIsOpen(true);
+  return !isOpen ? (
     <p>Marking the field needs a bigger screen. Open this page on a laptop.</p>
   ) : (
     <WideForm {...props} />
@@ -94,7 +98,7 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
   };
 
   const link = question.pictures[0] ?? '';
-  const steady = useSteady(`${question.id} ${link.split('?')[0]}`, link);
+  const steady = usePictureLink(question.id, link);
   const { sizes: read, problem } = readSizes(sizes);
   const missing = ENOUGH - Object.keys(now.marks).length;
   const chosen = movable(now);

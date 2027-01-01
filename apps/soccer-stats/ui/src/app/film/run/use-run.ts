@@ -23,6 +23,7 @@ export function useRun(runId: string): {
   const run = data?.run ?? null;
   const isFollowed = !!run && !hasEnded(run);
   const [isSilent, setIsSilent] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!isFollowed) return;
@@ -33,7 +34,8 @@ export function useRun(runId: string): {
         setIsSilent(true);
         // For what it has missed. Without a connection this fails, as expected.
         void refetch().catch(() => undefined);
-        wait();
+        // The updates may have ended without a word
+        setAttempt(attempt + 1);
       }, SILENT_MS);
     };
     wait();
@@ -52,7 +54,7 @@ export function useRun(runId: string): {
       clearTimeout(timer);
       stop();
     };
-  }, [isFollowed, refetch, runId, subscribeToMore]);
+  }, [attempt, isFollowed, refetch, runId, subscribeToMore]);
 
   return { run, isSilent: isSilent && isFollowed, error };
 }
@@ -66,4 +68,14 @@ export function useSteady(key: string, value: string): string {
   if (kept.key === key) return kept.value;
   setKept({ key, value });
   return value;
+}
+
+/**
+ * The link to a picture, which stays as long as `owner`, which made it. The
+ * same file can be made anew, and a browser shows the old one for an address
+ * that it has shown before. So each owner has an address of its own.
+ */
+export function usePictureLink(owner: string, link: string): string {
+  const key = `${owner} ${link.split('?')[0]}`;
+  return useSteady(key, link && `${link}&of=${encodeURIComponent(owner)}`);
 }
