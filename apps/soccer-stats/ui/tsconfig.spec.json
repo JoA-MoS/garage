@@ -15,6 +15,7 @@
   "include": [
     "proxy.ts",
     "tests/**/*.ts",
+    "tests/**/*.tsx",
     "vite.config.ts",
     "vite.config.mts",
     "vitest.config.ts",

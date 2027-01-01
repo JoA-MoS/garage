@@ -1,7 +1,7 @@
 # Film Screens: Upload, Live Pipeline and Questions — Design
 
 **Date:** 2026-12-31
-**Status:** Approved 2026-12-31
+**Status:** Approved 2026-12-31. Part 1 is built; part 2 (saved fields, the satellite photo, the other steps' pictures, time left) is not.
 **Domain:** `soccer-stats`, milestone 3 of `2026-12-23-soccer-stats-video-design.md`, which stays the
 authority for everything not said here
 

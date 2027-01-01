@@ -41,7 +41,11 @@ pnpm nx serve soccer-stats-video-worker       # in another terminal, to process 
 | gateway      | `STATS_API_URL`, `VIDEO_API_URL`, `SUPERGRAPH`, `PORT`                                                                                                             |
 | video worker | `VIDEO_WORKER_TOKEN`, `VIDEO_API_URL`, `GAME_FILM_DATA`                                                                                                            |
 
-**Trying film without a film screen** (`try-film`): start the app with film and the worker, as above. It uploads a video, starts a run and prints each step until the run ends.
+**The Film page**: open a game at <http://localhost:4200> as a coach or manager of a team in it, and choose the **Film** tab. Choose the video files there; processing begins when they have arrived. The page shows each step, asks its questions (the field's points, the kits, half-time), and lets you change an answer later: only the steps that depend on it run again.
+
+`pnpm nx test-page soccer-stats-gateway` takes a film through that page in a browser, with both real APIs, the gateway and a made-up worker. It needs Docker, ffmpeg and Playwright's Chromium (`pnpm exec playwright install chromium`), so it is not part of `test` and CI does not run it. Run it after a change to the page, to a film operation or to the queue.
+
+**Trying film without the page** (`try-film`, for developers): start the app with film and the worker, as above. It uploads a video, starts a run and prints each step until the run ends.
 
 1. Sign in to the app as a coach of a team in the game; the game's id is in its page's address.
 2. In the browser's console: `copy(await window.Clerk.session.getToken())`.

@@ -49,11 +49,21 @@
         "{workspaceRoot}/apps/soccer-stats/api/tests/support/**/*",
         "{workspaceRoot}/apps/soccer-stats/video-api/tests/support/**/*",
         "{workspaceRoot}/apps/soccer-stats/video-api/scripts/**/*",
-        { "dependentTasksOutputFiles": "**/*.js" }
+        {
+          "dependentTasksOutputFiles": "**/*.js"
+        }
       ],
       "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
       "options": {
         "jestConfig": "apps/soccer-stats/gateway/jest.config.ts"
+      }
+    },
+    "test-page": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["soccer-stats-api:build", "soccer-stats-video-api:build"],
+      "options": {
+        "command": "jest --testMatch '**/tests/*.browser.ts'",
+        "cwd": "{projectRoot}"
       }
     }
   }
