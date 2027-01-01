@@ -4,7 +4,7 @@ import { filmMessage } from '../film-errors';
 import type { FilmQuestion, FilmVideo } from '../film-operations';
 import { Problem } from '../parts';
 
-import { FieldForm } from './field-form';
+import { FieldForm, fieldMessage } from './field-form';
 import { HalvesForm } from './halves-form';
 import type { Halves } from './halves-form';
 import { KitsForm } from './kits-form';
@@ -67,7 +67,11 @@ function OneQuestion({ question, video, onAnswer, onFilmFailed }: Props) {
 
   return (
     <div className="space-y-4">
-      <p className="font-medium text-gray-900">{question.message}</p>
+      <p className="font-medium text-gray-900">
+        {question.kind === 'field_marks'
+          ? fieldMessage(question)
+          : question.message}
+      </p>
       {shown ? (
         <fieldset disabled={isSent} className="min-w-0">
           {shown}

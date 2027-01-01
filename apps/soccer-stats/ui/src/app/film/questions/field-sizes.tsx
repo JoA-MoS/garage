@@ -105,11 +105,11 @@ export function SizeInputs({
   const [isOpen, setIsOpen] = useState(isOther);
   const perUnit = unit === 'yards' ? YARD : 1;
 
-  const input = (name: Name, label: string, digits: number) => {
+  const input = (name: Name, label: string) => {
     const known = metres[name];
     const text =
       texts[name] ??
-      (known === null ? '' : `${Number((known / perUnit).toFixed(digits))}`);
+      (known === null ? '' : `${Number((known / perUnit).toFixed(2))}`);
     return (
       <label key={name} className="text-sm">
         <span className="block font-medium">{label}</span>
@@ -132,8 +132,8 @@ export function SizeInputs({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-4">
-        {input('length_m', 'Length', 1)}
-        {input('width_m', 'Width', 1)}
+        {input('length_m', 'Length')}
+        {input('width_m', 'Width')}
         {(['metres', 'yards'] as const).map((name) => (
           <label key={name} className="flex items-center gap-1 pb-1 text-sm">
             <input
@@ -170,7 +170,7 @@ export function SizeInputs({
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-4">
-          {BOX_NAMES.map((name) => input(name, BOX_WORDS[name], 2))}
+          {BOX_NAMES.map((name) => input(name, BOX_WORDS[name]))}
         </div>
       </details>
     </div>

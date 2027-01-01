@@ -51,6 +51,16 @@ interface Props {
   isSent?: boolean;
 }
 
+/** The worker's message, with the names of the points as the form has them. */
+export function fieldMessage({ message, details }: FilmQuestion): string {
+  const { marks, meanings } = details as Details;
+  return message.replace(/"(\w+)"/g, (quoted, name: string) =>
+    meanings[name]
+      ? `the ${meanings[name]} (${marks.indexOf(name) + 1})`
+      : quoted,
+  );
+}
+
 /** The size of the field, its lines, and where its points are in the picture. */
 export function FieldForm(props: Props) {
   return useIsNarrow() ? (
@@ -103,7 +113,7 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
         <div className="space-y-2">
           <p data-testid="asked-point" className="text-lg font-medium">
             {now.asked
-              ? `Click the ${meanings[now.asked]}.`
+              ? `Click this point: ${meanings[now.asked]}`
               : 'That was the last point. Choose one below to change it.'}
           </p>
           <p className="max-w-prose text-sm text-gray-600">

@@ -278,7 +278,7 @@ describe('marking the field', () => {
     it('are typed in yards and sent in metres', () => {
       const { sent } = show(marked());
       fireEvent.click(screen.getByLabelText('yards'));
-      expect(field('Length').value).toBe('76.6');
+      expect(field('Length').value).toBe('76.55');
       expect(sent().length_m).toBe(70); // what was not typed is not rounded
 
       type('Length', '80');
@@ -329,6 +329,11 @@ describe('marking the field', () => {
       expect(boxes.goal_area_w).toBeCloseTo(12 * 0.9144);
       expect(boxes.goal_area_d).toBeCloseTo(5 * 0.9144);
       expect(boxes.circle_r).toBeCloseTo(8 * 0.9144);
+    });
+
+    it('show what was given, not rounded', () => {
+      show(marked({ width_m: 47.35 }));
+      expect(field('Width').value).toBe('47.35');
     });
 
     it('refuse a box without a size', () => {
@@ -416,7 +421,7 @@ describe('marking the field', () => {
       asking(
         aFieldQuestion({
           id: 'next',
-          message: 'The points do not fit a field of this size',
+          message: 'The mark that fits worst is "c_fl", 2 degrees off',
           pictures: ['/check.jpg?1'],
         }),
       ),
@@ -427,7 +432,11 @@ describe('marking the field', () => {
         '/check.jpg?1',
       ),
     );
-    expect(screen.getByText(/do not fit a field/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'The mark that fits worst is the far left corner (3), 2 degrees off',
+      ),
+    ).toBeTruthy();
     expect(button('Done').disabled).toBe(false);
   });
 });
