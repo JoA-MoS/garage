@@ -540,6 +540,16 @@ type Mutation @join__type(graph: STATS) @join__type(graph: VIDEO) {
     """
     stepId: ID!
   ): Run! @join__field(graph: VIDEO)
+  """
+  For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`.
+  """
+  askAgain(
+    runId: ID!
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run! @join__field(graph: VIDEO)
   answerQuestion(id: ID!, answer: JSON!): Run! @join__field(graph: VIDEO)
   """
   To be called at each start. Gives the id to claim with.
@@ -1131,6 +1141,10 @@ type Question @join__type(graph: VIDEO) {
   pictures: [String!]!
   details: JSON!
   proposed: JSON
+  """
+  The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal`
+  """
+  previous: JSON
   answer: JSON
   answeredAt: DateTime
 }

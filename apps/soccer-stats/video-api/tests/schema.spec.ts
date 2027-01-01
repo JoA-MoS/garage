@@ -48,6 +48,7 @@ describe('the schema', () => {
         Object.keys(schema.getMutationType()?.getFields() ?? {}).sort(),
       ).toEqual([
         'answerQuestion',
+        'askAgain',
         'cancelRun',
         'createVideo',
         'deleteVideo',

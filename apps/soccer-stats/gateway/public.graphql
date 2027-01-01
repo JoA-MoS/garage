@@ -701,6 +701,11 @@ type Question {
   pictures: [String!]!
   details: JSON!
   proposed: JSON
+
+  """
+  The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal`
+  """
+  previous: JSON
   answer: JSON
   answeredAt: DateTime
 }
@@ -1177,6 +1182,18 @@ type Mutation {
   Begins a new run that makes this step anew, with the video's settings of now
   """
   rerunFrom(
+    runId: ID!
+
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run!
+
+  """
+  For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`.
+  """
+  askAgain(
     runId: ID!
 
     """

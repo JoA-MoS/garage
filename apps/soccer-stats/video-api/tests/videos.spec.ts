@@ -223,6 +223,8 @@ describe('videos', () => {
         api.graphql(COACH.cancelRun, { id: runId }, coachOf),
       'RunsResolver.rerunFrom': ({ runId }, coachOf) =>
         api.graphql(COACH.rerunFrom, { runId, stepId: 'halves' }, coachOf),
+      'RunsResolver.askAgain': ({ runId }, coachOf) =>
+        api.graphql(COACH.askAgain, { runId, stepId: 'field' }, coachOf),
       'RunsResolver.answerQuestion': ({ questionId }, coachOf) =>
         api.graphql(
           COACH.answerQuestion,
@@ -333,6 +335,7 @@ describe('videos', () => {
       startRun: { videoId: id },
       cancelRun: { id },
       rerunFrom: { runId: id, stepId: 'a' },
+      askAgain: { runId: id, stepId: 'field' },
       answerQuestion: { id, answer: {} },
     };
     const refusal = { error: { code: 'UNAUTHENTICATED' } };

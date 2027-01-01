@@ -161,6 +161,16 @@ type Mutation {
     """
     stepId: ID!
   ): Run!
+  """
+  For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`.
+  """
+  askAgain(
+    runId: ID!
+    """
+    RunStep.stepId
+    """
+    stepId: ID!
+  ): Run!
   answerQuestion(id: ID!, answer: JSON!): Run!
   """
   To be called at each start. Gives the id to claim with.
@@ -261,6 +271,10 @@ type Question {
   pictures: [String!]!
   details: JSON!
   proposed: JSON
+  """
+  The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal`
+  """
+  previous: JSON
   answer: JSON
   answeredAt: DateTime
 }

@@ -554,6 +554,7 @@ describe('runs', () => {
         ],
         details: { agreement: 0.5 },
         proposed: { halftime_s: 1800 },
+        previous: null,
         answer: null,
         answeredAt: null,
       });
@@ -728,6 +729,130 @@ describe('runs', () => {
       expect(await rerun(run.id, 'halves')).toMatchObject(
         refusedWith('RUN_IN_PROGRESS'),
       );
+      expect(await countRuns()).toBe(1);
+    });
+  });
+
+  describe('askAgain', () => {
+    const FIELD = {
+      length_m: 70,
+      width_m: 45,
+      snap_lines: ['touchlines'],
+      marks: { c_nl: { x: 94, y: 341 } },
+      marks_panorama: 'panorama-1',
+    };
+    const KITS = {
+      groups: [{ id: 0, means: 'us' }],
+      groups_proposal: 'proposal-1',
+    };
+    const askAgain = (runId: string, stepId: string) =>
+      api.graphql(COACH.askAgain, { runId, stepId });
+
+    /** A finished run of a game whose questions were answered. */
+    const answered = async () => {
+      const videoId = await api.readyVideo();
+      const { version, document } = await settingsOf(videoId);
+      const before = { ...document, field: FIELD, ...KITS, group_splits: [2] };
+      const { message } = await save(videoId, before, version);
+      if (message) throw new Error(message);
+      const steps = ['field', 'groups', 'halves'];
+      const workerId = await register(...steps.map((id) => step(id)));
+      const { id } = await start(videoId);
+      for (const _ of steps) await complete((await claim(workerId)).lease);
+      return {
+        videoId,
+        workerId,
+        id,
+        before: (await settingsOf(videoId)).document,
+      };
+    };
+    /** Takes steps until this one, which asks. */
+    const askAt = async (workerId: string, stepId: string) => {
+      for (;;) {
+        const { lease, stepId: id, runId } = await claim(workerId);
+        if (id !== stepId) await complete(lease);
+        else {
+          await ask(lease, { ...QUESTION, settingsPath: stepId });
+          const { steps } = await read(runId);
+          return steps.find((one: { stepId: string }) => one.stepId === stepId)
+            .question;
+        }
+      }
+    };
+
+    it.each([
+      ['field', { field: { ...FIELD, marks: {}, marks_panorama: null } }],
+      ['groups', { groups: [] }],
+    ])('takes out the answer of %s and keeps the rest', async (id, changed) => {
+      const game = await answered();
+
+      const { askAgain: run } = await askAgain(game.id, id);
+
+      const { document } = await settingsOf(game.videoId);
+      expect(document).toEqual({ ...game.before, ...changed });
+      expect(run).toMatchObject({ videoId: game.videoId, state: 'QUEUED' });
+      expect(await stored(run.id)).toMatchObject({
+        force: [id],
+        settings: document,
+      });
+    });
+
+    it.each([
+      ['field', FIELD],
+      ['groups', KITS],
+    ])(
+      'offers the earlier answer of %s, as long as needed',
+      async (id, given) => {
+        const game = await answered();
+        const { askAgain: run } = await askAgain(game.id, id);
+        expect((await askAt(game.workerId, id)).previous).toEqual(given);
+
+        // It is not in the settings any more, whatever begins the next run
+        await cancel(run.id);
+        const again = (await askAgain(run.id, id)).askAgain;
+        expect((await askAt(game.workerId, id)).previous).toEqual(given);
+        await cancel(again.id);
+        await start(game.videoId);
+        expect((await askAt(game.workerId, id)).previous).toEqual(given);
+      },
+    );
+
+    it('offers nothing for another step, video or an earlier run', async () => {
+      const first = await answered();
+      const videoId = await api.readyVideo();
+      const { id: asked } = await start(videoId);
+      expect((await askAt(first.workerId, 'field')).previous).toBeNull();
+      await cancel(asked);
+
+      await askAgain(first.id, 'groups');
+      expect((await askAt(first.workerId, 'field')).previous).toBeNull();
+      expect((await read(asked)).steps[0].question.previous).toBeNull();
+    });
+
+    it('is refused for what is not asked about, and while a run goes on', async () => {
+      const { id, videoId, before } = await answered();
+      for (const stepId of ['halves', 'tracks', '']) {
+        expect(await askAgain(id, stepId)).toMatchObject(
+          refusedWith('BAD_USER_INPUT'),
+        );
+      }
+      const { id: next } = await start(videoId);
+      for (const runId of [id, next]) {
+        expect(await askAgain(runId, 'field')).toMatchObject(
+          refusedWith('RUN_IN_PROGRESS'),
+        );
+      }
+      expect((await settingsOf(videoId)).document).toEqual(before);
+    });
+
+    it('changes nothing while stats gives no answer', async () => {
+      const { id, videoId, before } = await answered();
+      api.stats.status = 500;
+      const refusal = await askAgain(id, 'field');
+      api.stats.status = 200;
+
+      expect(refusal).toMatchObject(refusedWith('SERVICE_UNAVAILABLE'));
+      expect((await settingsOf(videoId)).document).toEqual(before);
       expect(await countRuns()).toBe(1);
     });
   });

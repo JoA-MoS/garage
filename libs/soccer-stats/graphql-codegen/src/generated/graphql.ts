@@ -509,6 +509,8 @@ export type Mutation = {
   addRoleToMember: TeamMember;
   addTeamMember: TeamMember;
   answerQuestion: Run;
+  /** For `field` and `groups`: takes that answer out of the video's settings and begins a new run, which asks for it again. See `Question.previous`. */
+  askAgain: Run;
   /** Backfill ownership for teams created by the current user that do not have an owner. Returns the list of teams that were updated. */
   backfillMyTeamOwners: Array<Team>;
   /** Process multiple lineup changes (substitutions and swaps) in a single request */
@@ -611,6 +613,11 @@ export type MutationAddTeamMemberArgs = {
 export type MutationAnswerQuestionArgs = {
   answer: Scalars['JSON']['input'];
   id: Scalars['ID']['input'];
+};
+
+export type MutationAskAgainArgs = {
+  runId: Scalars['ID']['input'];
+  stepId: Scalars['ID']['input'];
 };
 
 export type MutationBatchLineupChangesArgs = {
@@ -1249,6 +1256,8 @@ export type Question = {
   message: Scalars['String']['output'];
   /** Links that work for at least four hours */
   pictures: Array<Scalars['String']['output']>;
+  /** The earlier answer, if it is being asked again: that section of the settings, or for the groups `groups` and `groups_proposal` */
+  previous?: Maybe<Scalars['JSON']['output']>;
   proposed?: Maybe<Scalars['JSON']['output']>;
 };
 

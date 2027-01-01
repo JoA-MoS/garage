@@ -6,7 +6,7 @@ const RUN_FIELDS = `
     progress { done total note }
     duration warnings error pictures measurements
     question {
-      id kind message pictures details proposed answer answeredAt
+      id kind message pictures details proposed previous answer answeredAt
     }
   }`;
 
@@ -26,6 +26,9 @@ export const COACH = {
   cancelRun: `mutation ($id: ID!) { cancelRun(id: $id) { ${RUN_FIELDS} } }`,
   rerunFrom: `mutation ($runId: ID!, $stepId: ID!) {
     rerunFrom(runId: $runId, stepId: $stepId) { ${RUN_FIELDS} }
+  }`,
+  askAgain: `mutation ($runId: ID!, $stepId: ID!) {
+    askAgain(runId: $runId, stepId: $stepId) { ${RUN_FIELDS} }
   }`,
   answerQuestion: `mutation ($id: ID!, $answer: JSON!) {
     answerQuestion(id: $id, answer: $answer) { ${RUN_FIELDS} }

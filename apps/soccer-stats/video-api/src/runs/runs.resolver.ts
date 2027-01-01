@@ -76,6 +76,20 @@ export class RunsResolver {
     return this.runs.rerunFrom(context, runId, stepId);
   }
 
+  @Mutation(() => RunType, {
+    description:
+      "For `field` and `groups`: takes that answer out of the video's settings " +
+      'and begins a new run, which asks for it again. See `Question.previous`.',
+  })
+  askAgain(
+    @Context() context: FilmContext,
+    @Args('runId', { type: () => ID }) runId: string,
+    @Args('stepId', { type: () => ID, description: 'RunStep.stepId' })
+    stepId: string,
+  ): Promise<RunType> {
+    return this.runs.askAgain(context, runId, stepId);
+  }
+
   @Mutation(() => RunType)
   answerQuestion(
     @Context() context: FilmContext,
@@ -138,7 +152,18 @@ export class RunStepResolver {
     const pictures = question.pictures.map((name) =>
       mediaLink(step.videoId, `${step.stepId}/question/${name}`),
     );
-    return { ...question, pictures };
+    const previous = await this.previousAnswer(step);
+    return { ...question, pictures, previous };
+  }
+
+  /** Also when that run was cancelled, for the settings no longer have it. */
+  private async previousAnswer({ videoId, stepId, runCreatedAt }: RunStepType) {
+    const runs = await this.loaders.asksAgain.load(videoId);
+    const run = runs.find(
+      ({ replaced, createdAt }) =>
+        replaced?.stepId === stepId && createdAt <= runCreatedAt,
+    );
+    return run?.replaced?.value ?? null;
   }
 }
 
@@ -156,7 +181,7 @@ export class VideoRunsResolver {
 /** A step with what the list that its run began with says about it. */
 function describe(step: StepRun): RunStepType {
   // Read together with the step, by the loader
-  const { videoId, manifest } = step.run as Run;
+  const { videoId, manifest, createdAt: runCreatedAt } = step.run as Run;
   const about = (manifest as Manifest).steps.find(
     ({ id }) => id === step.stepId,
   );
@@ -166,6 +191,7 @@ function describe(step: StepRun): RunStepType {
 
   return {
     videoId,
+    runCreatedAt,
     id: step.id,
     stepId: step.stepId,
     label: about.label,

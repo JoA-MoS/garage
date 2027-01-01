@@ -19,6 +19,12 @@ export const UNFINISHED = [
   RunState.NEEDS_INPUT,
 ];
 
+/** An answer that was taken out of the settings, to ask for it again. */
+export interface ReplacedAnswer {
+  stepId: string;
+  value: Record<string, unknown>;
+}
+
 /** One pass of the pipeline over a video. */
 @Entity('runs')
 // Of the states, these are the unfinished ones
@@ -54,6 +60,10 @@ export class Run extends BaseEntity {
   /** Steps to run even if the cache has their result. */
   @Column('text', { array: true, default: () => "'{}'" })
   force: string[];
+
+  /** What this run asks again, as it was answered before. */
+  @Column('jsonb', { nullable: true })
+  replaced: ReplacedAnswer | null;
 
   @Column('uuid', { nullable: true })
   workerId: string | null;

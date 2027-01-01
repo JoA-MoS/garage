@@ -39,6 +39,14 @@ export class QuestionType {
   @Field(() => Json, { nullable: true })
   proposed: unknown;
 
+  @Field(() => Json, {
+    nullable: true,
+    description:
+      'The earlier answer, if it is being asked again: that section of the ' +
+      'settings, or for the groups `groups` and `groups_proposal`',
+  })
+  previous: unknown;
+
   @Field(() => Json, { nullable: true })
   answer: unknown;
 
@@ -62,6 +70,9 @@ export class StepProgressType {
 export class RunStepType {
   /** Not a field: where the pictures of a question are. */
   videoId: string;
+
+  /** Not a field: which earlier answers there were. */
+  runCreatedAt: Date;
 
   @Field(() => ID, { description: 'Of this step in this run' })
   id: string;
