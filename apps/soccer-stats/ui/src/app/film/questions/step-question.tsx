@@ -1,12 +1,13 @@
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 
-import { codeOf } from '../film-errors';
+import { codeOf, filmMessage } from '../film-errors';
 import {
   AnswerQuestion,
   FilmRunQuery,
   FilmVideoQuery,
 } from '../film-operations';
 import type { FilmQuestion, FilmRun, FilmStep } from '../film-operations';
+import { Problem } from '../parts';
 
 import { QuestionForm } from './question-form';
 
@@ -29,13 +30,19 @@ export function StepQuestion({
   question: FilmQuestion;
 }) {
   const client = useApolloClient();
-  // The film was perhaps not made yet when the page was opened
-  const { data, refetch } = useQuery(FilmVideoQuery, {
+  // The film may be newer than the page, and the settings than the question
+  const { data, error, refetch } = useQuery(FilmVideoQuery, {
     variables: { id: run.videoId },
-    fetchPolicy: 'cache-and-network',
+    fetchPolicy: 'network-only',
   });
   const [answerQuestion] = useMutation(AnswerQuestion);
-  if (!data?.video) return null;
+  if (!data?.video) {
+    return error ? (
+      <Problem>{filmMessage(error)}</Problem>
+    ) : (
+      <p className="text-gray-500">Loading…</p>
+    );
+  }
 
   const answer = async (answer: object) => {
     try {

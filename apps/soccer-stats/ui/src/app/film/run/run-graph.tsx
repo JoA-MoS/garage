@@ -1,14 +1,12 @@
-import { useSyncExternalStore } from 'react';
-
 import type { FilmStep } from '../film-operations';
 import { ProgressBar } from '../parts';
+import { useIsNarrow } from '../use-is-narrow';
 
 import { layOut } from './graph-layout';
 import { STEP_LOOKS } from './states';
 
 const CARD = { width: 132, height: 84 };
 const GAP = { x: 22, y: 16 };
-const NARROW = '(max-width: 767px)';
 
 interface Props {
   steps: FilmStep[];
@@ -18,14 +16,7 @@ interface Props {
 
 /** The steps of a run as a drawing, or on a phone as a list. */
 export function RunGraph({ steps, ...props }: Props) {
-  const isNarrow = useSyncExternalStore(
-    (listener) => {
-      const query = window.matchMedia(NARROW);
-      query.addEventListener('change', listener);
-      return () => query.removeEventListener('change', listener);
-    },
-    () => window.matchMedia(NARROW).matches,
-  );
+  const isNarrow = useIsNarrow();
   return isNarrow ? (
     <ol className="space-y-2">
       {steps.map((step) => (

@@ -59,7 +59,9 @@ export function RunView({ runId }: { runId: string }) {
           />
           {open && (
             <StepPanel key={open.stepId} run={run} step={open}>
-              {question && <StepQuestion run={run} question={question} />}
+              {question && (
+                <StepQuestion key={question.id} run={run} question={question} />
+              )}
             </StepPanel>
           )}
           {hasEnded(run) &&

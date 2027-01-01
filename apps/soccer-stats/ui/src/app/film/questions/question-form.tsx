@@ -4,6 +4,7 @@ import { filmMessage } from '../film-errors';
 import type { FilmQuestion, FilmVideo } from '../film-operations';
 import { Problem } from '../parts';
 
+import { FieldForm } from './field-form';
 import { HalvesForm } from './halves-form';
 import type { Halves } from './halves-form';
 import { KitsForm } from './kits-form';
@@ -50,6 +51,14 @@ function OneQuestion({ question, video, onAnswer, onFilmFailed }: Props) {
         );
       case 'name_groups':
         return <KitsForm {...common} question={question} />;
+      case 'field_marks':
+        return (
+          <FieldForm
+            {...common}
+            question={question}
+            settings={video.settings.document as Record<string, unknown>}
+          />
+        );
       default:
         return null;
     }
