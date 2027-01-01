@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  render,
   screen,
   waitFor,
   within,
@@ -18,6 +19,8 @@ import {
   fakeFilmApi,
   refusal,
 } from '../testing/fake-film';
+
+import { RunGraph } from './run-graph';
 
 const NOW = Date.parse('2030-01-02T11:21:30Z');
 const progress = (done: number, total: number | null, note: string) => ({
@@ -281,5 +284,10 @@ describe('the pipeline on the Film page', () => {
     expect(
       screen.getByTestId('step-lines').querySelectorAll('path'),
     ).toHaveLength(1);
+  });
+
+  it('draws nothing before the run has its steps', () => {
+    const { container } = render(<RunGraph steps={[]} onOpen={vi.fn()} />);
+    expect(container.querySelector('svg')).toBeNull();
   });
 });

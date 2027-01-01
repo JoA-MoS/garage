@@ -17,6 +17,7 @@ interface Props {
 /** The steps of a run as a drawing, or on a phone as a list. */
 export function RunGraph({ steps, ...props }: Props) {
   const isNarrow = useIsNarrow();
+  if (!steps.length) return null;
   return isNarrow ? (
     <ol className="space-y-2">
       {steps.map((step) => (
