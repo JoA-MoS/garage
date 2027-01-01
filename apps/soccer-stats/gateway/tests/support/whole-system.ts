@@ -155,7 +155,9 @@ export async function seedGame({ statsDatabase }: WholeSystem) {
   const teamId = await coachOf(COACH_CLERK_ID, 'Lions');
   const rivalsId = await coachOf(RIVAL_CLERK_ID, 'Bears');
   const gameId = await addGame(statsDatabase, teamId, rivalsId);
-  return { teamId, rivalsId, gameId };
+  /** Of the same teams. */
+  const addAnother = () => addGame(statsDatabase, teamId, rivalsId);
+  return { teamId, rivalsId, gameId, addAnother };
 }
 
 /** Sends one operation and gives the whole answer. */

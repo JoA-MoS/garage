@@ -12,7 +12,11 @@ const { STATS_URL = '', VIDEO_URL = '', GATEWAY_URL = '' } = process.env;
 export default defineConfig({
   root: __dirname,
   cacheDir: join(__dirname, '../../../../../node_modules/.vite/film-page-test'),
-  define: { 'import.meta.env.VITE_FILM': '"true"' },
+  define: {
+    'import.meta.env.VITE_FILM': '"true"',
+    // The test answers in place of Esri
+    'import.meta.env.VITE_ESRI_KEY': '"made-up-key"',
+  },
   plugins: [react(), nxViteTsPaths(), slowUploads()],
   css: { postcss: join(__dirname, '../..') },
   server: {

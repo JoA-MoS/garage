@@ -70,7 +70,7 @@ When working with GraphQL in soccer-stats:
 
 **Configuration:** See `libs/soccer-stats/graphql-codegen/codegen.ts` for GraphQL Code Generator setup.
 
-**Game film:** the types also cover the video API, which the live app does not have. Put operations that use it in a folder named `film`, import their types from `@garage/soccer-stats/graphql-codegen/film`, and show them only if `isFilmEnabled` (`VITE_FILM=true`). A test checks that every operation elsewhere is valid against the stats API's own schema. The page is in `src/app/film`, is loaded only when opened, and has an Apollo client of its own that nothing keeps for offline use. Each live update brings new links to the same pictures: show those through `usePictureLink`, or they load again. `pnpm nx test-page soccer-stats-gateway` tests the whole page in a browser.
+**Game film:** the types also cover the video API, which the live app does not have. Put operations that use it in a folder named `film`, import their types from `@garage/soccer-stats/graphql-codegen/film`, and show them only if `isFilmEnabled` (`VITE_FILM=true`). A test checks that every operation elsewhere is valid against the stats API's own schema. The page is in `src/app/film`, is loaded only when opened, and has an Apollo client of its own that nothing keeps for offline use. Each live update brings new links to the same pictures: show those through `usePictureLink`, or they load again. Only `fields/satellite-map.tsx` may import Leaflet, and it is loaded when measuring begins: the build test checks both. Tests stub `VITE_ESRI_KEY`, and none may send a request to Esri. `pnpm nx test-page soccer-stats-gateway` tests the whole page in a browser.
 
 ### Colocated Fragments Pattern (Required for New Development)
 

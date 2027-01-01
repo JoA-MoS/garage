@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { filmMessage } from '../film-errors';
 import { CancelRun } from '../film-operations';
-import type { FilmRun } from '../film-operations';
+import type { FilmRun, FilmStep } from '../film-operations';
 import { formatDuration } from '../format';
 import { Button, Problem } from '../parts';
 import { canChange, ChangeAnswer } from '../questions/change-answer';
@@ -73,6 +73,12 @@ export function RunView({ runId }: { runId: string }) {
               )}
             </StepPanel>
           )}
+          {run.state === 'DONE' && !run.steps.some(hasDrawnPicture) && (
+            <StartProcessing
+              videoId={run.videoId}
+              label="Make the missing pictures"
+            />
+          )}
           {hasEnded(run) &&
             run.state !== 'DONE' &&
             !run.steps.some(({ state }) => state === 'FAILED') && (
@@ -83,6 +89,13 @@ export function RunView({ runId }: { runId: string }) {
     </section>
   );
 }
+
+/**
+ * Whether there is one that the worker drew to show the result. It reuses the
+ * results of an older run, and only draws.
+ */
+const hasDrawnPicture = ({ stepId, pictures }: FilmStep): boolean =>
+  pictures.some((link) => link.includes(`/${stepId}/pictures/`));
 
 function headline({ state, startedAt, finishedAt }: FilmRun): string {
   const word = RUN_WORDS[state];

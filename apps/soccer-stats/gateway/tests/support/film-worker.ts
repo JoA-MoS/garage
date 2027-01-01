@@ -18,6 +18,9 @@ import { WholeSystem } from './whole-system';
 
 const run = promisify(execFile);
 
+/** What the worker draws to show a result. */
+const DRAWN = 'pictures/1.jpg';
+
 export const PANORAMA = { width: 2400, height: 600 };
 const MEANINGS = {
   c_nl: 'near left corner',
@@ -50,6 +53,8 @@ export async function startFilmWorker(system: WholeSystem) {
   const working = new Set<Promise<void>>();
   let isStopped = false;
   let ballMayEnd = false;
+  /** A minute of film. */
+  const MEASURED: Record<string, object> = { prepare: { frames: 1800 } };
 
   const draw = async (claim: Claim, name: string, ...how: string[]) => {
     const file = join(system.filmData, claim.videoId, 'artifacts', name);
@@ -157,7 +162,8 @@ export async function startFilmWorker(system: WholeSystem) {
       });
       return false;
     },
-    async ball({ lease }) {
+    async ball(claim) {
+      const { lease } = claim;
       for (let done = 0; !ballMayEnd && !isStopped; done++) {
         await worker.report(WORKER.reportProgress, {
           lease,
@@ -165,6 +171,11 @@ export async function startFilmWorker(system: WholeSystem) {
         });
         await delay(1000);
       }
+      await draw(
+        claim,
+        `ball/${DRAWN}`,
+        ...['-i', 'testsrc=size=640x360', '-frames:v', '1'],
+      );
       return true;
     },
     async halves(claim) {
@@ -207,7 +218,13 @@ export async function startFilmWorker(system: WholeSystem) {
     }
     await worker.report(WORKER.completeStep, {
       lease,
-      result: { ...RESULT, reused, warnings: [] },
+      result: {
+        ...RESULT,
+        reused,
+        warnings: [],
+        measurements: MEASURED[stepId] ?? {},
+        pictures: stepId === 'ball' ? [DRAWN] : [],
+      },
     });
   };
   const loop = async () => {
@@ -239,6 +256,8 @@ export async function startFilmWorker(system: WholeSystem) {
     /** The steps that were made, and not reused, in that order. */
     made,
     letBallEnd: () => (ballMayEnd = true),
+    /** The next time, it goes on until it may end. */
+    holdBall: () => (ballMayEnd = false),
     stop: () => {
       isStopped = true;
       return ended;

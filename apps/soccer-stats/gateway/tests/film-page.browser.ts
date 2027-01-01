@@ -29,12 +29,47 @@ const POINTS = [
   { name: 'h_f', x: 1199, y: 90 },
 ];
 
+/** Made up, and in the sea. */
+const PLACE = { lat: 12.3456, lng: 65.4321 };
+/** Of the field there, in metres. */
+const FIELD = { length: 70, width: 45 };
+/** In the order that the page asks for them: two points on each line. */
+const ON_LINES = [
+  [-35, -15],
+  [-35, 12],
+  [35, 14],
+  [35, -13],
+  [-25, -22.5],
+  [20, -22.5],
+  [-20, 22.5],
+  [28, 22.5],
+];
+const ESRI =
+  'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer';
+const TILE = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#2f6b34" stroke="#3f8f46"/></svg>`;
+
+/** How far a place so many metres east and north of PLACE is on the map. */
+function pixelsTo([east, north]: number[], zoom: number) {
+  const angle = (PLACE.lat * Math.PI) / 180;
+  const latitude = 111_132.92 - 559.82 * Math.cos(2 * angle); // metres a degree
+  const longitude = 111_412.84 * Math.cos(angle) - 93.5 * Math.cos(3 * angle);
+  const mercator = (lat: number) =>
+    Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+  const world = 256 * 2 ** zoom;
+  return {
+    x: (east / longitude / 360) * world,
+    y: (mercator(PLACE.lat) - mercator(PLACE.lat + north / latitude)) * world,
+  };
+}
+
 describe('the Film page in a browser', () => {
   let system: WholeSystem;
   let worker: Awaited<ReturnType<typeof startFilmWorker>>;
   let vite: ChildProcess;
   let browser: Browser;
   let page: Page;
+  let game: Awaited<ReturnType<typeof seedGame>>;
+  let openPage: (gameId: string) => Promise<void>;
   const errors: string[] = [];
 
   beforeAll(async () => {
@@ -42,7 +77,7 @@ describe('the Film page in a browser', () => {
       startWholeSystem(),
       chromium.launch(),
     ]);
-    const { gameId } = await seedGame(system);
+    game = await seedGame(system);
     worker = await startFilmWorker(system);
 
     const port = await freePort();
@@ -72,14 +107,17 @@ describe('the Film page in a browser', () => {
       ),
     );
 
-    page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-    page.setDefaultTimeout(WAIT_MS);
-    page.on('pageerror', (error) => errors.push(String(error)));
-    const token = system.authorizationOf(COACH_CLERK_ID).split(' ')[1];
-    await page.addInitScript((given) => Object.assign(window, given), {
-      underTest: { gameId, token },
-    });
-    await page.goto(url);
+    openPage = async (gameId) => {
+      page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      page.setDefaultTimeout(WAIT_MS);
+      page.on('pageerror', (error) => errors.push(String(error)));
+      await answerForEsri();
+      const token = system.authorizationOf(COACH_CLERK_ID).split(' ')[1];
+      await page.addInitScript((given) => Object.assign(window, given), {
+        underTest: { gameId, token },
+      });
+      await page.goto(url);
+    };
   }, 180_000);
 
   afterAll(async () => {
@@ -88,6 +126,32 @@ describe('the Film page in a browser', () => {
     // Also says what went wrong in the worker
     await worker?.stop().finally(() => system.stop());
   }, 60_000);
+
+  /** Nothing leaves this computer, and our APIs never hear of a place. */
+  const answerForEsri = async () => {
+    page.on('request', (request) => {
+      if (new URL(request.url()).hostname !== 'localhost') return;
+      const sent = `${request.url()} ${request.postData() ?? ''}`;
+      if (/12\.345|65\.432/.test(sent)) errors.push(`Told a place: ${sent}`);
+    });
+    await page.route(
+      ({ hostname }) => hostname !== 'localhost',
+      (route) => {
+        const address = route.request().url();
+        if (address.startsWith(`${ESRI}/tile/`)) {
+          return route.fulfill({ contentType: 'image/svg+xml', body: TILE });
+        }
+        if (address.startsWith(`${ESRI}?f=json`)) {
+          return route.fulfill({
+            json: { copyrightText: 'The drawn sky' },
+            headers: { 'access-control-allow-origin': '*' },
+          });
+        }
+        errors.push(`Asked ${address}`);
+        return route.abort();
+      },
+    );
+  };
 
   const button = (name: string | RegExp) =>
     page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -108,8 +172,8 @@ describe('the Film page in a browser', () => {
       return steps.length === 6 && steps.every((text) => name.test(text));
     });
 
-  it('takes a film from upload to result, and changes an answer', async () => {
-    // The upload, and the run that begins by itself
+  /** The run begins by itself. */
+  const upload = async () => {
     await page.getByLabel("Choose the game's video files").setInputFiles(
       ['first', 'second'].map((text, i) => ({
         name: `${text}.mp4`,
@@ -118,30 +182,10 @@ describe('the Film page in a browser', () => {
       })),
     );
     await button(/^Upload/).click();
+  };
 
-    /** What is smaller than a finger needs, which is 44 px. */
-    const tooSmall = () =>
-      page
-        .locator('button, select, input:not([type=file])')
-        .evaluateAll((controls) =>
-          controls
-            // The row of a checkbox is pressed, not only its box
-            .map(
-              (one) =>
-                (one.matches('[type=checkbox], [type=radio]') &&
-                  one.closest('label')) ||
-                one,
-            )
-            .map((one) => ({ one, box: one.getBoundingClientRect() }))
-            .filter(
-              ({ box }) => box.width && (box.width < 44 || box.height < 44),
-            )
-            .map(
-              ({ one, box }) => `${one.outerHTML.slice(0, 80)} ${box.height}`,
-            ),
-        );
-
-    // The field, looked at closely
+  /** Marks the field, looked at closely. */
+  const markPoints = async () => {
     await page.getByText('Click this point: near left corner').waitFor();
     const picture = page.getByAltText('The panorama');
     await until('the picture is there', async () => {
@@ -169,8 +213,67 @@ describe('the Film page in a browser', () => {
       const closer = await at();
       await page.mouse.click(closer.x, closer.y);
     }
-    await page.getByLabel('Length').fill('70');
-    await page.getByLabel('Width', { exact: true }).fill('45');
+  };
+
+  /** Clicks the lines of FIELD on the satellite photo. */
+  const measureField = async () => {
+    await button('Measure a new field').click();
+    await page
+      .getByLabel('Coordinates of the field')
+      .fill(`${PLACE.lat}, ${PLACE.lng}`);
+    await button('Go').click();
+    const map = page.getByRole('application', { name: /^Satellite photo/ });
+    await map.getByText('The drawn sky').waitFor();
+    await map.getByText('Powered by Esri').waitFor();
+    expect(await tooSmall()).toEqual([]);
+    for (let closer = 0; closer < 2; closer++) {
+      await map.getByRole('button', { name: 'Zoom in' }).click();
+      await delay(600); // it glides there
+    }
+    await map.scrollIntoViewIfNeeded();
+    const box = await map.boundingBox();
+    if (!box) throw new Error('There is no map');
+    for (const place of ON_LINES) {
+      const { x, y } = pixelsTo(place, 20);
+      await page.mouse.click(
+        box.x + box.width / 2 + x,
+        box.y + box.height / 2 + y,
+      );
+    }
+    await page.getByText('All lines are done').waitFor();
+    await button('Use this size').click();
+  };
+
+  /** What is smaller than a finger needs, which is 44 px. */
+  const tooSmall = () =>
+    page
+      .locator('button, [role=button], select, input:not([type=file])')
+      .evaluateAll((controls) =>
+        controls
+          // The row of a checkbox is pressed, not only its box
+          .map(
+            (one) =>
+              (one.matches('[type=checkbox], [type=radio]') &&
+                one.closest('label')) ||
+              one,
+          )
+          .map((one) => ({ one, box: one.getBoundingClientRect() }))
+          .filter(({ box }) => box.width && (box.width < 44 || box.height < 44))
+          .map(({ one, box }) => `${one.outerHTML.slice(0, 80)} ${box.height}`),
+      );
+
+  it('takes a film from upload to result, and changes an answer', async () => {
+    await openPage(game.gameId);
+    await upload();
+
+    await measureField();
+    const length = Number(await page.getByLabel('Length').inputValue());
+    expect(Math.abs(length / FIELD.length - 1)).toBeLessThan(0.01);
+    await button('Save this field for next time').click();
+    await page.getByLabel('Name of the field').fill('Made-up Park');
+    await button('Save').click();
+    await page.getByText('Made-up Park', { exact: true }).waitFor();
+    await markPoints();
     expect(await tooSmall()).toEqual([]);
     await button('Done').click();
 
@@ -196,14 +299,18 @@ describe('the Film page in a browser', () => {
     await kit(1).selectOption('Their players');
     await button('Send').click();
 
-    const [{ marks, ...field }] = answersTo('field') as [
-      { marks: Record<string, { x: number; y: number }> },
+    const [{ marks, length_m, width_m, ...field }] = answersTo('field') as [
+      {
+        marks: Record<string, { x: number; y: number }>;
+        length_m: number;
+        width_m: number;
+      },
     ];
     expect(field).toEqual({
-      length_m: 70,
-      width_m: 45,
       snap_lines: ['touchlines', 'goal_lines', 'halfway'],
     });
+    expect(Math.abs(length_m / FIELD.length - 1)).toBeLessThan(0.01);
+    expect(Math.abs(width_m / FIELD.width - 1)).toBeLessThan(0.01);
     expect(Object.keys(marks).sort()).toEqual(
       POINTS.map(({ name }) => name).sort(),
     );
@@ -256,6 +363,14 @@ describe('the Film page in a browser', () => {
     await page.reload();
     await stepsDone(/Done/);
 
+    // What the worker drew of a result
+    await button(/^The ball/).click();
+    const drawn = page.getByAltText('The ball, picture 1');
+    await until('the drawn picture', () =>
+      drawn.evaluate((image: HTMLImageElement) => image.naturalWidth === 640),
+    );
+    expect(await button('Make the missing pictures').count()).toBe(0);
+
     // Another half-time, and only what depends on it runs again
     const before = worker.made.length;
     await button(/^The halves/).click();
@@ -275,4 +390,29 @@ describe('the Film page in a browser', () => {
 
     expect(errors).toEqual([]);
   }, 180_000);
+
+  it('knows the field and the usual times in the next game', async () => {
+    await page.close();
+    worker.holdBall();
+    await openPage(await game.addAnother());
+    await upload();
+
+    await until('the time left', async () =>
+      / left/.test((await button(/^The ball/).textContent()) ?? ''),
+    );
+    await page.getByText('Which field was this game on?').waitFor();
+    expect(await tooSmall()).toEqual([]);
+    await page
+      .getByRole('listitem', { name: 'Made-up Park' })
+      .getByRole('button', { name: 'Use this field' })
+      .click();
+    await markPoints();
+    await button('Done').click();
+
+    await until('the answer', () => answersTo('field').length === 2);
+    const [first, second] = answersTo('field');
+    expect({ ...second, marks: null }).toEqual({ ...first, marks: null });
+    worker.letBallEnd();
+    expect(errors).toEqual([]);
+  }, 120_000);
 });

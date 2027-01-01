@@ -131,7 +131,7 @@ export default function SatelliteMap(props: SatelliteMapProps) {
         ref={holder}
         role="application"
         aria-label="Satellite photo. Arrow keys move it, Enter places a point in its middle."
-        className="peer isolate h-[28rem] w-full rounded-md"
+        className="peer isolate h-[28rem] w-full rounded-md [&_.leaflet-bar_a]:!h-11 [&_.leaflet-bar_a]:!w-11 [&_.leaflet-bar_a]:!leading-[2.75rem]"
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.target !== holder.current) return;
           event.preventDefault();
