@@ -80,7 +80,11 @@ function OneQuestion({ question, video, onAnswer, onFilmFailed }: Props) {
         <p>This page can&apos;t answer this question yet.</p>
       )}
       {error !== undefined && <Problem>{filmMessage(error)}</Problem>}
-      {isSent && <p role="status">Sent. The worker is looking at it.</p>}
+      {isSent && (
+        <p role="status">
+          Sent. The worker goes on with it as soon as it is free.
+        </p>
+      )}
     </div>
   );
 }

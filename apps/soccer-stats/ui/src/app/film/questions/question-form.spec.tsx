@@ -53,19 +53,29 @@ describe('answering a question', () => {
     const { onAnswer, change } = show(halves());
     send();
     expect(
-      await screen.findByText('Sent. The worker is looking at it.'),
+      await screen.findByText(
+        'Sent. The worker goes on with it as soon as it is free.',
+      ),
     ).toBeTruthy();
     expect(onAnswer).toHaveBeenCalledTimes(1);
     expect(time().matches(':disabled')).toBe(true);
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
 
     change(halves({ answeredAt: '2030-01-02T11:30:00Z' }));
-    expect(screen.getByText('Sent. The worker is looking at it.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Sent. The worker goes on with it as soon as it is free.',
+      ),
+    ).toBeTruthy();
   });
 
   it('is closed if it was answered before the page was opened', () => {
     show(halves({ answeredAt: '2030-01-02T11:30:00Z' }));
-    expect(screen.getByText('Sent. The worker is looking at it.')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Sent. The worker goes on with it as soon as it is free.',
+      ),
+    ).toBeTruthy();
     expect(time().matches(':disabled')).toBe(true);
   });
 

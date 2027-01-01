@@ -286,7 +286,7 @@ uploads.get(videoId: string): UploadState | null;
 - Answers, as `video_worker/answers.py` reads them: `{ halftime_s: number | null, one_half: boolean, us_defends_first: 'left' | 'right' }`, and `{ names?: Record<string, string | null>, split?: number, unsplit?: number }`.
 
 - [ ] **Step 1: Write the failing tests for every form:**
-  - After sending, the form is closed to input and says "Sent. The worker is looking at it." It never says more until the step has changed.
+  - After sending, the form is closed to input and says "Sent. The worker goes on with it as soon as it is free." It never says more until the step has changed.
   - `QUESTION_CLOSED` shows that it was already answered, and loads the run again. Any other error keeps what was entered.
   - A new question of the same step (another `id`) shows its message and starts from its own proposal. A live update with the same `id` changes nothing in the form.
   - An unknown kind says "This page can't answer this question yet." with the worker's message.

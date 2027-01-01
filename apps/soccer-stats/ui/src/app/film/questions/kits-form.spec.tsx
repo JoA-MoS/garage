@@ -173,4 +173,33 @@ describe('the question about the kits', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Undo/ }));
     expect(onSend).toHaveBeenCalledWith({ unsplit: 1, names: { '0': 'us' } });
   });
+
+  it('says that a few wrong pictures do not matter', () => {
+    show();
+    expect(
+      screen.getByText(/A few wrong pictures in a group don't matter/),
+    ).toBeTruthy();
+  });
+
+  it('says what it does once a split is sent, and shows no split as pressed', () => {
+    const question = aQuestion('name_groups', {
+      details: { ...details, splits: [1] },
+      proposed: {},
+    });
+    const { rerender } = render(
+      <KitsForm question={question} onSend={vi.fn()} />,
+    );
+    fireEvent.click(splitButton(0));
+    rerender(<KitsForm question={question} onSend={vi.fn()} isSent />);
+    expect(
+      screen.getByText(
+        'Only group 0 is being split. Then you are asked again.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toEqual([]);
+
+    rerender(<KitsForm question={question} onSend={vi.fn()} />); // not sent after all
+    expect(screen.queryByText(/is being split/)).toBeNull();
+    expect(splitButton(0)).toBeTruthy();
+  });
 });

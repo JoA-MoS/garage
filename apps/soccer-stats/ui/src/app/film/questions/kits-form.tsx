@@ -56,6 +56,7 @@ export function KitsForm({
 }) {
   const { groups, missing, splits } = question.details as Details;
   const [names, setNames] = useState(() => chosenAlready(question));
+  const [splitting, setSplitting] = useState<number>();
   const isOpen = (id: number) => names[id] === undefined;
   const open = missing.filter(isOpen);
   const lastSplit = splits.at(-1);
@@ -80,34 +81,46 @@ export function KitsForm({
           name="The groups of colours"
         />
       ))}
+      <p className="max-w-prose text-sm text-gray-600">
+        Choose who most of the people in each group are. A few wrong pictures in
+        a group don&apos;t matter. Split a group only if it mixes two kits.
+      </p>
       {groups.map((group) => (
         <GroupRow
           key={group.id}
           group={group}
           means={names[group.id]}
+          isSent={isSent}
           onChoose={(means) => {
             const next = { ...names };
             if (means === undefined) delete next[group.id];
             else next[group.id] = means;
             setNames(next);
           }}
-          onSplit={() => change({ split: group.id }, [group.id])}
+          onSplit={() => {
+            setSplitting(group.id);
+            change({ split: group.id }, [group.id]);
+          }}
         />
       ))}
-      {lastSplit !== undefined && (
+      {!isSent && lastSplit !== undefined && (
         <Button
-          onClick={() =>
+          onClick={() => {
+            setSplitting(undefined);
             // The newest group is the part that the split has made
             change({ unsplit: lastSplit }, [
               lastSplit,
               Math.max(...groups.map(({ id }) => id)),
-            ])
-          }
+            ]);
+          }}
         >
           Undo the split of group {lastSplit}
         </Button>
       )}
-      {open.length > 0 && (
+      {isSent && splitting !== undefined && (
+        <p>Only group {splitting} is being split. Then you are asked again.</p>
+      )}
+      {!isSent && open.length > 0 && (
         <p className="text-sm text-gray-600">
           Still to choose: {open.map((id) => `group ${id}`).join(', ')}
         </p>
@@ -116,7 +129,10 @@ export function KitsForm({
         <Button
           look="main"
           disabled={open.length > 0 || !Object.keys(names).length}
-          onClick={() => onSend({ names })}
+          onClick={() => {
+            setSplitting(undefined);
+            onSend({ names });
+          }}
         >
           Send
         </Button>
@@ -130,11 +146,13 @@ const MIXED = 'mixed';
 function GroupRow({
   group: { id, share, tracks },
   means,
+  isSent,
   onChoose,
   onSplit,
 }: {
   group: Group;
   means: string | null | undefined;
+  isSent?: boolean;
   onChoose: (means: string | null | undefined) => void;
   onSplit: () => void;
 }) {
@@ -164,9 +182,12 @@ function GroupRow({
             </option>
           ))}
         </select>
-        <Button disabled={tracks < 2} onClick={onSplit}>
-          These are two kinds of people
-        </Button>
+        {/* Greyed out in every group, they would all look pressed */}
+        {!isSent && (
+          <Button disabled={tracks < 2} onClick={onSplit}>
+            These are two kinds of people
+          </Button>
+        )}
       </div>
     </fieldset>
   );
