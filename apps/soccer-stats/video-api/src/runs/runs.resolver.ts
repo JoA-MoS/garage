@@ -222,12 +222,13 @@ function describe(step: StepRun): RunStepType {
 
 /** The names of those that a finished step has made. */
 function picturesOf(
-  { state, outputs }: StepRun,
+  { state, outputs, pictures: drawn }: StepRun,
   pictures: string[] = [],
 ): string[] {
   if (![StepState.DONE, StepState.REUSED].includes(state)) return [];
   const made = Array.isArray(outputs) ? outputs : [];
-  return pictures.filter((name) =>
-    made.some((output) => output?.name === name),
-  );
+  return [
+    ...pictures.filter((name) => made.some((output) => output?.name === name)),
+    ...drawn,
+  ];
 }

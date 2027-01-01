@@ -371,6 +371,46 @@ describe('runs', () => {
         },
       );
 
+      it.each([false, true])(
+        'drawn of the result come after those, reused or not (%s)',
+        async (reused) => {
+          const { videoId, id, lease } = await running();
+          await api.worker(WORKER.completeStep, {
+            lease,
+            result: {
+              ...withSheet,
+              reused,
+              pictures: ['pictures/1.jpg', 'pictures/2.jpg'],
+            },
+          });
+
+          const { steps } = await read(id);
+          expect(steps[0].pictures).toEqual(
+            ['a/sheet.jpg', 'a/pictures/1.jpg', 'a/pictures/2.jpg'].map(
+              (path) =>
+                expect.stringContaining(`/film/media/${videoId}/${path}?`),
+            ),
+          );
+        },
+      );
+
+      it.each([
+        'pictures/made.json',
+        'pictures/0.jpg',
+        'pictures/../out.json',
+        '../b/pictures/1.jpg',
+        'sheet.jpg',
+      ])('are refused under another name: %s', async (name) => {
+        const { id, lease } = await running();
+        expect(
+          await api.worker(WORKER.completeStep, {
+            lease,
+            result: { ...withSheet, reused: false, pictures: [name] },
+          }),
+        ).toMatchObject(refusedWith('BAD_USER_INPUT'));
+        expect((await read(id)).steps[0].state).toBe('RUNNING');
+      });
+
       it('of a failed step are none', async () => {
         const { id, lease } = await running();
         await api.worker(WORKER.failStep, { lease, error: 'No field' });

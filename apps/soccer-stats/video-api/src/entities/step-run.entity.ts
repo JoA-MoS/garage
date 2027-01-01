@@ -73,6 +73,10 @@ export class StepRun extends BaseEntity {
   @Column('text', { array: true, default: () => "'{}'" })
   warnings: string[];
 
+  /** Made to show the result, besides those among its outputs. */
+  @Column('text', { array: true, default: () => "'{}'" })
+  pictures: string[];
+
   @Column('text', { nullable: true })
   error: string | null;
 

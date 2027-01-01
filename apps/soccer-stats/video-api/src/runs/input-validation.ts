@@ -107,6 +107,13 @@ export function assertMeasurements(given: unknown): void {
   }
 }
 
+/** Of the pictures that were made to show a result. */
+export function assertDrawn(pictures: string[]): void {
+  if (!pictures.every((name) => /^pictures\/[1-9]\d*\.jpg$/.test(name))) {
+    throw new InputError(['pictures: must be like "pictures/1.jpg"']);
+  }
+}
+
 export function assertQuestion(question: {
   kind: string;
   message: string;

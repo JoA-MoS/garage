@@ -142,4 +142,11 @@ export class StepResult {
 
   @Field(() => [String])
   warnings: string[];
+
+  @Field(() => [String], {
+    defaultValue: [],
+    description:
+      'Made to show the result, not among `outputs`: "pictures/<number>.jpg"',
+  })
+  pictures: string[];
 }

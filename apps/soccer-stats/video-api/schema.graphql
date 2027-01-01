@@ -393,6 +393,10 @@ input StepResult @inaccessible {
   """
   measurements: JSON!
   warnings: [String!]!
+  """
+  Made to show the result, not among `outputs`: "pictures/<number>.jpg"
+  """
+  pictures: [String!]! = []
 }
 
 enum StepState {

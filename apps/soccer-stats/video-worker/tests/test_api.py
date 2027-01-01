@@ -154,13 +154,14 @@ def test_a_result():
     api, requests = answering(ok(completeStep=True))
     outputs = {"out\udfff.txt": Output("sha", 5_000_000_000)}
     record = Record("key", "a", 1, "", "", outputs, {"x": 1.5, "y": float("nan")}, ["w\0arn"])
-    api.complete_step("l", record, reused=True)
+    api.complete_step("l", record, True, ["pictures/1.jpg"], ["No picture."])
     assert sent(requests[0])["result"] == {
         "reused": True,
         "cacheKey": "key",
         "outputs": [{"name": "out\ufffd.txt", "size": 5_000_000_000}],
         "measurements": {"x": 1.5, "y": None},
-        "warnings": ["warn"],
+        "warnings": ["warn", "No picture."],
+        "pictures": ["pictures/1.jpg"],
     }
 
 

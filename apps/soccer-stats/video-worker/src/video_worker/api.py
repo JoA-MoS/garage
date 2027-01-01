@@ -6,6 +6,7 @@ Errors say what kind of thing went wrong, never what was sent, for they go into 
 import json
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -147,7 +148,14 @@ class VideoApi:
             },
         )
 
-    def complete_step(self, lease: str, record: Record, reused: bool) -> None:
+    def complete_step(
+        self,
+        lease: str,
+        record: Record,
+        reused: bool,
+        pictures: Iterable[str] = (),
+        warnings: Iterable[str] = (),  # besides those of the result
+    ) -> None:
         self._call(
             COMPLETE_STEP,
             lease=lease,
@@ -158,7 +166,8 @@ class VideoApi:
                     {"name": name, "size": output.size} for name, output in record.outputs.items()
                 ],
                 "measurements": record.measurements,
-                "warnings": record.warnings,
+                "warnings": [*record.warnings, *warnings],
+                "pictures": list(pictures),
             },
         )
 

@@ -17,9 +17,9 @@ export const FILM_EXTENSIONS = ['mp4', 'mov', 'mkv'];
 
 const PART = new RegExp(`^part-[1-9]\\d*\\.(${FILM_EXTENSIONS.join('|')})$`);
 // The names that the worker allows for its steps and their files
-const RESULT = /^[a-z][a-z0-9_]*\/(question\/)?([\w-][\w.-]*)$/;
+const RESULT = /^[a-z][a-z0-9_]*\/(question\/|pictures\/)?([\w-][\w.-]*)$/;
 /** The worker's own notes. An error text can quote a game's settings. */
-const NOTES = ['done.json', 'error.txt', 'question.json'];
+const NOTES = ['done.json', 'error.txt', 'question.json', 'made.json'];
 
 export const isVideoId = isUuid;
 
@@ -30,6 +30,7 @@ export const isVideoId = isUuid;
  *     <videoId>/part-<n>.<ext>                     a source
  *     <videoId>/artifacts/<step>/<file>            a result
  *     <videoId>/artifacts/<step>/question/<file>   a picture for a question
+ *     <videoId>/artifacts/<step>/pictures/<file>   a picture of the result
  */
 @Injectable()
 export class FilmFiles implements OnModuleInit {
@@ -59,7 +60,7 @@ export class FilmFiles implements OnModuleInit {
     return bavail * bsize;
   }
 
-  /** The file for "part-<n>.<ext>", "<step>/<file>" or "<step>/question/<file>". */
+  /** The file for "part-<n>.<ext>", or "<step>/<file>" with "question/" or "pictures/". */
   async find(videoId: string, path: string): Promise<string | null> {
     const place = placeOf(path);
     if (!isVideoId(videoId) || !place) return null;

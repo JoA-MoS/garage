@@ -20,6 +20,7 @@ import { assertValidSettings } from '../videos/settings-validation';
 import { fixedSettings, SettingsService } from '../videos/settings.service';
 
 import {
+  assertDrawn,
   assertManifest,
   assertMeasurements,
   assertObject,
@@ -85,7 +86,7 @@ export type NewQuestion = Pick<
 
 export type StepResult = Pick<
   StepRun,
-  'cacheKey' | 'outputs' | 'measurements' | 'warnings'
+  'cacheKey' | 'outputs' | 'measurements' | 'warnings' | 'pictures'
 > & { reused: boolean };
 
 /** What a report is about. Its run is locked. */
@@ -208,11 +209,12 @@ export class QueueService {
   /** @throws InputError */
   async complete(
     lease: string,
-    { reused, cacheKey, outputs, measurements, warnings }: StepResult,
+    { reused, cacheKey, outputs, measurements, warnings, pictures }: StepResult,
   ): Promise<void> {
     assertTexts({ cacheKey: cacheKey ?? '', warnings });
     assertOutputs(outputs);
     assertMeasurements(measurements);
+    assertDrawn(pictures);
     return this.report(lease, async ({ manager, step }) => {
       await endLease(manager, step, {
         state: reused ? StepState.REUSED : StepState.DONE,
@@ -220,6 +222,7 @@ export class QueueService {
         outputs: outputs as QueryDeepPartialEntity<StepRun>['outputs'],
         measurements,
         warnings,
+        pictures,
         finishedAt: NOW,
       });
       await settle(manager, step.runId);

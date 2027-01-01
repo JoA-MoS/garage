@@ -2,7 +2,7 @@
 
 The calling thread does everything but the steps' own work: only it calls the API, changes storage,
 and changes `_Worker` and `_Held`. Each running step has a thread, which does `StepJob.work` and
-sets `_Held.progress`, nothing else. So nothing needs a lock.
+sets `_Held.progress`, or `Drawing.work`, nothing else. So nothing needs a lock.
 
 A slow API cannot cost a running step its lease of 60 s: heartbeats are looked at before every
 other call, and a call ends within about 15 s. The slowest case is 10 s, another call, and the
@@ -10,6 +10,9 @@ other step's heartbeat.
 
 Whatever ends a lease is a call kept in `_Held.send`, repeated until the API has answered it. By
 then the step's result is stored, so if the lease was lost meanwhile, the next try finds it.
+
+Between storing a result and reporting it, its pictures are drawn, in another thread. That may take
+DRAW_S at most, and nothing that goes wrong there harms the result.
 
 While the API is away, everything waits. An error inside the API (ApiFault) may concern one step
 only, so only that call waits. If the step's heartbeats go through and its report never does, the
@@ -24,7 +27,7 @@ import threading
 import time
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager, suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 
@@ -40,6 +43,7 @@ from video_worker.api import (
     WrongToken,
 )
 from video_worker.execute import Finished, StepJob, describe, records_of
+from video_worker.pictures import DRAW_S, Drawing
 from video_worker.runner import CANCEL_WAIT_S, WORKERS, WORKERS_BESIDE_ANOTHER_STEP
 from video_worker.steps import Cancelled, Progress, Step, in_order, manifest
 from video_worker.storage import GameBusy, LocalStorage
@@ -99,7 +103,13 @@ class _Held:
     step: Step | None = None  # None: not in this pipeline
     game: _Game | None = None  # while it runs
     job: StepJob | None = None  # these two from its start until its result is stored
-    thread: threading.Thread | None = None
+    thread: threading.Thread | None = None  # that of the job, or of the drawing
+    settings: GameSettings | None = None  # that it runs with
+    finished: Finished | None = None  # its stored result, while that is drawn
+    drawing: Drawing | None = None  # likewise
+    draw_until: float = 0.0
+    pictures: list[str] = field(default_factory=list)  # to report
+    no_picture: list[str] = field(default_factory=list)  # a warning why there are none
     progress: Progress | None = None  # the latest; set by the step's thread
     beaten: tuple[float, float] = (0.0, 0.0)  # the last heartbeat that went through, by both clocks
     due: bool = False  # send a heartbeat now, whatever the clocks say
@@ -141,7 +151,9 @@ class _Worker:
     def turn(self) -> bool:
         """What is due now. At most one call besides heartbeats; True if there may be another."""
         for held in list(self.held):
-            if held.thread is not None and not held.thread.is_alive():
+            if held.thread is None:
+                continue
+            if not held.thread.is_alive() or self._draws_too_long(held):
                 self._guarded(held, self._settle)
         if self.clock.monotonic() < self.retry_at:
             return False
@@ -194,10 +206,12 @@ class _Worker:
         held.send_at, held.faults = 0.0, 0
         if held.job is not None:
             held.job.cancel()
+        self._stop_drawing(held)
 
     def _lose(self, held: _Held) -> None:
         log.warning("Lost the lease of %s", held)
         held.lost = True
+        self._stop_drawing(held)
         if held.thread is None:
             self._drop(held)
         elif held.thread.is_alive():
@@ -360,7 +374,7 @@ class _Worker:
 
     def _start(self, held: _Held, settings: GameSettings) -> None:
         try:
-            held.game = self._enter(settings.game_id)
+            held.game, held.settings = self._enter(settings.game_id), settings
         except GameBusy:
             log.warning("Another program is working on the game of %s. Trying later", held)
             self.busy_until = self.clock.monotonic() + BUSY_S
@@ -373,8 +387,7 @@ class _Worker:
             self._leave(held)
             raise
         if finished is not None:
-            self._leave(held)
-            self._report(held, finished)
+            self._show(held, finished)
 
     def _run(self, held: _Held, settings: GameSettings, game: _Game) -> Finished | None:
         """Start its thread, or tell how it ended without one."""
@@ -408,20 +421,82 @@ class _Worker:
         return None
 
     def _settle(self, held: _Held) -> None:
-        """Store what came of a step whose thread has ended."""
+        """Store what came of a step whose thread has ended, or of drawing its result."""
+        if held.drawing is not None:
+            self._settle_drawing(held)
+            return
         job, held.job, held.thread = held.job, None, None
         try:
             finished = job.publish()
         except Cancelled:
             finished = None
-        finally:
+        except BaseException:
             self._leave(held)
+            raise
         if finished is not None and finished.record is not None:
             self.unreported.add(self._key(held))
-        if held.lost:
-            self._drop(held)
-        elif held.send is None:
+        if held.lost or held.send is not None:
+            self._leave(held)
+            if held.lost:
+                self._drop(held)
+        else:
+            self._show(held, finished)
+
+    # Its pictures
+
+    def _show(self, held: _Held, finished: Finished) -> None:
+        """Report how the step ended; a result only once there are pictures of it."""
+        try:
+            waits = finished.record is not None and self._draw(held, finished)
+        except BaseException:
+            self._leave(held)
+            raise
+        if not waits:
+            self._leave(held)
             self._report(held, finished)
+
+    def _draw(self, held: _Held, finished: Finished) -> bool:
+        """Whether a thread draws now. If not, `held.pictures` is right already."""
+        game = held.game
+        drawing = Drawing(held.step, finished.record, game.storage, held.settings, game.folder)
+        kept = drawing.kept()
+        if kept is not None:
+            held.pictures = kept
+            return False
+        name = f"step {held.step.id}, its pictures"
+        thread = threading.Thread(target=drawing.work, name=name, daemon=True)
+        try:
+            thread.start()
+        except Exception:  # noqa: BLE001 - the result is good without pictures
+            held.pictures, warning = drawing.give_up()
+            held.no_picture = [warning]
+            return False
+        held.finished, held.drawing, held.thread = finished, drawing, thread
+        held.draw_until = self.clock.monotonic() + DRAW_S
+        return True
+
+    def _draws_too_long(self, held: _Held) -> bool:
+        return held.drawing is not None and self.clock.monotonic() >= held.draw_until
+
+    def _settle_drawing(self, held: _Held) -> None:
+        """Report the result, with the pictures if they are ready."""
+        end = held.drawing.give_up if held.thread.is_alive() else held.drawing.publish
+        finished, held.finished = held.finished, None
+        held.drawing = held.thread = None
+        try:
+            held.pictures, warning = end()
+        finally:
+            self._leave(held)
+        held.no_picture = [warning] if warning else []
+        self._report(held, finished)
+
+    def _stop_drawing(self, held: _Held) -> None:
+        if held.drawing is not None:
+            held.drawing.give_up()
+            held.finished = held.drawing = held.thread = None
+            self._leave(held)
+
+    # Its report
 
     def _report(self, held: _Held, finished: Finished) -> None:
         if finished.error is not None:
@@ -439,7 +514,9 @@ class _Worker:
             held.send = partial(self._complete, held, finished)
 
     def _complete(self, held: _Held, finished: Finished) -> None:
-        self.api.complete_step(held.lease, finished.record, finished.reused)
+        self.api.complete_step(
+            held.lease, finished.record, finished.reused, held.pictures, held.no_picture
+        )
         self.unreported.discard(self._key(held))
 
     @staticmethod
@@ -471,6 +548,8 @@ class _Worker:
         """Stop the steps, free the games, then report or give back each step, trying once."""
         for held in list(self.held):
             if held.thread is not None and not held.thread.is_alive():
+                self._try(held, self._settle)
+            if held.drawing is not None:  # its result must not be lost
                 self._try(held, self._settle)
         for held in self.held:
             if held.job is not None:

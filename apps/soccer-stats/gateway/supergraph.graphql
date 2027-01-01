@@ -2197,4 +2197,8 @@ input StepResult @join__type(graph: VIDEO) @inaccessible {
   """
   measurements: JSON!
   warnings: [String!]!
+  """
+  Made to show the result, not among `outputs`: "pictures/<number>.jpg"
+  """
+  pictures: [String!]! = []
 }

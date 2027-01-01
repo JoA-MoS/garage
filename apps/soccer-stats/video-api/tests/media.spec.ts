@@ -38,6 +38,8 @@ describe('media', () => {
       await writeFile(join(step, name), 'secret');
     }
     await writeFile(join(step, 'question/question.json'), 'secret');
+    await mkdir(join(step, 'pictures'));
+    await writeFile(join(step, 'pictures/1.jpg'), 'drawn');
   }, 120_000);
   afterAll(() => api?.stop());
 
@@ -67,6 +69,7 @@ describe('media', () => {
     for (const [path, content] of [
       ['field/check.jpg', 'check'],
       ['field/question/panorama.jpg', 'panorama'],
+      ['field/pictures/1.jpg', 'drawn'],
     ]) {
       expect(await (await read(mediaLink(videoId, path))).text()).toBe(content);
     }
