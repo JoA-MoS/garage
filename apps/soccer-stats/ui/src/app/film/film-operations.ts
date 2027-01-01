@@ -30,6 +30,7 @@ export const FilmStepFragment = graphql(`
       note
     }
     duration
+    expectedSeconds
     warnings
     error
     pictures

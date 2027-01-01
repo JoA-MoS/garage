@@ -1375,6 +1375,8 @@ export type RunStep = {
   /** Seconds that its last try took, once it has ended */
   duration?: Maybe<Scalars['Float']['output']>;
   error?: Maybe<Scalars['String']['output']>;
+  /** Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet. */
+  expectedSeconds?: Maybe<Scalars['Float']['output']>;
   /** Of this step in this run */
   id: Scalars['ID']['output'];
   label: Scalars['String']['output'];
@@ -1912,6 +1914,7 @@ export type FilmStepFragment = {
   needs: Array<string>;
   state: StepState;
   duration?: number | null;
+  expectedSeconds?: number | null;
   warnings: Array<string>;
   error?: string | null;
   pictures: Array<string>;
@@ -1954,6 +1957,7 @@ export type FilmRunFragment = {
     needs: Array<string>;
     state: StepState;
     duration?: number | null;
+    expectedSeconds?: number | null;
     warnings: Array<string>;
     error?: string | null;
     pictures: Array<string>;
@@ -2129,6 +2133,7 @@ export type FilmRunQuery = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2179,6 +2184,7 @@ export type FilmRunUpdatedSubscription = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2292,6 +2298,7 @@ export type FilmStartRunMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2342,6 +2349,7 @@ export type FilmCancelRunMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2393,6 +2401,7 @@ export type FilmRerunFromMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2444,6 +2453,7 @@ export type FilmAskAgainMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2495,6 +2505,7 @@ export type FilmAnswerQuestionMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2580,6 +2591,7 @@ export const FilmStepFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -2711,6 +2723,7 @@ export const FilmRunFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -3261,6 +3274,7 @@ export const FilmRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -3413,6 +3427,7 @@ export const FilmRunUpdatedDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -3867,6 +3882,7 @@ export const FilmStartRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4022,6 +4038,7 @@ export const FilmCancelRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4199,6 +4216,7 @@ export const FilmRerunFromDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4376,6 +4394,7 @@ export const FilmAskAgainDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4550,6 +4569,7 @@ export const FilmAnswerQuestionDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },

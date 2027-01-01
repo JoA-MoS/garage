@@ -15,7 +15,7 @@ import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/
  */
 type Documents = {
   '\n  fragment FilmQuestion on Question {\n    id\n    kind\n    message\n    pictures\n    details\n    proposed\n    previous\n    answer\n    answeredAt\n  }\n': typeof types.FilmQuestionFragmentDoc;
-  '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n': typeof types.FilmStepFragmentDoc;
+  '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    expectedSeconds\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n': typeof types.FilmStepFragmentDoc;
   '\n  fragment FilmRun on Run {\n    id\n    videoId\n    state\n    createdAt\n    startedAt\n    finishedAt\n    waitingForWorker\n    steps {\n      ...FilmStep\n    }\n  }\n': typeof types.FilmRunFragmentDoc;
   '\n  fragment FilmVideo on Video {\n    id\n    gameId\n    teamId\n    state\n    createdAt\n    film\n    files {\n      size\n      uploaded\n    }\n    settings {\n      version\n      document\n    }\n    runs {\n      id\n      state\n      createdAt\n    }\n  }\n': typeof types.FilmVideoFragmentDoc;
   '\n  query FilmPage($gameId: ID!) {\n    game(id: $gameId) {\n      id\n      name\n      teams {\n        id\n        team {\n          id\n          name\n        }\n      }\n      videos {\n        ...FilmVideo\n      }\n    }\n    myTeamMemberships {\n      ...FilmMembership\n    }\n  }\n': typeof types.FilmPageDocument;
@@ -36,7 +36,7 @@ type Documents = {
 const documents: Documents = {
   '\n  fragment FilmQuestion on Question {\n    id\n    kind\n    message\n    pictures\n    details\n    proposed\n    previous\n    answer\n    answeredAt\n  }\n':
     types.FilmQuestionFragmentDoc,
-  '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n':
+  '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    expectedSeconds\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n':
     types.FilmStepFragmentDoc,
   '\n  fragment FilmRun on Run {\n    id\n    videoId\n    state\n    createdAt\n    startedAt\n    finishedAt\n    waitingForWorker\n    steps {\n      ...FilmStep\n    }\n  }\n':
     types.FilmRunFragmentDoc,
@@ -96,8 +96,8 @@ export function graphql(
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(
-  source: '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n',
-): (typeof documents)['\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n'];
+  source: '\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    expectedSeconds\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n',
+): (typeof documents)['\n  fragment FilmStep on RunStep {\n    id\n    stepId\n    label\n    description\n    needs\n    state\n    progress {\n      done\n      total\n      note\n    }\n    duration\n    expectedSeconds\n    warnings\n    error\n    pictures\n    measurements\n    question {\n      ...FilmQuestion\n    }\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

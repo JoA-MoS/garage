@@ -1395,6 +1395,8 @@ export type RunStep = {
   /** Seconds that its last try took, once it has ended */
   duration?: Maybe<Scalars['Float']['output']>;
   error?: Maybe<Scalars['String']['output']>;
+  /** Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet. */
+  expectedSeconds?: Maybe<Scalars['Float']['output']>;
   /** Of this step in this run */
   id: Scalars['ID']['output'];
   label: Scalars['String']['output'];

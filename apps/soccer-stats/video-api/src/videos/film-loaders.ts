@@ -10,6 +10,7 @@ import {
   Video,
   Worker,
 } from '../entities';
+import { secondsPerMinute } from '../runs/expected-time';
 
 /** How long after its last call a worker still counts as there. */
 const SEEN_SECONDS = 60;
@@ -87,6 +88,12 @@ export class FilmLoaders {
       order: { createdAt: 'DESC', id: 'ASC' },
     });
     return (id) => found.filter(({ videoId }) => videoId === id);
+  });
+
+  /** By `timingKey`: seconds for a minute of film, or null if never timed. */
+  readonly pace = batch<string, number | null>(async (keys) => {
+    const found = await secondsPerMinute(this.dataSource.manager, keys);
+    return (key) => found.get(key) ?? null;
   });
 
   private readonly workerSeen = batch<'any', boolean>(async () => {

@@ -354,6 +354,10 @@ type RunStep {
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
+  """
+  Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet.
+  """
+  expectedSeconds: Float
 }
 
 directive @shareable repeatable on OBJECT | FIELD_DEFINITION

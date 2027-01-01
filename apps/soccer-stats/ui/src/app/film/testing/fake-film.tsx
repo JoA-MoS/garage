@@ -129,6 +129,7 @@ export const aStep = (
   state: 'WAITING',
   progress: null,
   duration: null,
+  expectedSeconds: null,
   warnings: [],
   error: null,
   pictures: [],

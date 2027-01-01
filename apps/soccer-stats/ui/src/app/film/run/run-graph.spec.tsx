@@ -186,6 +186,16 @@ describe('the pipeline on the Film page', () => {
     expect(panel.getByText(/3 min/)).toBeTruthy();
   });
 
+  it('says how long a step still needs, in its box and its panel', async () => {
+    await showStep({
+      state: 'RUNNING',
+      progress: progress(50, 100, 'frames'),
+      expectedSeconds: 600,
+    });
+    expect(button(/Find the ball.*50%.*about 5 min left/)).toBeTruthy();
+    expect(open().getByText(/about 5 min left/)).toBeTruthy();
+  });
+
   it('says how to start the processing computer', async () => {
     await show(aRun({ waitingForWorker: true }));
     expect(

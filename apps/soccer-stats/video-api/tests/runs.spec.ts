@@ -302,6 +302,7 @@ describe('runs', () => {
           state: 'RUNNING',
           progress: null,
           duration: null,
+          expectedSeconds: null,
           warnings: [],
           error: null,
           pictures: [],
@@ -419,6 +420,100 @@ describe('runs', () => {
           state: 'FAILED',
           pictures: [],
         });
+      });
+    });
+
+    describe('expected time', () => {
+      const MINUTE = 1800; // frames
+      const STEPS = [step('prepare'), step('a', ['prepare'])];
+
+      /** A run whose steps end, with `a` after this many seconds. */
+      const finished = async (
+        seconds: number,
+        frames: number | null,
+        { state = 'DONE', steps = STEPS } = {},
+      ) => {
+        const workerId = await register(...steps);
+        const { id } = await start(await api.readyVideo());
+        const first = await claim(workerId);
+        await api.worker(WORKER.completeStep, {
+          lease: first.lease,
+          result: { ...RESULT, measurements: frames ? { frames } : {} },
+        });
+        await complete((await claim(workerId)).lease);
+        await api.database.query(
+          `UPDATE step_runs SET state = $2,
+             "startedAt" = "finishedAt" - $3 * interval '1 second'
+           WHERE "runId" = $1 AND "stepId" = 'a'`,
+          [id, state, seconds],
+        );
+      };
+      /** Of `a`, in a new run of a film of two minutes. */
+      const expected = async (frames = 2 * MINUTE, steps = STEPS) => {
+        const workerId = await register(...steps);
+        const { id } = await start(await api.readyVideo());
+        const { lease } = await claim(workerId);
+        const before = (await read(id)).steps[1].expectedSeconds;
+        await api.worker(WORKER.completeStep, {
+          lease,
+          result: { ...RESULT, measurements: { frames } },
+        });
+        const after = (await read(id)).steps[1].expectedSeconds;
+        await cancel(id);
+        return { before, after };
+      };
+
+      it('is the median of the last three, for as long a film', async () => {
+        await finished(9000, MINUTE);
+        await finished(10, MINUTE);
+        await finished(400, 10 * MINUTE); // 40 a minute
+        await finished(60, 2 * MINUTE); // 30 a minute
+        const { before, after } = await expected();
+        expect(before).toBeNull();
+        expect(after).toBeCloseTo(60, 3);
+      });
+
+      it.each(['REUSED', 'FAILED', 'CANCELLED'])(
+        'does not count a step that is %s',
+        async (state) => {
+          await finished(10, MINUTE, { state });
+          expect((await expected()).after).toBeNull();
+        },
+      );
+
+      it('does not count a film of unknown length, or another version', async () => {
+        await finished(10, null);
+        await finished(10, MINUTE, {
+          steps: [STEPS[0], { ...STEPS[1], version: 2 }],
+        });
+        expect((await expected()).after).toBeNull();
+      });
+
+      it('is asked of the database once for a list of runs', async () => {
+        await finished(10, MINUTE);
+        const videoId = await api.readyVideo();
+        const workerId = await register(...STEPS);
+        for (let i = 0; i < 3; i++) {
+          const { id } = await start(videoId);
+          await api.worker(WORKER.completeStep, {
+            lease: (await claim(workerId)).lease,
+            result: { ...RESULT, measurements: { frames: MINUTE } },
+          });
+          await cancel(id);
+        }
+
+        const query = jest.spyOn(PostgresQueryRunner.prototype, 'query');
+        const { video } = await api.graphql(COACH.video, { id: videoId });
+        const asked = query.mock.calls.filter(([sql]) =>
+          sql.includes('percentile_cont'),
+        );
+        query.mockRestore();
+
+        expect(asked).toHaveLength(1);
+        for (const { steps } of video.runs) {
+          expect(steps[1].expectedSeconds).toBeCloseTo(10, 3);
+        }
+        expect(video.runs).toHaveLength(3);
       });
     });
 
