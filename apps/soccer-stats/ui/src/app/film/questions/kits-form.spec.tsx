@@ -202,4 +202,18 @@ describe('the question about the kits', () => {
     expect(screen.queryByText(/is being split/)).toBeNull();
     expect(splitButton(0)).toBeTruthy();
   });
+
+  it('offers nothing to choose once it is sent, only what was chosen', () => {
+    const question = aQuestion('name_groups', { details, proposed: {} });
+    const { rerender } = render(
+      <KitsForm question={question} onSend={vi.fn()} />,
+    );
+    choose(0, 'us');
+    rerender(<KitsForm question={question} onSend={vi.fn()} isSent />);
+    expect(screen.queryAllByRole('combobox')).toEqual([]);
+    expect(screen.queryByText(/Choose who/)).toBeNull();
+    expect(row(0).getByText('Our players')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: /^Group 1 / })).toBeNull();
+    expect(screen.getByText('There is nothing to choose now.')).toBeTruthy();
+  });
 });

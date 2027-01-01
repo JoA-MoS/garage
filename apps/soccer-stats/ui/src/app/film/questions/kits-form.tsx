@@ -82,27 +82,28 @@ export function KitsForm({
         />
       ))}
       <p className="max-w-prose text-sm text-gray-600">
-        Choose who most of the people in each group are. A few wrong pictures in
-        a group don&apos;t matter. Split a group only if it mixes two kits.
+        {isSent ? 'There is nothing to choose now.' : HELP}
       </p>
-      {groups.map((group) => (
-        <GroupRow
-          key={group.id}
-          group={group}
-          means={names[group.id]}
-          isSent={isSent}
-          onChoose={(means) => {
-            const next = { ...names };
-            if (means === undefined) delete next[group.id];
-            else next[group.id] = means;
-            setNames(next);
-          }}
-          onSplit={() => {
-            setSplitting(group.id);
-            change({ split: group.id }, [group.id]);
-          }}
-        />
-      ))}
+      {groups
+        .filter(({ id }) => !isSent || !isOpen(id))
+        .map((group) => (
+          <GroupRow
+            key={group.id}
+            group={group}
+            means={names[group.id]}
+            isSent={isSent}
+            onChoose={(means) => {
+              const next = { ...names };
+              if (means === undefined) delete next[group.id];
+              else next[group.id] = means;
+              setNames(next);
+            }}
+            onSplit={() => {
+              setSplitting(group.id);
+              change({ split: group.id }, [group.id]);
+            }}
+          />
+        ))}
       {!isSent && lastSplit !== undefined && (
         <Button
           onClick={() => {
@@ -141,6 +142,8 @@ export function KitsForm({
   );
 }
 
+const HELP =
+  "Choose who most of the people in each group are. A few wrong pictures in a group don't matter. Split a group only if it mixes two kits.";
 const MIXED = 'mixed';
 
 function GroupRow({
@@ -158,37 +161,41 @@ function GroupRow({
 }) {
   const selectId = useId();
   const percent = Math.round(100 * share);
+  const words = KITS.find((kit) => kit.means === means)?.words;
   return (
     <fieldset className="rounded border border-gray-200 p-3">
       <legend className="px-1 text-sm font-medium">
         Group {id} · {percent ? `${percent}%` : 'under 1%'} of the people
       </legend>
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={selectId} className="sr-only">
-          Who is group {id}?
-        </label>
-        <select
-          id={selectId}
-          value={means === undefined ? '' : (means ?? MIXED)}
-          onChange={({ target: { value } }) =>
-            onChoose(value === '' ? undefined : value === MIXED ? null : value)
-          }
-          className="rounded border border-gray-300 px-2 py-2 text-sm"
-        >
-          <option value="">Choose…</option>
-          {KITS.map(({ means, words }) => (
-            <option key={words} value={means ?? MIXED}>
-              {words}
-            </option>
-          ))}
-        </select>
-        {/* Greyed out in every group, they would all look pressed */}
-        {!isSent && (
+      {isSent ? (
+        <p>{words}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={selectId} className="sr-only">
+            Who is group {id}?
+          </label>
+          <select
+            id={selectId}
+            value={means === undefined ? '' : (means ?? MIXED)}
+            onChange={({ target: { value } }) =>
+              onChoose(
+                value === '' ? undefined : value === MIXED ? null : value,
+              )
+            }
+            className="rounded border border-gray-300 px-2 py-2 text-sm"
+          >
+            <option value="">Choose…</option>
+            {KITS.map(({ means, words }) => (
+              <option key={words} value={means ?? MIXED}>
+                {words}
+              </option>
+            ))}
+          </select>
           <Button disabled={tracks < 2} onClick={onSplit}>
             These are two kinds of people
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </fieldset>
   );
 }
