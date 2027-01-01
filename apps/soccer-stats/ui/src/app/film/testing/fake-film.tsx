@@ -8,6 +8,14 @@ import { MemoryRouter } from 'react-router';
 import type { FilmRun, FilmStep, FilmVideo } from '../film-operations';
 import { createFilmCache } from '../film-client';
 
+// jsdom has no screen. This is a large one.
+window.matchMedia ??= () =>
+  ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }) as unknown as MediaQueryList;
+
 type Variables = Record<string, unknown>;
 /** The data, or the error, for an operation, by its name. */
 export type Answers = Record<string, (variables: Variables) => unknown>;

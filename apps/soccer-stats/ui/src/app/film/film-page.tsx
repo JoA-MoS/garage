@@ -6,6 +6,8 @@ import { filmMessage } from './film-errors';
 import { DeleteVideo, FilmPageQuery } from './film-operations';
 import type { FilmVideo } from './film-operations';
 import { Button, Card, Problem } from './parts';
+import { RunView } from './run/run-view';
+import { RUN_WORDS } from './run/states';
 import { staffTeams } from './staff';
 import { StartProcessing } from './upload/start-processing';
 import { UploadPanel } from './upload/upload-panel';
@@ -15,15 +17,6 @@ import { uploads } from './upload/upload-store';
 /** In the address, instead of the id of a video. */
 const NEW = 'new';
 const ARRIVING_MS = 10_000;
-
-const RUN_WORDS = {
-  QUEUED: 'Waiting to begin',
-  RUNNING: 'Running',
-  NEEDS_INPUT: 'Needs you',
-  DONE: 'Done',
-  FAILED: 'Failed',
-  CANCELLED: 'Cancelled',
-};
 
 /**
  * The film of a game: its videos, and the one that is open. Needs an Apollo
@@ -66,7 +59,7 @@ export function FilmPage({
   }, [isArriving, startPolling, stopPolling]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
+    <div className="mx-auto max-w-[100rem] space-y-4 p-4">
       <header>
         <Link
           to={`/games/${gameId}`}
@@ -186,8 +179,13 @@ function OpenVideo({
       <div className="space-y-6">
         {state === 'UPLOADING' ? (
           <UploadStatus videoId={id} gameId={gameId} userId={userId} />
+        ) : runs.length ? (
+          <RunView key={runs[0].id} runId={runs[0].id} />
         ) : (
-          !runs.length && <StartProcessing videoId={id} />
+          <div className="space-y-3">
+            <p>The film has arrived.</p>
+            <StartProcessing videoId={id} label="Start processing" />
+          </div>
         )}
         <DeleteFilm
           videoId={id}

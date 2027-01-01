@@ -23,8 +23,14 @@ export function useStartProcessing() {
   );
 }
 
-/** For film that has arrived when nobody was there to begin. */
-export function StartProcessing({ videoId }: { videoId: string }) {
+/** For film that arrived when nobody was there to begin, or was cancelled. */
+export function StartProcessing({
+  videoId,
+  label,
+}: {
+  videoId: string;
+  label: string;
+}) {
   const startProcessing = useStartProcessing();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -36,10 +42,9 @@ export function StartProcessing({ videoId }: { videoId: string }) {
   };
   return (
     <div className="space-y-3">
-      <p>The film has arrived.</p>
       {error !== undefined && <Problem>{filmMessage(error)}</Problem>}
       <Button look="main" disabled={isBusy} onClick={() => void start()}>
-        Start processing
+        {label}
       </Button>
     </div>
   );

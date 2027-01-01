@@ -78,6 +78,7 @@ describe('uploading on the Film page', () => {
         };
       },
       FilmStartRun: () => ({ startRun: aRun() }),
+      FilmRun: () => ({ run: aRun({ state: 'QUEUED' }) }),
       ...(answers as Answers),
     });
     const { unmount } = api.render(<FilmPage gameId="game" userId="user" />);
@@ -235,7 +236,9 @@ describe('uploading on the Film page', () => {
       ];
       await act(async () => onArrived());
 
-      expect(await screen.findByText('Waiting to begin')).toBeTruthy();
+      expect(
+        await screen.findByRole('region', { name: 'Processing' }),
+      ).toBeTruthy();
       expect(api.asked('FilmStartRun')).toEqual([{ videoId: 'video' }]);
       expect(screen.queryByRole('alert')).toBeNull();
     });

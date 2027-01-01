@@ -1,0 +1,112 @@
+import { useMutation } from '@apollo/client/react';
+import { useEffect, useState } from 'react';
+
+import { filmMessage } from '../film-errors';
+import { CancelRun } from '../film-operations';
+import type { FilmRun } from '../film-operations';
+import { formatDuration } from '../format';
+import { Button, Problem } from '../parts';
+import { StartProcessing } from '../upload/start-processing';
+
+import { RunGraph } from './run-graph';
+import { RUN_WORDS } from './states';
+import { StepPanel } from './step-panel';
+import { hasEnded, useRun } from './use-run';
+
+/** The newest run of a video, live. */
+export function RunView({ runId }: { runId: string }) {
+  const { run, isSilent, error } = useRun(runId);
+  const [chosen, setChosen] = useState<string>();
+
+  const asking = run?.steps.find(({ state }) => state === 'NEEDS_INPUT');
+  const open = run?.steps.find(({ stepId }) => stepId === chosen) ?? asking;
+  useTabTitle(asking ? 'Film needs you' : null);
+
+  return (
+    <section aria-label="Processing" className="space-y-4">
+      {!run ? (
+        error ? (
+          <Problem>{filmMessage(error)}</Problem>
+        ) : (
+          <p className="text-gray-500">Loading…</p>
+        )
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-medium text-gray-900">{headline(run)}</p>
+            {!hasEnded(run) && <Cancel runId={run.id} />}
+          </div>
+          {isSilent && (
+            <p role="status" className="text-sm text-amber-800">
+              Reconnecting… This is how it was last.
+            </p>
+          )}
+          {run.waitingForWorker && !hasEnded(run) && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+              <p>Waiting for the processing computer. Start it there with:</p>
+              <code>pnpm nx serve soccer-stats-video-worker</code>
+            </div>
+          )}
+          <RunGraph
+            steps={run.steps}
+            openId={open?.stepId}
+            onOpen={(id) => setChosen(id === open?.stepId ? undefined : id)}
+          />
+          {open && <StepPanel key={open.stepId} run={run} step={open} />}
+          {hasEnded(run) &&
+            run.state !== 'DONE' &&
+            !run.steps.some(({ state }) => state === 'FAILED') && (
+              <StartProcessing videoId={run.videoId} label="Process again" />
+            )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function headline({ state, startedAt, finishedAt }: FilmRun): string {
+  const word = RUN_WORDS[state];
+  if (!startedAt || state === 'QUEUED') return word;
+  const end = finishedAt ? Date.parse(finishedAt) : Date.now();
+  const took = formatDuration((end - Date.parse(startedAt)) / 1000);
+  if (state === 'DONE') return `${word} · took ${took}`;
+  return hasEnded({ state }) ? word : `${word} · ${took} so far`;
+}
+
+function Cancel({ runId }: { runId: string }) {
+  const [isAsking, setIsAsking] = useState(false);
+  const [cancel, { loading, error }] = useMutation(CancelRun, {
+    variables: { id: runId },
+  });
+  if (!isAsking) {
+    return <Button onClick={() => setIsAsking(true)}>Cancel</Button>;
+  }
+  return (
+    <div className="space-y-2">
+      <p className="text-sm">Stop it? The steps that are done stay.</p>
+      {error && <Problem>{filmMessage(error)}</Problem>}
+      <div className="flex gap-2">
+        <Button
+          look="danger"
+          disabled={loading}
+          onClick={() => void cancel().catch(() => undefined) /* shown above */}
+        >
+          Yes, cancel
+        </Button>
+        <Button onClick={() => setIsAsking(false)}>Let it run</Button>
+      </div>
+    </div>
+  );
+}
+
+/** Before the title of the browser's tab, for who is elsewhere meanwhile. */
+function useTabTitle(text: string | null): void {
+  useEffect(() => {
+    if (!text) return;
+    const before = document.title;
+    document.title = `${text} · ${before}`;
+    return () => {
+      document.title = before;
+    };
+  }, [text]);
+}
