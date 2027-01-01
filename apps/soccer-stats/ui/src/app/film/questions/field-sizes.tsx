@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-const YARD = 0.9144;
+export const YARD = 0.9144;
 const FOOT = 0.3048;
 
 /** In metres, as the worker has them: for 9v9. */
@@ -59,6 +59,29 @@ export function beginSizes(
     texts: {},
     boxesBefore,
   };
+}
+
+/** Other sizes in place of these: those of a saved field. */
+export function fillSizes(
+  { unit, boxesBefore }: SizesSoFar,
+  field: {
+    length_m: number;
+    width_m: number;
+    /** Null for the usual ones. */
+    boxes?: Partial<Record<Box, number>> | null;
+  },
+): SizesSoFar {
+  const { metres } = beginSizes({ ...field, boxes: field.boxes ?? undefined });
+  // As before, for what differs from that is what has to be sent
+  return { unit, metres, texts: {}, boxesBefore };
+}
+
+/** All six in metres, or null if one is missing. */
+export function allBoxes({ metres }: SizesSoFar): Record<Box, number> | null {
+  const boxes = BOX_NAMES.map((name) => [name, metres[name]] as const);
+  return boxes.every(([, size]) => size)
+    ? (Object.fromEntries(boxes) as Record<Box, number>)
+    : null;
 }
 
 /** The sizes to send, or what is wrong with them. */

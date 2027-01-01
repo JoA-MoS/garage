@@ -24,6 +24,10 @@ type Documents = {
   '\n  query FilmVideo($id: ID!) {\n    video(id: $id) {\n      ...FilmVideo\n    }\n  }\n': typeof types.FilmVideoDocument;
   '\n  query FilmRun($id: ID!) {\n    run(id: $id) {\n      ...FilmRun\n    }\n  }\n': typeof types.FilmRunDocument;
   '\n  subscription FilmRunUpdated($id: ID!) {\n    runUpdated(runId: $id) {\n      ...FilmRun\n    }\n  }\n': typeof types.FilmRunUpdatedDocument;
+  '\n  fragment FilmVenue on Venue {\n    id\n    name\n    lengthM\n    widthM\n    boxes\n    snapLines\n  }\n': typeof types.FilmVenueFragmentDoc;
+  '\n  query FilmVenues($teamId: ID!) {\n    venues(teamId: $teamId) {\n      ...FilmVenue\n    }\n  }\n': typeof types.FilmVenuesDocument;
+  '\n  mutation FilmSaveVenue($teamId: ID!, $venue: VenueInput!, $id: ID) {\n    saveVenue(teamId: $teamId, venue: $venue, id: $id) {\n      ...FilmVenue\n    }\n  }\n': typeof types.FilmSaveVenueDocument;
+  '\n  mutation FilmDeleteVenue($id: ID!) {\n    deleteVenue(id: $id)\n  }\n': typeof types.FilmDeleteVenueDocument;
   '\n  mutation FilmCreateVideo(\n    $gameId: ID!\n    $teamId: ID!\n    $files: [NewVideoFile!]!\n  ) {\n    createVideo(gameId: $gameId, teamId: $teamId, files: $files) {\n      video {\n        ...FilmVideo\n      }\n      uploadUrls\n    }\n  }\n': typeof types.FilmCreateVideoDocument;
   '\n  mutation FilmDeleteVideo($id: ID!) {\n    deleteVideo(id: $id)\n  }\n': typeof types.FilmDeleteVideoDocument;
   '\n  mutation FilmSaveSettings($videoId: ID!, $document: JSON!, $basedOn: Int!) {\n    saveSettings(videoId: $videoId, document: $document, basedOn: $basedOn) {\n      version\n      document\n    }\n  }\n': typeof types.FilmSaveSettingsDocument;
@@ -54,6 +58,14 @@ const documents: Documents = {
     types.FilmRunDocument,
   '\n  subscription FilmRunUpdated($id: ID!) {\n    runUpdated(runId: $id) {\n      ...FilmRun\n    }\n  }\n':
     types.FilmRunUpdatedDocument,
+  '\n  fragment FilmVenue on Venue {\n    id\n    name\n    lengthM\n    widthM\n    boxes\n    snapLines\n  }\n':
+    types.FilmVenueFragmentDoc,
+  '\n  query FilmVenues($teamId: ID!) {\n    venues(teamId: $teamId) {\n      ...FilmVenue\n    }\n  }\n':
+    types.FilmVenuesDocument,
+  '\n  mutation FilmSaveVenue($teamId: ID!, $venue: VenueInput!, $id: ID) {\n    saveVenue(teamId: $teamId, venue: $venue, id: $id) {\n      ...FilmVenue\n    }\n  }\n':
+    types.FilmSaveVenueDocument,
+  '\n  mutation FilmDeleteVenue($id: ID!) {\n    deleteVenue(id: $id)\n  }\n':
+    types.FilmDeleteVenueDocument,
   '\n  mutation FilmCreateVideo(\n    $gameId: ID!\n    $teamId: ID!\n    $files: [NewVideoFile!]!\n  ) {\n    createVideo(gameId: $gameId, teamId: $teamId, files: $files) {\n      video {\n        ...FilmVideo\n      }\n      uploadUrls\n    }\n  }\n':
     types.FilmCreateVideoDocument,
   '\n  mutation FilmDeleteVideo($id: ID!) {\n    deleteVideo(id: $id)\n  }\n':
@@ -146,6 +158,30 @@ export function graphql(
 export function graphql(
   source: '\n  subscription FilmRunUpdated($id: ID!) {\n    runUpdated(runId: $id) {\n      ...FilmRun\n    }\n  }\n',
 ): (typeof documents)['\n  subscription FilmRunUpdated($id: ID!) {\n    runUpdated(runId: $id) {\n      ...FilmRun\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  fragment FilmVenue on Venue {\n    id\n    name\n    lengthM\n    widthM\n    boxes\n    snapLines\n  }\n',
+): (typeof documents)['\n  fragment FilmVenue on Venue {\n    id\n    name\n    lengthM\n    widthM\n    boxes\n    snapLines\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  query FilmVenues($teamId: ID!) {\n    venues(teamId: $teamId) {\n      ...FilmVenue\n    }\n  }\n',
+): (typeof documents)['\n  query FilmVenues($teamId: ID!) {\n    venues(teamId: $teamId) {\n      ...FilmVenue\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation FilmSaveVenue($teamId: ID!, $venue: VenueInput!, $id: ID) {\n    saveVenue(teamId: $teamId, venue: $venue, id: $id) {\n      ...FilmVenue\n    }\n  }\n',
+): (typeof documents)['\n  mutation FilmSaveVenue($teamId: ID!, $venue: VenueInput!, $id: ID) {\n    saveVenue(teamId: $teamId, venue: $venue, id: $id) {\n      ...FilmVenue\n    }\n  }\n'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: '\n  mutation FilmDeleteVenue($id: ID!) {\n    deleteVenue(id: $id)\n  }\n',
+): (typeof documents)['\n  mutation FilmDeleteVenue($id: ID!) {\n    deleteVenue(id: $id)\n  }\n'];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

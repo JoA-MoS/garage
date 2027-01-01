@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { FieldChoice } from '../fields/field-choice';
 import type { FilmQuestion } from '../film-operations';
 import { Button } from '../parts';
 import { usePictureLink } from '../run/use-run';
@@ -8,7 +9,7 @@ import { useIsNarrow } from '../use-is-narrow';
 import { FieldDrawing } from './field-drawing';
 import { begin, mark, movable, skip } from './field-marks';
 import type { Marking, Marks } from './field-marks';
-import { beginSizes, readSizes, SizeInputs } from './field-sizes';
+import { beginSizes, readSizes } from './field-sizes';
 import type { FieldSizes } from './field-sizes';
 import { MarkingPicture } from './marking-picture';
 
@@ -44,6 +45,8 @@ export type Field = Partial<FieldSizes> & {
 export type FieldAnswer = FieldSizes & { snap_lines: string[]; marks: Marks };
 
 interface Props {
+  /** Whose saved fields to offer. */
+  teamId: string;
   question: FilmQuestion;
   /** The video's settings. */
   settings: Record<string, unknown>;
@@ -74,7 +77,7 @@ export function FieldForm(props: Props) {
   );
 }
 
-function WideForm({ question, settings, onSend, isSent }: Props) {
+function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
   const {
     panorama,
     marks: order,
@@ -106,10 +109,14 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
 
   return (
     <div className="space-y-5">
-      <SizeInputs
-        value={sizes}
+      <FieldChoice
+        teamId={teamId}
         players={typeof players === 'number' ? players : 9}
-        onChange={setSizes}
+        value={{ sizes, lines }}
+        onChange={(next) => {
+          setSizes(next.sizes);
+          setLines(next.lines);
+        }}
       />
 
       <div className="flex flex-wrap items-center gap-4">
