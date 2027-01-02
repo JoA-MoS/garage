@@ -53,8 +53,29 @@ describe('VideoPlayer', () => {
   it('leaves space to a control that is in focus', () => {
     show();
     press(' ', button('Play'));
-    press(' ', screen.getByRole('slider'));
     expect(onPlayingChange).not.toHaveBeenCalled();
+  });
+
+  it('takes the keys also after the slider was used', () => {
+    show();
+    const slider = screen.getByRole('slider');
+    fireEvent.change(slider, { target: { value: '10' } });
+    press('ArrowRight', slider);
+    expect(time()).toBeCloseTo(10 + 1.5 / 30);
+    press(' ', slider);
+    expect(onPlayingChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('shows at once where it jumps to', () => {
+    video.remove();
+    video = fakeVideo({ duration: 4000, isQuick: false });
+    show();
+    video.hasLoaded();
+    const slider = screen.getByRole<HTMLInputElement>('slider');
+    fireEvent.change(slider, { target: { value: '1865' } });
+    expect(slider.value).toBe('1865');
+    expect(screen.getByText('31:05 / 66:40')).toBeTruthy();
+    expect(onFrame).not.toHaveBeenCalled();
   });
 
   it('leaves a key alone that something else has used', () => {

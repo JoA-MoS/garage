@@ -484,6 +484,15 @@ describe('the Film page in a browser', () => {
     expect(mapBox?.y).toBeGreaterThan((filmBox?.y ?? 0) + 100);
     expect(await tooSmall()).toEqual([]);
 
+    // On its side, the film is as high as the screen
+    await page.setViewportSize({ width: 844, height: 390 });
+    await button('What if').click();
+    await button('Big video').click();
+    await until('the film is large', async () => {
+      const height = (await player.boundingBox())?.height ?? 0;
+      return height > 350 && height <= 390;
+    });
+
     expect(errors).toEqual([]);
   }, 60_000);
 

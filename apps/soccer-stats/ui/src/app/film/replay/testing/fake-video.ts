@@ -5,7 +5,12 @@ import { vi } from 'vitest';
  * jsdom has a `<video>` that does nothing. This one plays, pauses and jumps,
  * and has a picture when told to.
  */
-export function fakeVideo({ duration = 300, hasFrameCallback = true } = {}) {
+export function fakeVideo({
+  duration = 300,
+  hasFrameCallback = true,
+  /** Whether a jump is over at once. A real one takes a while. */
+  isQuick = true,
+} = {}) {
   const proto = HTMLMediaElement.prototype;
   const videoProto = HTMLVideoElement.prototype;
   const times = new WeakMap<HTMLMediaElement, number>();
@@ -23,7 +28,7 @@ export function fakeVideo({ duration = 300, hasFrameCallback = true } = {}) {
       },
       set(this: HTMLMediaElement, time: number) {
         times.set(this, time);
-        fireEvent(this, new Event('seeked'));
+        if (isQuick) fireEvent(this, new Event('seeked'));
       },
     },
     paused: {

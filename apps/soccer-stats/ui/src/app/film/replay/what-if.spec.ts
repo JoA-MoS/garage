@@ -75,6 +75,26 @@ describe('What if', () => {
     });
   });
 
+  it('leaves the ball with who had it, until another is clearly nearer', () => {
+    const people = [
+      aPerson({ trackId: 1, x: 0 }),
+      aPerson({ trackId: 2, x: 20, number: 10 }),
+      aPerson({ trackId: 3, x: 1.7, role: 'them' }),
+    ];
+    const pressed = aMoment({ people, ball: { x: 1.2, y: 0 } });
+    expect(beginWhatIf(pressed).owner).toBe(3);
+    const start = beginWhatIf(pressed, 1);
+    expect(start.owner).toBe(1);
+
+    const nearer = movePiece(start, 3, { x: 1.2, y: 0.1 }, game);
+    expect(nearer.owner).toBe(3);
+    expect(putBack(nearer)).toEqual(start);
+    // Who has it takes it along, though another stands nearer to it
+    const moved = movePiece(start, 1, { x: 0, y: -5 }, game);
+    expect(moved.now.ball).toEqual({ x: 1.2, y: -5 });
+    expect(moved.owner).toBe(1);
+  });
+
   it('changes what is open', () => {
     const isOpen = ({ now }: ReturnType<typeof beginWhatIf>) => {
       const owner = ballOwner(now, null);
@@ -82,10 +102,10 @@ describe('What if', () => {
     };
     const start = beginWhatIf(moment);
     expect(isOpen(start)).toBe(true);
-    expect(describePasses(start.now, game)).toBe('1 pass is open: to 10.');
+    expect(describePasses(start, game)).toBe('1 pass is open: to 10.');
     const blocked = movePiece(start, 3, { x: 10, y: 1 }, game);
     expect(isOpen(blocked)).toBe(false);
-    expect(describePasses(blocked.now, game)).toBe('No pass is open.');
+    expect(describePasses(blocked, game)).toBe('No pass is open.');
   });
 
   it('says how many passes are open, and to whom', () => {
@@ -96,11 +116,14 @@ describe('What if', () => {
       aPerson({ y: -10 }),
     ];
     const ball = { x: 0, y: 0 };
-    expect(describePasses(aMoment({ people, ball }), game)).toBe(
+    expect(describePasses(beginWhatIf(aMoment({ people, ball })), game)).toBe(
       '3 passes are open: to 7, 12 and 1 without a number.',
     );
-    expect(describePasses(aMoment({ people }), game)).toBe(
-      'Nobody has the ball.',
-    );
+    expect(
+      describePasses(
+        beginWhatIf(aMoment({ people, ball: { x: 30, y: 20 } })),
+        game,
+      ),
+    ).toBe('Nobody has the ball.');
   });
 });

@@ -11,18 +11,35 @@ export interface WhatIf {
   start: Moment;
   now: Moment;
   moved: ReadonlySet<Piece>;
+  /** The track of who has the ball. Coming close isn't enough to take it. */
+  owner: number | null;
+  /** The track of who had it just before this moment. */
+  ownerBefore: number | null;
 }
 
 const OUTSIDE = 3;
 const STILL: Place = { x: 0, y: 0 };
 
-export function beginWhatIf(moment: Moment): WhatIf {
+export function beginWhatIf(
+  moment: Moment,
+  ownerBefore: number | null = null,
+): WhatIf {
   // Without a ball there are no passes to look at
   const start = { ...moment, ball: moment.ball ?? { x: 0, y: 0 } };
-  return { start, now: start, moved: new Set() };
+  return {
+    start,
+    now: start,
+    moved: new Set(),
+    owner: ownerIn(start, ownerBefore),
+    ownerBefore,
+  };
 }
 
-export const putBack = ({ start }: WhatIf): WhatIf => beginWhatIf(start);
+const ownerIn = (moment: Moment, before: number | null) =>
+  ballOwner(moment, before)?.trackId ?? null;
+
+export const putBack = ({ start, ownerBefore }: WhatIf): WhatIf =>
+  beginWhatIf(start, ownerBefore);
 
 /** Moves somebody or the ball there, or as near as the field allows. */
 export function movePiece(
@@ -36,33 +53,32 @@ export function movePiece(
     y: within(y, field.halfWidth + OUTSIDE),
   });
   const { now } = whatIf;
-  const moved = new Set(whatIf.moved).add(piece);
-  if (piece === 'ball') {
-    return { ...whatIf, moved, now: { ...now, ball: hold(to) } };
-  }
+  const become = (next: Moment): WhatIf => ({
+    ...whatIf,
+    now: next,
+    moved: new Set(whatIf.moved).add(piece),
+    owner: ownerIn(next, whatIf.owner),
+  });
+  if (piece === 'ball') return become({ ...now, ball: hold(to) });
 
   const isIt = (one: { trackId: number }) => one.trackId === piece;
   const place = hold(to);
   const person = now.people.find(isIt);
   if (person) {
-    const hasBall = ballOwner(now, null)?.trackId === piece;
-    return {
-      ...whatIf,
-      moved,
-      now: {
-        ...now,
-        people: now.people.map((one) =>
-          one === person ? { ...one, ...place, speed: STILL } : one,
-        ),
-        ball:
-          hasBall && now.ball
-            ? hold({
-                x: now.ball.x + place.x - person.x,
-                y: now.ball.y + place.y - person.y,
-              })
-            : now.ball,
-      },
-    };
+    const hasBall = whatIf.owner === piece;
+    return become({
+      ...now,
+      people: now.people.map((one) =>
+        one === person ? { ...one, ...place, speed: STILL } : one,
+      ),
+      ball:
+        hasBall && now.ball
+          ? hold({
+              x: now.ball.x + place.x - person.x,
+              y: now.ball.y + place.y - person.y,
+            })
+          : now.ball,
+    });
   }
 
   const ring = now.lastSeen.find(isIt);
@@ -76,25 +92,21 @@ export function movePiece(
     number: null,
     speed: STILL,
   };
-  return {
-    ...whatIf,
-    moved,
-    now: {
-      ...now,
-      people: [...now.people, seen],
-      lastSeen: now.lastSeen.filter((one) => one !== ring),
-    },
-  };
+  return become({
+    ...now,
+    people: [...now.people, seen],
+    lastSeen: now.lastSeen.filter((one) => one !== ring),
+  });
 }
 
 const within = (value: number, limit: number) =>
   Math.max(-limit, Math.min(limit, value));
 
 /** The passes that are open, in a sentence. */
-export function describePasses(moment: Moment, game: GameInfo): string {
-  const owner = ballOwner(moment, null);
+export function describePasses(whatIf: WhatIf, game: GameInfo): string {
+  const owner = ballOwner(whatIf.now, whatIf.owner);
   if (!owner) return 'Nobody has the ball.';
-  const open = passingLanes(moment, owner, game.field).filter(
+  const open = passingLanes(whatIf.now, owner, game.field).filter(
     ({ isOpen }) => isOpen,
   );
   if (!open.length) return 'No pass is open.';

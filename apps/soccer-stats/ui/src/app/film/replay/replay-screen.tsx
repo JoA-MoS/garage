@@ -8,7 +8,7 @@ import { shapesOf } from './analysis/shapes';
 import type { Overlay } from './analysis/shapes';
 import { FieldMap } from './field-map';
 import { FilmOverlay } from './film-overlay';
-import type { Place } from './moment';
+import type { Moment, Place } from './moment';
 import { keepChoice, readChoice } from './overlay-choice';
 import type { TrackingLinks } from './tracking';
 import { useTracking } from './use-tracking';
@@ -65,29 +65,34 @@ export function ReplayScreen({
     () => (hasLanesAnyway ? new Set([...chosen, 'lanes' as const]) : chosen),
     [chosen, hasLanesAnyway],
   );
+  const before = useCallback(
+    (now: Moment): Earlier =>
+      (framesBack) => {
+        const then = tracking?.at(now.frame - framesBack);
+        return then && typeof then !== 'string' ? then : null;
+      },
+    [tracking],
+  );
   const shapes = useMemo(() => {
     void version; // `tracking` has other things to give now
     if (!moment || !game) return [];
-    const earlier: Earlier = (framesBack) => {
-      const before = tracking?.at(moment.frame - framesBack);
-      return before && typeof before !== 'string' ? before : null;
-    };
+    const earlier = before(moment);
     return shapesOf(
       moment,
       game,
       on,
       whatIf
-        ? { owner: null, earlier: NOWHERE }
+        ? { owner: whatIf.owner, earlier: NOWHERE }
         : { owner: ownerBefore(earlier), earlier },
     );
-  }, [moment, game, on, whatIf, tracking, version]);
+  }, [moment, game, on, whatIf, before, version]);
 
   const start = () => {
     if (!filmed) return;
     player.current?.pause();
     // The film may be a picture further by now
     player.current?.seek((filmed.frame + 0.5) / (game?.fps ?? 30));
-    setWhatIf(beginWhatIf(filmed));
+    setWhatIf(beginWhatIf(filmed, ownerBefore(before(filmed))));
     setHasLanesAnyway(true);
     setSpoken('');
   };
@@ -114,7 +119,7 @@ export function ReplayScreen({
     return after;
   };
   const say = (after: WhatIf | null | undefined) => {
-    if (after && game) setSpoken(describePasses(after.now, game));
+    if (after && game) setSpoken(describePasses(after, game));
   };
   const toggle = (overlay: Overlay) => {
     const next = new Set(chosen);

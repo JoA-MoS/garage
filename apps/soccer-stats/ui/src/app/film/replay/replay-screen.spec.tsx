@@ -16,6 +16,8 @@ describe('ReplayScreen', () => {
   let video: ReturnType<typeof fakeVideo>;
   let canvas: ReturnType<typeof fakeCanvas>;
   let frame: ReturnType<typeof aWindowFile>['frames'][number];
+  /** From the tenth second on, if it is another. */
+  let later: typeof frame | null;
   let status: number;
   const onStale = vi.fn();
 
@@ -27,7 +29,13 @@ describe('ReplayScreen', () => {
         JSON.stringify(
           link.includes('replay.json')
             ? anInfoFile()
-            : { ...aWindowFile(index), frames: Array(900).fill(frame) },
+            : {
+                ...aWindowFile(index),
+                frames: [
+                  ...Array(300).fill(frame),
+                  ...Array(600).fill(later ?? frame),
+                ],
+              },
         ),
       );
     });
@@ -64,6 +72,7 @@ describe('ReplayScreen', () => {
     localStorage.clear();
     onStale.mockReset();
     status = 200;
+    later = null;
     frame = {
       p: [US, OPEN, COVERED, OPPONENT],
       b: [0.5, 0],
@@ -289,6 +298,27 @@ describe('ReplayScreen', () => {
       expect(placeOf('Opponent, number not known')).toEqual([0, 10]);
       expect(spoken()).toBe('1 pass is open: to 7.');
       expect(button('Put back')).toHaveProperty('disabled', true);
+    });
+
+    it('leaves the ball with its owner when a defender comes close', async () => {
+      await ready();
+      click('What if');
+      drag([0, 10], [0.6, 0]);
+      expect(spoken()).toBe('1 pass is open: to 9.');
+    });
+
+    it('starts with the owner that the film showed', async () => {
+      later = {
+        ...frame,
+        p: [US, OPEN, COVERED, [1.7, 0, 1, 0, 4, 0, 0, 4]],
+        b: [1.2, 0],
+      };
+      await ready();
+      video.show(10);
+      click('Passing lanes');
+      expect(fillsOn('field-map')).toHaveLength(2);
+      click('What if');
+      expect(fillsOn('field-map')).toHaveLength(2);
     });
 
     it('leaves a piece where it was when the drag is broken off', async () => {

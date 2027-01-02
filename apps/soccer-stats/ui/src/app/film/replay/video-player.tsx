@@ -123,7 +123,9 @@ export const VideoPlayer = forwardRef<
       const element = video.current;
       if (!element || !latest.current.mayMove(() => seek(seconds))) return;
       const end = (element.duration || 0) - 0.5 / fps;
-      element.currentTime = Math.max(0, Math.min(seconds, end));
+      const to = Math.max(0, Math.min(seconds, end));
+      element.currentTime = to;
+      setTime(to); // its picture may take a while
     },
     [fps],
   );
@@ -147,7 +149,8 @@ export const VideoPlayer = forwardRef<
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || hasModifier(event)) return;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest('input, select, textarea')) return;
+      // The slider keeps the focus after it was used, and needs none of these
+      if (target?.closest('input:not([type=range]), select, textarea')) return;
       if (event.key === ' ') {
         if (target?.closest('button, a, summary')) return;
         toggle();
@@ -193,12 +196,12 @@ export const VideoPlayer = forwardRef<
 
   return (
     <div
-      className="mx-auto w-full space-y-2"
-      style={
+      className={`mx-auto w-full space-y-2 ${
         isLarge
-          ? { maxWidth: 'calc((100dvh - 9rem) * 16 / 9)' } // room for the controls
-          : undefined
-      }
+          ? // With room for the controls, but not on a phone on its side
+            'max-w-[calc((100dvh_-_9rem)*16/9)] [@media(max-height:500px)]:max-w-[calc((100dvh_-_1rem)*16/9)]'
+          : ''
+      }`}
     >
       <div className="relative aspect-video w-full overflow-hidden rounded-md bg-black">
         {/* It has no sound, so there is nothing to put in captions */}
