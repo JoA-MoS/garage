@@ -200,11 +200,23 @@ describe('VideoPlayer', () => {
     });
   });
 
-  it('does not play when it may not', () => {
-    show({ mayPlay: () => false });
+  it('neither plays nor jumps when it may not, but can later', () => {
+    let isFree = false;
+    const mayMove = vi.fn<(go: () => void) => boolean>(() => isFree);
+    show({ mayMove });
     press(' ');
     fireEvent.click(button('Play'));
     expect(onPlayingChange).not.toHaveBeenCalled();
+    fireEvent.click(button('5 seconds forward'));
+    press('ArrowRight');
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '61' } });
+    expect(time()).toBe(0);
+
+    isFree = true;
+    act(() => mayMove.mock.lastCall?.[0]());
+    expect(time()).toBe(61);
+    act(() => mayMove.mock.calls[0][0]());
+    expect(onPlayingChange).toHaveBeenLastCalledWith(true);
   });
 
   it('can be told what to do', () => {

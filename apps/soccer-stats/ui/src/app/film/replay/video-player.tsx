@@ -35,8 +35,10 @@ export const VideoPlayer = forwardRef<
     onPlayingChange: (isPlaying: boolean) => void;
     /** It can't be loaded. Another `src` may help. */
     onBroken: () => void;
-    /** Asked before it plays. */
-    mayPlay?: () => boolean;
+    /**
+     * Asked before it plays or jumps. If not, `go` does it after all, later.
+     */
+    mayMove?: (go: () => void) => boolean;
     /** Drawn over the picture. */
     children?: ReactNode;
     /** As large as the screen allows. */
@@ -49,7 +51,7 @@ export const VideoPlayer = forwardRef<
     onFrame,
     onPlayingChange,
     onBroken,
-    mayPlay = () => true,
+    mayMove = () => true,
     children,
     isLarge = false,
   },
@@ -71,9 +73,9 @@ export const VideoPlayer = forwardRef<
     setIsBroken(false);
   }
 
-  const latest = useRef({ onFrame, mayPlay });
+  const latest = useRef({ onFrame, mayMove });
   useEffect(() => {
-    latest.current = { onFrame, mayPlay };
+    latest.current = { onFrame, mayMove };
   });
 
   const showed = useCallback((frame: number, at: number) => {
@@ -106,8 +108,8 @@ export const VideoPlayer = forwardRef<
     return () => cancelAnimationFrame(request);
   }, [fps, showed, showedNow, isPlaying]);
 
-  const play = useCallback(() => {
-    if (!latest.current.mayPlay()) return;
+  const play = useCallback(function go() {
+    if (!latest.current.mayMove(go)) return;
     // Refused when it isn't loaded, or paused at once. The button shows it.
     void video.current?.play().catch(() => undefined);
   }, []);
@@ -119,7 +121,7 @@ export const VideoPlayer = forwardRef<
   const seek = useCallback(
     (seconds: number) => {
       const element = video.current;
-      if (!element) return;
+      if (!element || !latest.current.mayMove(() => seek(seconds))) return;
       const end = (element.duration || 0) - 0.5 / fps;
       element.currentTime = Math.max(0, Math.min(seconds, end));
     },

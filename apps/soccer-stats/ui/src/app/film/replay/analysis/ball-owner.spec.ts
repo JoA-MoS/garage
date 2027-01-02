@@ -1,6 +1,6 @@
 import { aMoment, aPerson } from '../testing/a-moment';
 
-import { ballOwner } from './ball-owner';
+import { ballOwner, ownerBefore } from './ball-owner';
 
 const ball = { x: 0, y: 0 };
 const at = (x: number, trackId: number, changes = {}) =>
@@ -31,5 +31,24 @@ describe('the ball’s owner', () => {
 
   it('is nobody without a ball', () => {
     expect(ballOwner(aMoment({ people: [at(0, 1)] }), 1)).toBeNull();
+  });
+});
+
+describe('who had the ball before', () => {
+  const near = (first: number, second: number) =>
+    aMoment({ ball, people: [at(first, 1), at(second, 2)] });
+
+  it('is who got it first, for as long as it is close', () => {
+    const earlier = (back: number) =>
+      back > 20 ? near(2, 0.5) : near(0.5, 1.2);
+    expect(ownerBefore(earlier)).toBe(2);
+    expect(ownerBefore((back) => (back > 20 ? null : near(0.5, 1.2)))).toBe(1);
+  });
+
+  it('is nobody after the ball was loose', () => {
+    const earlier = (back: number) =>
+      back === 1 ? near(5, 6) : near(0.5, 1.2);
+    expect(ownerBefore(earlier)).toBeNull();
+    expect(ownerBefore(() => null)).toBeNull();
   });
 });

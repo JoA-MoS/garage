@@ -185,7 +185,13 @@ describe('the pipeline on the Film page', () => {
     const offer = () =>
       screen.queryByRole('button', { name: 'Make the missing pictures' });
     const finished = (pictures: string[], state: FilmRun['state'] = 'DONE') =>
-      aRun({ state, steps: [aStep('a', { state: 'DONE', pictures })] });
+      aRun({
+        state,
+        steps: [
+          aStep('a', { state: 'DONE', pictures }),
+          aStep('replay', { state: 'DONE' }),
+        ],
+      });
 
     it('is offered for a finished run from before there were any', async () => {
       const begin = vi.fn(() => ({ startRun: aRun({ id: 'new' }) }));
