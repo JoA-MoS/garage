@@ -52,20 +52,20 @@ export const PlayerCard = ({
   showPhase1Stats = false,
 }: PlayerCardProps) => {
   const cardClass = isOnField
-    ? 'bg-green-50 border border-green-200'
-    : 'bg-gray-50 border border-gray-200';
+    ? 'bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800'
+    : 'bg-gray-50 dark:bg-slate-950 border border-gray-200 dark:border-slate-700';
 
   const nameClass = isOnField
-    ? 'font-semibold text-green-800'
-    : 'font-semibold text-gray-800';
+    ? 'font-semibold text-green-800 dark:text-green-200'
+    : 'font-semibold text-gray-800 dark:text-slate-200';
 
   const positionClass = isOnField
-    ? 'text-sm text-green-600'
-    : 'text-sm text-gray-600';
+    ? 'text-sm text-green-600 dark:text-green-400'
+    : 'text-sm text-gray-600 dark:text-slate-400';
 
   const timeClass = isOnField
-    ? 'text-sm font-mono text-green-700'
-    : 'text-sm font-mono text-gray-700';
+    ? 'text-sm font-mono text-green-700 dark:text-green-300'
+    : 'text-sm font-mono text-gray-700 dark:text-slate-300';
 
   return (
     <div className={`${cardClass} rounded-lg p-3 sm:p-4`}>
@@ -77,15 +77,15 @@ export const PlayerCard = ({
               src={photo}
               alt={name}
               className="
-                h-20 w-16 rounded-lg border-2 border-gray-300 object-cover shadow-md
-                sm:h-24 sm:w-20
+                h-20 w-16 rounded-lg border-2 border-gray-300 object-cover shadow-md sm:h-24
+                sm:w-20 dark:border-slate-600
               "
             />
           ) : (
             <div
               className="
-              flex h-20 w-16 flex-col items-center justify-center rounded-lg border-2 border-gray-400 bg-gray-300 text-gray-600 shadow-md
-              sm:h-24 sm:w-20
+              flex h-20 w-16 flex-col items-center justify-center rounded-lg border-2 border-gray-400 bg-gray-300 text-gray-600 shadow-md sm:h-24 sm:w-20 dark:border-slate-500
+              dark:bg-slate-600 dark:text-slate-400
             "
             >
               <span className="text-xl font-bold sm:text-2xl">#{jersey}</span>
@@ -122,13 +122,17 @@ export const PlayerCard = ({
           <div className="space-y-2">
             {/* Basic Stats */}
             <div className="flex space-x-4 text-sm">
-              <span className="text-gray-600">Goals: {stats.goals}</span>
-              <span className="text-gray-600">Assists: {stats.assists}</span>
+              <span className="text-gray-600 dark:text-slate-400">
+                Goals: {stats.goals}
+              </span>
+              <span className="text-gray-600 dark:text-slate-400">
+                Assists: {stats.assists}
+              </span>
             </div>
 
             {/* Phase 1 Stats */}
             {showPhase1Stats && (
-              <div className="grid grid-cols-2 gap-1 text-xs text-gray-500">
+              <div className="grid grid-cols-2 gap-1 text-xs text-gray-500 dark:text-slate-400">
                 <span
                   aria-label={`Yellow Cards: ${stats.yellowCards}, Red Cards: ${stats.redCards}`}
                 >

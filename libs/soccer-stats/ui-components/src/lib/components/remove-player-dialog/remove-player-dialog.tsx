@@ -23,11 +23,11 @@ export const RemovePlayerDialog = ({
 
   return (
     <ModalPortal isOpen={true} onBackdropClick={onClose}>
-      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
         {/* Warning Icon */}
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
           <svg
-            className="h-6 w-6 text-red-600"
+            className="h-6 w-6 text-red-600 dark:text-red-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -42,16 +42,18 @@ export const RemovePlayerDialog = ({
         </div>
 
         {/* Title */}
-        <h3 className="mb-2 text-center text-lg font-semibold text-gray-900">
+        <h3 className="mb-2 text-center text-lg font-semibold text-gray-900 dark:text-slate-100">
           Remove Player
         </h3>
 
         {/* Message */}
-        <p className="mb-6 text-center text-gray-600">
+        <p className="mb-6 text-center text-gray-600 dark:text-slate-400">
           Are you sure you want to remove{' '}
-          <span className="font-medium text-gray-900">{playerName}</span> from
-          the team? This will mark them as inactive and record their departure
-          date.
+          <span className="font-medium text-gray-900 dark:text-slate-100">
+            {playerName}
+          </span>{' '}
+          from the team? This will mark them as inactive and record their
+          departure date.
         </p>
 
         {/* Actions */}
@@ -59,7 +61,7 @@ export const RemovePlayerDialog = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-touch flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 lg:hover:bg-gray-50"
+            className="min-h-touch flex-1 rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 lg:hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:lg:hover:bg-slate-800"
             disabled={loading}
           >
             Cancel

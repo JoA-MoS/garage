@@ -118,7 +118,7 @@ export const TeamGamesComposition = ({ teamId }: TeamGamesCompositionProps) => {
   if (pageError && !pageData) {
     return (
       <div className="p-4">
-        <div className="text-red-600">
+        <div className="text-red-600 dark:text-red-400">
           Error loading games: {pageError.message}
         </div>
       </div>

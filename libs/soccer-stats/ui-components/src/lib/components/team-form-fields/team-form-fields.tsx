@@ -35,7 +35,7 @@ export const TeamFormFields = memo(function TeamFormFields({
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           <div className="flex">
             <div className="flex-shrink-0">
               <span className="text-red-400">⚠</span>
@@ -52,9 +52,9 @@ export const TeamFormFields = memo(function TeamFormFields({
       <div>
         <label
           htmlFor="teamName"
-          className="mb-2 block text-sm font-medium text-gray-700"
+          className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
         >
-          Team Name <span className="text-red-500">*</span>
+          Team Name <span className="text-red-500 dark:text-red-400">*</span>
         </label>
         <input
           type="text"
@@ -62,11 +62,11 @@ export const TeamFormFields = memo(function TeamFormFields({
           required
           value={value.name}
           onChange={(e) => updateField('name', e.target.value)}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-600"
           placeholder="Enter your team name"
           disabled={disabled}
         />
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
           This will be displayed on jerseys and in game stats
         </p>
       </div>
@@ -88,7 +88,7 @@ export const TeamFormFields = memo(function TeamFormFields({
       <div>
         <label
           htmlFor="teamLogo"
-          className="mb-2 block text-sm font-medium text-gray-700"
+          className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
         >
           Team Logo URL
         </label>
@@ -97,11 +97,11 @@ export const TeamFormFields = memo(function TeamFormFields({
           id="teamLogo"
           value={value.logoUrl || ''}
           onChange={(e) => updateField('logoUrl', e.target.value)}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+          className="w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-600"
           placeholder="https://example.com/logo.png"
           disabled={disabled}
         />
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
           Optional: Link to your team logo image
         </p>
       </div>

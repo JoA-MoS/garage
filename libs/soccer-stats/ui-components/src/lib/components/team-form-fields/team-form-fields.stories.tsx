@@ -67,13 +67,13 @@ const InFormDemo = () => {
         <button
           type="button"
           onClick={() => setValue(DEFAULT_TEAM_FORM_VALUES)}
-          className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+          className="rounded-md border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Reset
         </button>
       </div>
       {submitted && (
-        <pre className="mt-4 rounded-md bg-gray-100 p-4 text-xs">
+        <pre className="mt-4 rounded-md bg-gray-100 p-4 text-xs dark:bg-slate-800">
           {submitted}
         </pre>
       )}

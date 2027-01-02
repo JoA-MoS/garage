@@ -31,13 +31,13 @@ function formatDate(dateStr?: string): string {
 function getResultBadgeClasses(result: string): string {
   switch (result) {
     case 'W':
-      return 'bg-green-100 text-green-800';
+      return 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200';
     case 'D':
-      return 'bg-yellow-100 text-yellow-800';
+      return 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200';
     case 'L':
-      return 'bg-red-100 text-red-800';
+      return 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200';
     default:
-      return 'bg-gray-100 text-gray-800';
+      return 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200';
   }
 }
 
@@ -79,10 +79,10 @@ export const GameStatsCard = memo(function GameStatsCard({
       : null;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       {/* Game header - always visible. Uses a div layout instead of a button to
           allow a nested "View" button without invalid HTML (button-in-button). */}
-      <div className="flex w-full items-center justify-between p-3 sm:p-4 lg:hover:bg-gray-50">
+      <div className="flex w-full items-center justify-between p-3 sm:p-4 lg:hover:bg-gray-50 dark:lg:hover:bg-slate-800">
         {/* Expand toggle — takes up most of the row */}
         <button
           type="button"
@@ -96,11 +96,13 @@ export const GameStatsCard = memo(function GameStatsCard({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium text-gray-900 sm:text-base">
+              <span className="truncate text-sm font-medium text-gray-900 sm:text-base dark:text-slate-100">
                 {opponentName ? `vs ${opponentName}` : gameName || 'Game'}
               </span>
             </div>
-            <div className="text-xs text-gray-500">{formatDate(gameDate)}</div>
+            <div className="text-xs text-gray-500 dark:text-slate-400">
+              {formatDate(gameDate)}
+            </div>
           </div>
         </button>
 
@@ -109,25 +111,29 @@ export const GameStatsCard = memo(function GameStatsCard({
           {onGameClick && (
             <button
               type="button"
-              className="shrink-0 text-xs text-blue-600 lg:hover:text-blue-800"
+              className="shrink-0 text-xs text-blue-600 lg:hover:text-blue-800 dark:text-blue-400 dark:lg:hover:text-blue-200"
               onClick={() => onGameClick(gameId, gameTeamId)}
             >
               View
             </button>
           )}
           {scoreDisplay && (
-            <span className="text-lg font-bold text-gray-900 sm:text-xl">
+            <span className="text-lg font-bold text-gray-900 sm:text-xl dark:text-slate-100">
               {scoreDisplay}
             </span>
           )}
           <div className="hidden gap-3 text-center text-xs sm:flex">
             <div>
-              <div className="font-semibold text-blue-600">{totalGoals}</div>
-              <div className="text-gray-500">Goals</div>
+              <div className="font-semibold text-blue-600 dark:text-blue-400">
+                {totalGoals}
+              </div>
+              <div className="text-gray-500 dark:text-slate-400">Goals</div>
             </div>
             <div>
-              <div className="font-semibold text-green-600">{totalAssists}</div>
-              <div className="text-gray-500">Assists</div>
+              <div className="font-semibold text-green-600 dark:text-green-400">
+                {totalAssists}
+              </div>
+              <div className="text-gray-500 dark:text-slate-400">Assists</div>
             </div>
           </div>
           <button
@@ -137,7 +143,7 @@ export const GameStatsCard = memo(function GameStatsCard({
             className="rounded p-1"
           >
             <svg
-              className={`h-5 w-5 text-gray-400 transition-transform ${expanded ? 'rotate-180' : ''}`}
+              className={`h-5 w-5 text-gray-400 transition-transform dark:text-slate-500 ${expanded ? 'rotate-180' : ''}`}
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -155,7 +161,7 @@ export const GameStatsCard = memo(function GameStatsCard({
 
       {/* Expanded player stats */}
       {expanded && (
-        <div className="border-t border-gray-200">
+        <div className="border-t border-gray-200 dark:border-slate-700">
           <PlayerStatsTable
             players={playerStats}
             showGamesPlayed={false}

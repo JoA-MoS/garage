@@ -144,7 +144,7 @@ export const GamePlayersComposition = ({
           return { ...player, gameStats: updatedStats };
         }
         return player;
-      })
+      }),
     );
 
     setUpdateLoading(false);
@@ -157,7 +157,7 @@ export const GamePlayersComposition = ({
         <div
           className="
           h-8 w-32 animate-pulse rounded
-          bg-gray-200 sm:w-40
+          bg-gray-200 sm:w-40 dark:bg-slate-700
         "
         />
         <div
@@ -173,8 +173,8 @@ export const GamePlayersComposition = ({
             <div
               key={i}
               className="
-                h-32 animate-pulse rounded-lg bg-gray-200
-                sm:h-36
+                h-32 animate-pulse rounded-lg bg-gray-200 sm:h-36
+                dark:bg-slate-700
               "
             />
           ))}
@@ -194,16 +194,16 @@ export const GamePlayersComposition = ({
       >
         <h2
           className="
-          text-xl font-bold text-gray-900
-          sm:text-2xl
+          text-xl font-bold text-gray-900 sm:text-2xl
+          dark:text-slate-100
         "
         >
           {title} ({players.length})
         </h2>
         <div
           className="
-          text-sm text-gray-600
-          sm:text-base
+          text-sm text-gray-600 sm:text-base
+          dark:text-slate-400
         "
         >
           Game ID: {gameId}
@@ -238,7 +238,7 @@ export const GamePlayersComposition = ({
         <div
           className="
           py-8 text-center text-sm
-          text-gray-500 sm:text-base
+          text-gray-500 sm:text-base dark:text-slate-400
         "
         >
           No players found for this game
@@ -255,8 +255,8 @@ export const GamePlayersComposition = ({
         >
           <div
             className="
-            flex items-center space-x-3 rounded-lg bg-white p-4 text-sm
-            shadow-lg sm:text-base
+            flex items-center space-x-3 rounded-lg bg-white p-4 text-sm shadow-lg
+            sm:text-base dark:bg-slate-900
           "
           >
             <div

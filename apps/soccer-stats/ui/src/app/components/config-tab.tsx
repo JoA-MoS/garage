@@ -106,20 +106,22 @@ export const ConfigTab = ({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-        <h3 className="mb-2 font-semibold text-blue-800">Game Setup</h3>
-        <p className="text-sm text-blue-600">
+      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
+        <h3 className="mb-2 font-semibold text-blue-800 dark:text-blue-200">
+          Game Setup
+        </h3>
+        <p className="text-sm text-blue-600 dark:text-blue-400">
           Configure your teams and players before starting the game. Add players
           with their names and jersey numbers.
         </p>
       </div>
 
       {/* Test Data Controls */}
-      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-        <h3 className="mb-3 font-semibold text-yellow-800">
+      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-950/40">
+        <h3 className="mb-3 font-semibold text-yellow-800 dark:text-yellow-200">
           Quick Setup with Test Data
         </h3>
-        <p className="mb-3 text-sm text-yellow-700">
+        <p className="mb-3 text-sm text-yellow-700 dark:text-yellow-300">
           Skip manual setup and use pre-populated teams for quick testing.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -158,7 +160,7 @@ export const ConfigTab = ({
 
       <div>
         <div className="mb-4 flex items-center justify-between">
-          <label className="block text-sm font-medium text-gray-700">
+          <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">
             Player Positions
           </label>
           <button
@@ -177,7 +179,7 @@ export const ConfigTab = ({
                 type="text"
                 value={position}
                 onChange={(e) => updatePosition(index, e.target.value)}
-                className="flex-1 rounded-lg border border-gray-300 p-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                className="flex-1 rounded-lg border border-gray-300 p-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                 placeholder="Position name"
               />
               {gameConfig.positions.length > 1 && (
@@ -194,11 +196,11 @@ export const ConfigTab = ({
       </div>
 
       {/* Team Tracking Settings */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-        <h3 className="mb-3 font-semibold text-amber-800">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+        <h3 className="mb-3 font-semibold text-amber-800 dark:text-amber-200">
           Team Tracking Mode
         </h3>
-        <p className="mb-4 text-sm text-amber-700">
+        <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">
           Choose detailed tracking for your own team and simplified tracking for
           opponents. Detailed tracking includes full player management, while
           simplified tracking only records jersey numbers for goals.
@@ -221,11 +223,11 @@ export const ConfigTab = ({
                 };
                 onTeamChange('home', updatedTeam);
               }}
-              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:text-blue-400"
             />
             <label
               htmlFor="homeTeamTracking"
-              className="text-sm font-medium text-gray-700"
+              className="text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Detailed tracking for {gameConfig.homeTeamName || 'Home Team'}
             </label>
@@ -247,11 +249,11 @@ export const ConfigTab = ({
                 };
                 onTeamChange('away', updatedTeam);
               }}
-              className="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500"
+              className="h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500 dark:border-slate-600 dark:text-red-400"
             />
             <label
               htmlFor="awayTeamTracking"
-              className="text-sm font-medium text-gray-700"
+              className="text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Detailed tracking for {gameConfig.awayTeamName || 'Away Team'}
             </label>
@@ -261,7 +263,7 @@ export const ConfigTab = ({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div>
-          <h3 className="mb-3 text-lg font-semibold text-blue-600">
+          <h3 className="mb-3 text-lg font-semibold text-blue-600 dark:text-blue-400">
             Home Team
           </h3>
           {gameConfig.homeTeamDetailedTracking ? (
@@ -273,21 +275,21 @@ export const ConfigTab = ({
               onPlayersChange={updateHomePlayers}
             />
           ) : (
-            <div className="rounded-lg border border-gray-200 bg-white p-6">
+            <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
               <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                   Team Name
                 </label>
                 <input
                   type="text"
                   value={gameConfig.homeTeamName}
                   onChange={(e) => updateHomeTeamName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                   placeholder="Enter team name"
                 />
               </div>
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                <p className="text-sm text-blue-700">
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800 dark:bg-blue-950/40">
+                <p className="text-sm text-blue-700 dark:text-blue-300">
                   <strong>Simplified Tracking:</strong> Only jersey numbers will
                   be recorded for goals and assists. No detailed player
                   management is needed.
@@ -298,7 +300,9 @@ export const ConfigTab = ({
         </div>
 
         <div>
-          <h3 className="mb-3 text-lg font-semibold text-red-600">Away Team</h3>
+          <h3 className="mb-3 text-lg font-semibold text-red-600 dark:text-red-400">
+            Away Team
+          </h3>
           {gameConfig.awayTeamDetailedTracking ? (
             <TeamEntry
               teamName={gameConfig.awayTeamName}
@@ -308,21 +312,21 @@ export const ConfigTab = ({
               onPlayersChange={updateAwayPlayers}
             />
           ) : (
-            <div className="rounded-lg border border-gray-200 bg-white p-6">
+            <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
               <div className="mb-4">
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                   Team Name
                 </label>
                 <input
                   type="text"
                   value={gameConfig.awayTeamName}
                   onChange={(e) => updateAwayTeamName(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-red-500 focus:ring-2 focus:ring-red-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-red-500 focus:ring-2 focus:ring-red-500 dark:border-slate-600"
                   placeholder="Enter team name"
                 />
               </div>
-              <div className="rounded-lg border border-red-200 bg-red-50 p-4">
-                <p className="text-sm text-red-700">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
+                <p className="text-sm text-red-700 dark:text-red-300">
                   <strong>Simplified Tracking:</strong> Only jersey numbers will
                   be recorded for goals and assists. No detailed player
                   management is needed.
@@ -333,9 +337,11 @@ export const ConfigTab = ({
         </div>
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-        <h4 className="mb-2 font-medium text-gray-800">Game Summary</h4>
-        <div className="grid grid-cols-1 gap-4 text-sm text-gray-600 md:grid-cols-2">
+      <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950">
+        <h4 className="mb-2 font-medium text-gray-800 dark:text-slate-200">
+          Game Summary
+        </h4>
+        <div className="grid grid-cols-1 gap-4 text-sm text-gray-600 md:grid-cols-2 dark:text-slate-400">
           <div>
             <p>
               <strong>Home Team:</strong> {gameConfig.homeTeamName || 'Not set'}
@@ -391,7 +397,7 @@ export const ConfigTab = ({
           className={`flex-1 rounded-lg px-6 py-3 font-medium ${
             canStartGame()
               ? 'bg-blue-500 text-white hover:bg-blue-600'
-              : 'cursor-not-allowed bg-gray-300 text-gray-500'
+              : 'cursor-not-allowed bg-gray-300 text-gray-500 dark:bg-slate-600 dark:text-slate-400'
           }`}
         >
           Start Game
@@ -400,15 +406,15 @@ export const ConfigTab = ({
           onClick={() => {
             setGameConfig(defaultGameConfig);
           }}
-          className="rounded-lg border border-gray-300 px-6 py-3 text-gray-600 hover:bg-gray-50"
+          className="rounded-lg border border-gray-300 px-6 py-3 text-gray-600 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
         >
           Reset to Defaults
         </button>
       </div>
 
       {!canStartGame() && (
-        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          <p className="text-sm text-yellow-800">
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3 dark:border-yellow-800 dark:bg-yellow-950/40">
+          <p className="text-sm text-yellow-800 dark:text-yellow-200">
             <strong>To start the game:</strong> Both teams need names and at
             least one player with a name.
           </p>

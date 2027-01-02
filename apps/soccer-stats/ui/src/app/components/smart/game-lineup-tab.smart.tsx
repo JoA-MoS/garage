@@ -812,7 +812,7 @@ export const GameLineupTab = memo(function GameLineupTab({
 
   if (error) {
     return (
-      <div className="rounded-lg bg-red-50 p-4 text-red-700">
+      <div className="rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-950/40 dark:text-red-300">
         Error loading lineup: {error.message}
       </div>
     );
@@ -825,12 +825,12 @@ export const GameLineupTab = memo(function GameLineupTab({
         <h3 className="text-lg font-semibold">{teamName} Lineup</h3>
         {trackPositions && (
           <div className="flex items-center gap-2">
-            <div className="flex gap-1 rounded-lg bg-gray-100 p-1">
+            <div className="flex gap-1 rounded-lg bg-gray-100 p-1 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={() => setViewModeOverride('field')}
                 aria-pressed={viewMode === 'field'}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === 'field' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === 'field' ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-900 dark:text-slate-100' : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 Field view
               </button>
@@ -838,12 +838,15 @@ export const GameLineupTab = memo(function GameLineupTab({
                 type="button"
                 onClick={() => setViewModeOverride('card')}
                 aria-pressed={viewMode === 'card'}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${viewMode === 'card' ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-900 dark:text-slate-100' : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'}`}
               >
                 Card view
               </button>
             </div>
-            <label htmlFor="formation-select" className="text-sm text-gray-600">
+            <label
+              htmlFor="formation-select"
+              className="text-sm text-gray-600 dark:text-slate-400"
+            >
               Formation:
             </label>
             <select
@@ -856,7 +859,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                 if (formation) handleFormationSelect(formation);
               }}
               disabled={savingFormation || mutating}
-              className="rounded border border-gray-300 px-2 py-1 text-sm disabled:opacity-50"
+              className="rounded border border-gray-300 px-2 py-1 text-sm disabled:opacity-50 dark:border-slate-600"
             >
               {formations.map((f) => (
                 <option key={f.code} value={f.code}>
@@ -929,7 +932,7 @@ export const GameLineupTab = memo(function GameLineupTab({
       {/* Modal for player assignment/options */}
       {modalMode.type !== 'closed' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-xl">
+          <div className="max-h-[80vh] w-full max-w-md overflow-y-auto rounded-lg bg-white p-4 shadow-xl dark:bg-slate-900">
             {/* Assign position modal */}
             {modalMode.type === 'assign-position' && (
               <>
@@ -940,7 +943,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                 {/* Bench players - these are the players marked available for the game */}
                 {bench.length > 0 && (
                   <div className="mb-4">
-                    <p className="mb-2 text-sm font-medium text-gray-700">
+                    <p className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                       Available for Game:
                     </p>
                     <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto">
@@ -973,12 +976,12 @@ export const GameLineupTab = memo(function GameLineupTab({
                 {/* Roster selection for managed teams - add directly to position */}
                 {isManaged && (
                   <div className="mb-4">
-                    <p className="mb-2 text-sm font-medium text-gray-700">
+                    <p className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                       {bench.length > 0
                         ? 'Or add from roster:'
                         : 'Team Roster:'}
                     </p>
-                    <p className="mb-2 text-xs text-gray-500">
+                    <p className="mb-2 text-xs text-gray-500 dark:text-slate-400">
                       Tip: Add players to bench first to mark them as available
                       for this game
                     </p>
@@ -993,7 +996,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                                 modalMode.position.position,
                               )
                             }
-                            className="rounded-full bg-gray-100 px-3 py-1 text-sm hover:bg-gray-200"
+                            className="rounded-full bg-gray-100 px-3 py-1 text-sm hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-600"
                             type="button"
                           >
                             #{player.jerseyNumber || '?'}{' '}
@@ -1004,7 +1007,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm italic text-gray-500">
+                      <p className="text-sm italic text-gray-500 dark:text-slate-400">
                         No available roster players.
                       </p>
                     )}
@@ -1016,7 +1019,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                           position: modalMode.position,
                         })
                       }
-                      className="mt-3 flex w-full items-center justify-center gap-2 rounded border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 hover:border-gray-400 hover:text-gray-700"
+                      className="mt-3 flex w-full items-center justify-center gap-2 rounded border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 hover:border-gray-400 hover:text-gray-700 dark:border-slate-600 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:text-slate-300"
                       type="button"
                     >
                       <svg
@@ -1039,7 +1042,7 @@ export const GameLineupTab = memo(function GameLineupTab({
 
                 {/* External player input - always available */}
                 <div className="mb-4 space-y-2">
-                  <p className="text-sm font-medium text-gray-700">
+                  <p className="text-sm font-medium text-gray-700 dark:text-slate-300">
                     {isManaged ? 'Or add external player:' : 'Add player:'}
                   </p>
                   <input
@@ -1073,7 +1076,7 @@ export const GameLineupTab = memo(function GameLineupTab({
 
                 <button
                   onClick={() => setModalMode({ type: 'closed' })}
-                  className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800"
                   type="button"
                 >
                   Cancel
@@ -1102,7 +1105,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                           position: modalMode.position,
                         })
                       }
-                      className="w-full rounded border border-blue-300 px-4 py-2 text-blue-600 hover:bg-blue-50"
+                      className="w-full rounded border border-blue-300 px-4 py-2 text-blue-600 hover:bg-blue-50 dark:border-blue-700 dark:text-blue-400 dark:hover:bg-blue-900/40"
                       type="button"
                     >
                       Substitute Player
@@ -1113,7 +1116,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                     onClick={() =>
                       handleRemovePlayer(modalMode.player.gameEventId)
                     }
-                    className="w-full rounded border border-red-300 px-4 py-2 text-red-600 hover:bg-red-50"
+                    className="w-full rounded border border-red-300 px-4 py-2 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/40"
                     type="button"
                   >
                     Remove from Lineup
@@ -1121,7 +1124,7 @@ export const GameLineupTab = memo(function GameLineupTab({
 
                   <button
                     onClick={() => setModalMode({ type: 'closed' })}
-                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50"
+                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800"
                     type="button"
                   >
                     Cancel
@@ -1144,7 +1147,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                   <div>
                     <label
                       htmlFor="sub-period"
-                      className="mb-1 block text-sm font-medium text-gray-700"
+                      className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                     >
                       Period
                     </label>
@@ -1163,7 +1166,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                   <div>
                     <label
                       htmlFor="sub-minute"
-                      className="mb-1 block text-sm font-medium text-gray-700"
+                      className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                     >
                       Minute (in period)
                     </label>
@@ -1187,7 +1190,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                 </div>
 
                 <div className="mb-4">
-                  <p className="mb-2 text-sm font-medium text-gray-700">
+                  <p className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                     Select substitute:
                   </p>
                   <div className="max-h-48 space-y-2 overflow-y-auto">
@@ -1198,10 +1201,10 @@ export const GameLineupTab = memo(function GameLineupTab({
                           handleSubstitute(modalMode.playerOut, player)
                         }
                         disabled={mutating}
-                        className="flex w-full items-center gap-2 rounded border px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-50"
+                        className="flex w-full items-center gap-2 rounded border px-3 py-2 text-left hover:bg-gray-50 disabled:opacity-50 dark:hover:bg-slate-800"
                         type="button"
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm dark:bg-slate-700">
                           {getJerseyNumber(player) !== '?'
                             ? getJerseyNumber(player)
                             : 'B'}
@@ -1218,7 +1221,7 @@ export const GameLineupTab = memo(function GameLineupTab({
 
                 <button
                   onClick={() => setModalMode({ type: 'closed' })}
-                  className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800"
                   type="button"
                 >
                   Cancel
@@ -1233,7 +1236,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                   Reassign Players for {modalMode.newFormation.name}
                 </h4>
 
-                <p className="mb-4 text-sm text-gray-600">
+                <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
                   The following players need new positions in the{' '}
                   {modalMode.newFormation.name} formation:
                 </p>
@@ -1331,11 +1334,11 @@ export const GameLineupTab = memo(function GameLineupTab({
                       return (
                         <div
                           key={player.gameEventId}
-                          className="rounded-lg border bg-gray-50 p-3"
+                          className="rounded-lg border bg-gray-50 p-3 dark:bg-slate-950"
                         >
                           <div className="mb-2 flex items-center justify-between">
                             <span className="font-medium">{playerName}</span>
-                            <span className="text-sm text-gray-500">
+                            <span className="text-sm text-gray-500 dark:text-slate-400">
                               was: {oldPosition}
                             </span>
                           </div>
@@ -1350,7 +1353,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                               }
                               setReassignments(newMap);
                             }}
-                            className="w-full rounded border border-gray-300 px-3 py-2 text-sm"
+                            className="w-full rounded border border-gray-300 px-3 py-2 text-sm dark:border-slate-600"
                           >
                             <option value="">Select new position...</option>
                             {Object.entries(positionsByCategory).map(
@@ -1393,7 +1396,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                       setModalMode({ type: 'closed' });
                       setReassignments(new Map());
                     }}
-                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50"
+                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800"
                     type="button"
                   >
                     Cancel
@@ -1439,7 +1442,7 @@ export const GameLineupTab = memo(function GameLineupTab({
                   </button>
                   <button
                     onClick={() => setModalMode({ type: 'closed' })}
-                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50"
+                    className="w-full rounded border px-4 py-2 text-gray-600 hover:bg-gray-50 dark:text-slate-400 dark:hover:bg-slate-800"
                     type="button"
                   >
                     Cancel

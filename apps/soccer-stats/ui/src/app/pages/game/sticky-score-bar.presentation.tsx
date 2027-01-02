@@ -113,15 +113,15 @@ export function StickyScoreBar({
 
   // Compact fixed header (shown when stuck)
   const compactHeader = (
-    <div className="fixed left-0 right-0 top-0 z-50 bg-white px-4 py-3 shadow-md">
+    <div className="fixed left-0 right-0 top-0 z-50 bg-white px-4 py-3 shadow-md dark:bg-slate-900">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
         {/* Home Team - Name above score */}
         <div className="flex min-w-0 flex-1 flex-col items-center">
-          <span className="truncate text-xs font-medium text-gray-900">
+          <span className="truncate text-xs font-medium text-gray-900 dark:text-slate-100">
             {homeTeamName}
           </span>
           <span
-            className={`text-2xl font-bold text-blue-600 ${
+            className={`text-2xl font-bold text-blue-600 dark:text-blue-400 ${
               highlightedScore === 'home' ? 'score-highlight' : ''
             }`}
           >
@@ -131,11 +131,11 @@ export function StickyScoreBar({
 
         {/* Center: Clock + Half Indicator */}
         <div className="flex flex-col items-center">
-          <span className="font-mono text-lg font-bold text-gray-900">
+          <span className="font-mono text-lg font-bold text-gray-900 dark:text-slate-100">
             {formatGameTime(elapsedSeconds)}
           </span>
           {halfIndicator && (
-            <span className="text-xs font-medium text-gray-500">
+            <span className="text-xs font-medium text-gray-500 dark:text-slate-400">
               {halfIndicator}
               {isPaused && ' (Paused)'}
             </span>
@@ -144,11 +144,11 @@ export function StickyScoreBar({
 
         {/* Away Team - Name above score */}
         <div className="flex min-w-0 flex-1 flex-col items-center">
-          <span className="truncate text-xs font-medium text-gray-900">
+          <span className="truncate text-xs font-medium text-gray-900 dark:text-slate-100">
             {awayTeamName}
           </span>
           <span
-            className={`text-2xl font-bold text-red-600 ${
+            className={`text-2xl font-bold text-red-600 dark:text-red-400 ${
               highlightedScore === 'away' ? 'score-highlight' : ''
             }`}
           >
@@ -159,11 +159,11 @@ export function StickyScoreBar({
 
       {/* Compact Goal Buttons */}
       {isActivePlay && (
-        <div className="mx-auto mt-2 flex max-w-6xl gap-3 border-t border-gray-100 pt-2">
+        <div className="mx-auto mt-2 flex max-w-6xl gap-3 border-t border-gray-100 pt-2 dark:border-slate-800">
           <button
             onClick={() => onGoalClick('home')}
             disabled={recordingGoal}
-            className="min-h-touch flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors active:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50 lg:hover:bg-blue-100"
+            className="min-h-touch flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors active:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50 lg:hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:active:bg-blue-800/60 dark:lg:hover:bg-blue-900/60"
             type="button"
           >
             <svg
@@ -184,7 +184,7 @@ export function StickyScoreBar({
           <button
             onClick={() => onGoalClick('away')}
             disabled={recordingGoal}
-            className="min-h-touch flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors active:bg-red-200 disabled:cursor-not-allowed disabled:opacity-50 lg:hover:bg-red-100"
+            className="min-h-touch flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors active:bg-red-200 disabled:cursor-not-allowed disabled:opacity-50 lg:hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:active:bg-red-800/60 dark:lg:hover:bg-red-900/60"
             type="button"
           >
             <svg
@@ -209,7 +209,7 @@ export function StickyScoreBar({
 
   // Expanded view (shown when not stuck)
   const expandedView = (
-    <div className="-mt-6 rounded-lg bg-white p-6 shadow transition-all duration-300 ease-in-out">
+    <div className="-mt-6 rounded-lg bg-white p-6 shadow transition-all duration-300 ease-in-out dark:bg-slate-900">
       {/* Game Clock and Controls */}
       <GameClockControl
         status={status}
@@ -260,18 +260,22 @@ export function StickyScoreBar({
 
       {/* Game Info */}
       {(venue || scheduledStart) && (
-        <div className="mt-6 border-t border-gray-200 pt-6">
+        <div className="mt-6 border-t border-gray-200 pt-6 dark:border-slate-700">
           <div className="grid grid-cols-2 gap-4 text-sm">
             {venue && (
               <div>
-                <span className="text-gray-600">Venue:</span>{' '}
-                <span className="font-medium text-gray-900">{venue}</span>
+                <span className="text-gray-600 dark:text-slate-400">
+                  Venue:
+                </span>{' '}
+                <span className="font-medium text-gray-900 dark:text-slate-100">
+                  {venue}
+                </span>
               </div>
             )}
             {scheduledStart && (
               <div>
-                <span className="text-gray-600">Date:</span>{' '}
-                <span className="font-medium text-gray-900">
+                <span className="text-gray-600 dark:text-slate-400">Date:</span>{' '}
+                <span className="font-medium text-gray-900 dark:text-slate-100">
                   {new Date(scheduledStart).toLocaleDateString()}
                 </span>
               </div>

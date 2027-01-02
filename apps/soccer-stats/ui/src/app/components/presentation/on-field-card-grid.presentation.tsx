@@ -46,7 +46,7 @@ export function OnFieldCardGrid({
 }: OnFieldCardGridProps) {
   if (onFieldPlayers.length === 0 && !onAddToFieldClick) {
     return (
-      <p className="py-3 text-center text-sm text-gray-400">
+      <p className="py-3 text-center text-sm text-gray-400 dark:text-slate-500">
         No players on field
       </p>
     );
@@ -83,12 +83,12 @@ export function OnFieldCardGrid({
           type="button"
           onClick={onAddToFieldClick}
           disabled={disabled}
-          className="flex w-full items-center gap-2 rounded-lg border-2 border-dashed border-blue-400 bg-blue-50 px-3 py-2 text-left text-sm transition-colors hover:bg-blue-100 disabled:opacity-50"
+          className="flex w-full items-center gap-2 rounded-lg border-2 border-dashed border-blue-400 bg-blue-50 px-3 py-2 text-left text-sm transition-colors hover:bg-blue-100 disabled:opacity-50 dark:bg-blue-950/40 dark:hover:bg-blue-900/60"
         >
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-500 text-base font-bold text-white">
             +
           </span>
-          <span className="truncate font-medium text-blue-600">
+          <span className="truncate font-medium text-blue-600 dark:text-blue-400">
             Add to Field
           </span>
         </button>

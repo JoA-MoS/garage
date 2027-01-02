@@ -93,7 +93,9 @@ export const UsersListComposition = ({
     return (
       <div className="flex items-center justify-center p-8">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-        <div className="ml-4 text-lg text-gray-600">Loading users...</div>
+        <div className="ml-4 text-lg text-gray-600 dark:text-slate-400">
+          Loading users...
+        </div>
       </div>
     );
   }
@@ -101,11 +103,13 @@ export const UsersListComposition = ({
   // Error state
   if (error && !data) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
-        <div className="mb-2 text-lg font-medium text-red-600">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center dark:border-red-800 dark:bg-red-950/40">
+        <div className="mb-2 text-lg font-medium text-red-600 dark:text-red-400">
           Error loading users
         </div>
-        <div className="text-sm text-red-500">{error.message}</div>
+        <div className="text-sm text-red-500 dark:text-red-400">
+          {error.message}
+        </div>
       </div>
     );
   }
@@ -120,7 +124,7 @@ export const UsersListComposition = ({
             placeholder="Search users by name or email..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-base focus:border-transparent focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-base focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
           />
         </div>
         <div className="flex flex-wrap gap-2 sm:ml-4">
@@ -129,7 +133,7 @@ export const UsersListComposition = ({
             className={`min-h-[44px] rounded-lg px-4 py-2 font-medium transition-colors ${
               filterActive === null
                 ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500'
             }`}
           >
             All Users
@@ -139,7 +143,7 @@ export const UsersListComposition = ({
             className={`min-h-[44px] rounded-lg px-4 py-2 font-medium transition-colors ${
               filterActive === true
                 ? 'bg-green-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500'
             }`}
           >
             Active
@@ -149,7 +153,7 @@ export const UsersListComposition = ({
             className={`min-h-[44px] rounded-lg px-4 py-2 font-medium transition-colors ${
               filterActive === false
                 ? 'bg-red-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400'
+                : 'bg-gray-200 text-gray-700 hover:bg-gray-300 active:bg-gray-400 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500'
             }`}
           >
             Inactive
@@ -158,7 +162,7 @@ export const UsersListComposition = ({
       </div>
 
       {/* User count and results info */}
-      <div className="text-sm text-gray-600">
+      <div className="text-sm text-gray-600 dark:text-slate-400">
         Showing {filteredUsers.length} of {users.length} users
         {searchTerm && ` matching "${searchTerm}"`}
         {filterActive !== null &&
@@ -187,12 +191,12 @@ export const UsersListComposition = ({
       {/* Empty state */}
       {filteredUsers.length === 0 && (
         <div className="py-12 text-center">
-          <div className="mb-2 text-lg text-gray-500">
+          <div className="mb-2 text-lg text-gray-500 dark:text-slate-400">
             {searchTerm || filterActive !== null
               ? 'No users match your criteria'
               : 'No users found'}
           </div>
-          <div className="text-gray-400">
+          <div className="text-gray-400 dark:text-slate-500">
             {searchTerm || filterActive !== null
               ? 'Try adjusting your search or filter settings'
               : 'Users will appear here when they are added to the system'}

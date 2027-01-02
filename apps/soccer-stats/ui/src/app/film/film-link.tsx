@@ -17,7 +17,7 @@ export default function FilmLink({
   return (
     <Link
       to={`/games/${gameId}/film`}
-      className="border-b-2 border-transparent px-6 py-3 text-sm font-medium text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700"
+      className="border-b-2 border-transparent px-6 py-3 text-sm font-medium text-gray-500 transition-colors hover:border-gray-300 hover:text-gray-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-300"
     >
       Film
     </Link>

@@ -16,23 +16,23 @@ export const SubstitutionsView = () => {
   return (
     <div className="space-y-6">
       {/* Team Selector */}
-      <div className="bg-gray-100 p-1 rounded-lg flex space-x-1">
+      <div className="flex space-x-1 rounded-lg bg-gray-100 p-1 dark:bg-slate-800">
         <button
           onClick={() => setActiveTab('home')}
-          className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 ${
+          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 ${
             activeTab !== 'away'
-              ? 'bg-white text-blue-600 shadow-sm'
-              : 'text-gray-600 hover:text-gray-800'
+              ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-900 dark:text-blue-400'
+              : 'text-gray-600 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
           Home Team
         </button>
         <button
           onClick={() => setActiveTab('away')}
-          className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors duration-200 ${
+          className={`flex-1 rounded-md px-4 py-2 text-sm font-medium transition-colors duration-200 ${
             activeTab === 'away'
-              ? 'bg-white text-blue-600 shadow-sm'
-              : 'text-gray-600 hover:text-gray-800'
+              ? 'bg-white text-blue-600 shadow-sm dark:bg-slate-900 dark:text-blue-400'
+              : 'text-gray-600 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
           }`}
         >
           Away Team

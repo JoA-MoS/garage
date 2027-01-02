@@ -172,7 +172,7 @@ export const CreateGamePage = () => {
   if (isLoading) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center">
-        <div className="text-gray-600">Loading...</div>
+        <div className="text-gray-600 dark:text-slate-400">Loading...</div>
       </div>
     );
   }
@@ -180,11 +180,11 @@ export const CreateGamePage = () => {
   if (queryError) {
     return (
       <div className="p-4">
-        <div className="mx-auto max-w-md rounded-lg bg-red-50 p-6 text-center">
-          <h2 className="mb-2 text-lg font-semibold text-red-800">
+        <div className="mx-auto max-w-md rounded-lg bg-red-50 p-6 text-center dark:bg-red-950/40">
+          <h2 className="mb-2 text-lg font-semibold text-red-800 dark:text-red-200">
             Failed to Load
           </h2>
-          <p className="mb-4 text-red-700">
+          <p className="mb-4 text-red-700 dark:text-red-300">
             {queryError.message || 'Unable to load teams or game formats.'}
           </p>
           <button
@@ -201,11 +201,11 @@ export const CreateGamePage = () => {
   if (managedTeams.length < 1) {
     return (
       <div className="p-4">
-        <div className="mx-auto max-w-md rounded-lg bg-yellow-50 p-6 text-center">
-          <h2 className="mb-2 text-lg font-semibold text-yellow-800">
+        <div className="mx-auto max-w-md rounded-lg bg-yellow-50 p-6 text-center dark:bg-yellow-950/40">
+          <h2 className="mb-2 text-lg font-semibold text-yellow-800 dark:text-yellow-200">
             No Teams Found
           </h2>
-          <p className="mb-4 text-yellow-700">
+          <p className="mb-4 text-yellow-700 dark:text-yellow-300">
             You need at least one team to schedule a game.
           </p>
           <Link
@@ -222,11 +222,13 @@ export const CreateGamePage = () => {
   return (
     <div className="p-4">
       <div className="mx-auto max-w-md">
-        <h1 className="mb-6 text-2xl font-bold text-gray-900">New Game</h1>
+        <h1 className="mb-6 text-2xl font-bold text-gray-900 dark:text-slate-100">
+          New Game
+        </h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {error && (
-            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+            <div className="rounded-lg bg-red-50 p-3 text-sm text-red-600 dark:bg-red-950/40 dark:text-red-400">
               {error}
             </div>
           )}
@@ -235,7 +237,7 @@ export const CreateGamePage = () => {
           <div>
             <label
               htmlFor="homeTeam"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Your Team
             </label>
@@ -243,7 +245,7 @@ export const CreateGamePage = () => {
               id="homeTeam"
               value={gameForm.homeTeamId}
               onChange={(e) => handleFormChange('homeTeamId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
             >
               <option value="">Select your team...</option>
               {managedTeams.map((team: Team) => (
@@ -262,7 +264,7 @@ export const CreateGamePage = () => {
                   ? 'opponentTeam'
                   : 'opponentName'
               }
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Opponent
             </label>
@@ -278,7 +280,7 @@ export const CreateGamePage = () => {
                     handleFormChange('opponentName', e.target.value)
                   }
                   placeholder="Enter opponent team name..."
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 />
                 <button
                   type="button"
@@ -286,7 +288,7 @@ export const CreateGamePage = () => {
                     handleFormChange('useExistingManagedTeam', true);
                     handleFormChange('opponentName', '');
                   }}
-                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-200"
                 >
                   Or select from your teams
                 </button>
@@ -300,7 +302,7 @@ export const CreateGamePage = () => {
                   onChange={(e) =>
                     handleFormChange('awayTeamId', e.target.value)
                   }
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 >
                   <option value="">Select opponent team...</option>
                   {managedTeams.map((team: Team) => (
@@ -315,7 +317,7 @@ export const CreateGamePage = () => {
                     handleFormChange('useExistingManagedTeam', false);
                     handleFormChange('awayTeamId', '');
                   }}
-                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                  className="text-sm text-blue-600 hover:text-blue-800 hover:underline dark:text-blue-400 dark:hover:text-blue-200"
                 >
                   Or enter opponent name
                 </button>
@@ -327,7 +329,7 @@ export const CreateGamePage = () => {
           <div>
             <label
               htmlFor="gameFormat"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Game Format
             </label>
@@ -335,7 +337,7 @@ export const CreateGamePage = () => {
               id="gameFormat"
               value={gameForm.gameFormatId}
               onChange={(e) => handleFormChange('gameFormatId', e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
             >
               <option value="">Select format...</option>
               {gameFormats.map((format: GameFormat) => (
@@ -351,7 +353,7 @@ export const CreateGamePage = () => {
           <div>
             <label
               htmlFor="duration"
-              className="mb-1 block text-sm font-medium text-gray-700"
+              className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Duration (minutes)
             </label>
@@ -364,7 +366,7 @@ export const CreateGamePage = () => {
               onChange={(e) =>
                 handleFormChange('duration', parseInt(e.target.value, 10) || 60)
               }
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
             />
           </div>
 
@@ -373,7 +375,7 @@ export const CreateGamePage = () => {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
+              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </button>

@@ -181,25 +181,29 @@ export const ManualGoalModal = ({
         aria-modal="true"
         aria-labelledby="manual-goal-title"
         aria-describedby="manual-goal-description"
-        className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl"
+        className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900"
       >
         {/* Header */}
         <div className="mb-4">
           <h3
             id="manual-goal-title"
-            className="text-lg font-semibold text-gray-900"
+            className="text-lg font-semibold text-gray-900 dark:text-slate-100"
           >
             Add Goal
           </h3>
-          <p id="manual-goal-description" className="text-sm text-gray-500">
+          <p
+            id="manual-goal-description"
+            className="text-sm text-gray-500 dark:text-slate-400"
+          >
             Manually record a missed goal
           </p>
         </div>
 
         {/* Team Selection */}
         <div className="mb-4">
-          <label className="mb-2 block text-sm font-medium text-gray-700">
-            Which team scored? <span className="text-red-500">*</span>
+          <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
+            Which team scored?{' '}
+            <span className="text-red-500 dark:text-red-400">*</span>
           </label>
           <div className="flex gap-2">
             <button
@@ -207,8 +211,8 @@ export const ManualGoalModal = ({
               onClick={() => handleTeamChange('home')}
               className={`flex-1 rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
                 selectedTeamType === 'home'
-                  ? 'border-blue-500 bg-blue-50 text-blue-700'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                  ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               <span
@@ -222,8 +226,8 @@ export const ManualGoalModal = ({
               onClick={() => handleTeamChange('away')}
               className={`flex-1 rounded-lg border-2 px-4 py-3 text-sm font-medium transition-colors ${
                 selectedTeamType === 'away'
-                  ? 'border-red-500 bg-red-50 text-red-700'
-                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                  ? 'border-red-500 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300'
+                  : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               <span
@@ -239,15 +243,16 @@ export const ManualGoalModal = ({
         <div className="mb-4">
           <label
             id="time-label"
-            className="mb-2 block text-sm font-medium text-gray-700"
+            className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
           >
-            Period & Time <span className="text-red-500">*</span>
+            Period & Time{' '}
+            <span className="text-red-500 dark:text-red-400">*</span>
           </label>
           <div className="flex items-center gap-2" aria-labelledby="time-label">
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+              className="rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
               aria-label="Period"
             >
               <option value="1">1st Half</option>
@@ -265,11 +270,14 @@ export const ManualGoalModal = ({
                   Math.min(99, Math.max(0, parseInt(e.target.value) || 0)),
                 )
               }
-              className="w-16 rounded-lg border border-gray-300 p-2.5 text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+              className="w-16 rounded-lg border border-gray-300 p-2.5 text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
               placeholder="Min"
               aria-label="Minutes"
             />
-            <span className="text-gray-500" aria-hidden="true">
+            <span
+              className="text-gray-500 dark:text-slate-400"
+              aria-hidden="true"
+            >
               :
             </span>
             <input
@@ -282,7 +290,7 @@ export const ManualGoalModal = ({
                   Math.min(59, Math.max(0, parseInt(e.target.value) || 0)),
                 )
               }
-              className="w-16 rounded-lg border border-gray-300 p-2.5 text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+              className="w-16 rounded-lg border border-gray-300 p-2.5 text-center focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
               placeholder="Sec"
               aria-label="Seconds"
             />
@@ -291,14 +299,14 @@ export const ManualGoalModal = ({
 
         {/* Entry Mode Toggle */}
         {showScorerField && hasGqlRosterPlayers && (
-          <div className="mb-4 flex rounded-lg bg-gray-100 p-1">
+          <div className="mb-4 flex rounded-lg bg-gray-100 p-1 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => setEntryMode('lineup')}
               className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 entryMode === 'lineup'
-                  ? 'bg-white text-gray-900 shadow'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-gray-900 shadow dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               From Lineup
@@ -308,8 +316,8 @@ export const ManualGoalModal = ({
               onClick={() => setEntryMode('quick')}
               className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 entryMode === 'quick'
-                  ? 'bg-white text-gray-900 shadow'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-gray-900 shadow dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               Quick Entry
@@ -321,9 +329,9 @@ export const ManualGoalModal = ({
         <div className="space-y-4">
           {/* Goals Only Mode */}
           {!showScorerField && (
-            <div className="rounded-lg bg-gray-50 p-4 text-center text-sm text-gray-600">
+            <div className="rounded-lg bg-gray-50 p-4 text-center text-sm text-gray-600 dark:bg-slate-950 dark:text-slate-400">
               <p>Player tracking is disabled for this team</p>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">
                 Goal will be recorded without player info
               </p>
             </div>
@@ -333,7 +341,7 @@ export const ManualGoalModal = ({
             <>
               {/* Scorer - Lineup Mode */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                   Who scored?
                 </label>
                 <select
@@ -344,7 +352,7 @@ export const ManualGoalModal = ({
                       setAssisterId('');
                     }
                   }}
-                  className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                 >
                   <option value="">Select player (optional)...</option>
                   {availablePlayers.map((player) => {
@@ -367,13 +375,13 @@ export const ManualGoalModal = ({
               {/* Assist - Lineup Mode */}
               {showAssisterField && (
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Who assisted? (optional)
                   </label>
                   <select
                     value={assisterId}
                     onChange={(e) => setAssisterId(e.target.value)}
-                    className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                   >
                     <option value="">No assist / Select player...</option>
                     {assistOptions.map((player) => {
@@ -398,7 +406,7 @@ export const ManualGoalModal = ({
             <>
               {/* Quick Entry Mode */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                   Scorer jersey number (optional)
                 </label>
                 <input
@@ -410,13 +418,13 @@ export const ManualGoalModal = ({
                     setQuickScorerNumber(e.target.value.replace(/\D/g, ''))
                   }
                   placeholder="e.g. 10"
-                  className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                  className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                 />
               </div>
 
               {showAssisterField && (
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                     Assister jersey number (optional)
                   </label>
                   <input
@@ -428,7 +436,7 @@ export const ManualGoalModal = ({
                       setQuickAssisterNumber(e.target.value.replace(/\D/g, ''))
                     }
                     placeholder="e.g. 7"
-                    className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
                   />
                 </div>
               )}
@@ -438,7 +446,7 @@ export const ManualGoalModal = ({
 
         {/* Error Display */}
         {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
             <span className="font-medium">Error:</span> {error}
           </div>
         )}
@@ -448,14 +456,14 @@ export const ManualGoalModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50"
+            className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+            className="flex-1 rounded-lg bg-green-600 px-4 py-2.5 font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-slate-600"
           >
             Add Goal
           </button>

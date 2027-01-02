@@ -2,7 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 const LOOKS = {
   main: 'bg-blue-600 text-white hover:bg-blue-700',
-  plain: 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50',
+  plain:
+    'border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-slate-800',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 };
 
@@ -20,7 +21,7 @@ export function Button({
 }
 
 export const Card = ({ children }: { children: ReactNode }) => (
-  <section className="rounded-lg bg-white p-4 shadow sm:p-6">
+  <section className="rounded-lg bg-white p-4 shadow sm:p-6 dark:bg-slate-900">
     {children}
   </section>
 );
@@ -29,7 +30,7 @@ export const Card = ({ children }: { children: ReactNode }) => (
 export const Problem = ({ children }: { children: ReactNode }) => (
   <p
     role="alert"
-    className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+    className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
   >
     {children}
   </p>
@@ -48,7 +49,7 @@ export const ProgressBar = ({
     aria-valuemin={0}
     aria-valuemax={100}
     aria-valuenow={percent}
-    className="h-2 overflow-hidden rounded-full bg-gray-200"
+    className="h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700"
   >
     <div className="h-full bg-blue-600" style={{ width: `${percent}%` }} />
   </div>

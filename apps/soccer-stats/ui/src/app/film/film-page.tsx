@@ -63,16 +63,18 @@ export function FilmPage({
       <header>
         <Link
           to={`/games/${gameId}`}
-          className="text-sm text-blue-600 hover:underline"
+          className="text-sm text-blue-600 hover:underline dark:text-blue-400"
         >
           ← {data?.game?.name || 'Back to the game'}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">Film</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
+          Film
+        </h1>
       </header>
 
       {!videos ? (
         loading ? (
-          <p className="text-gray-500">Loading the film…</p>
+          <p className="text-gray-500 dark:text-slate-400">Loading the film…</p>
         ) : (
           <Card>
             <div className="space-y-3">
@@ -155,11 +157,13 @@ function VideoButton({
       onClick={onClick}
       aria-current={isOpen}
       className={`rounded-md border px-3 py-2 text-left text-sm ${
-        isOpen ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-white'
+        isOpen
+          ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+          : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
       }`}
     >
       <span className="block font-medium">Film of {date}</span>
-      <span className="text-gray-600">{word}</span>
+      <span className="text-gray-600 dark:text-slate-400">{word}</span>
     </button>
   );
 }

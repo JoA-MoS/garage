@@ -82,7 +82,7 @@ export function UploadPanel({
   return (
     <div className="space-y-4">
       <FilePicker label="Choose the game's video files" onChosen={add} />
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-gray-600 dark:text-slate-400">
         mp4, mov or mkv · several files are joined in this order
       </p>
       {isOther && <Problem>Choose mp4, mov or mkv files.</Problem>}
@@ -92,12 +92,14 @@ export function UploadPanel({
           <li
             key={i}
             data-testid="film-file"
-            className="flex items-center gap-2 rounded border border-gray-200 p-2 text-sm"
+            className="flex items-center gap-2 rounded border border-gray-200 p-2 text-sm dark:border-slate-700"
           >
             <span className="min-w-0 flex-1 truncate">
               {i + 1}. {file.name}
             </span>
-            <span className="text-gray-600">{formatSize(file.size)}</span>
+            <span className="text-gray-600 dark:text-slate-400">
+              {formatSize(file.size)}
+            </span>
             <Button
               aria-label={`Move ${file.name} up`}
               disabled={i === 0}
@@ -163,7 +165,10 @@ export function FilePicker({
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block font-medium text-gray-900">
+      <label
+        htmlFor={id}
+        className="mb-2 block font-medium text-gray-900 dark:text-slate-100"
+      >
         {label}
       </label>
       <input

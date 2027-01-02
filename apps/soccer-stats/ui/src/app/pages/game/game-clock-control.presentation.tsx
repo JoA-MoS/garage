@@ -81,18 +81,20 @@ export function GameClockControl({
   if (status === GameStatus.FirstHalf || status === GameStatus.InProgress) {
     return (
       <div className="mb-6 flex flex-col items-center gap-4">
-        <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
+        <div className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">
           1st Half
         </div>
         <div
           className={`font-mono text-6xl font-bold tabular-nums ${
-            isPaused ? 'text-yellow-600' : 'text-gray-900'
+            isPaused
+              ? 'text-yellow-600 dark:text-yellow-400'
+              : 'text-gray-900 dark:text-slate-100'
           }`}
         >
           {formatGameTime(elapsedSeconds)}
         </div>
         {isPaused && (
-          <div className="flex animate-pulse items-center gap-2 text-sm font-medium text-yellow-600">
+          <div className="flex animate-pulse items-center gap-2 text-sm font-medium text-yellow-600 dark:text-yellow-400">
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -128,10 +130,10 @@ export function GameClockControl({
 
     return (
       <div className="mb-6 flex flex-col items-center gap-4">
-        <div className="font-mono text-4xl font-bold text-yellow-600">
+        <div className="font-mono text-4xl font-bold text-yellow-600 dark:text-yellow-400">
           HALF TIME
         </div>
-        <div className="text-sm text-gray-500">
+        <div className="text-sm text-gray-500 dark:text-slate-400">
           1st half ended at {formatGameTime(firstHalfDuration)}
         </div>
         <button
@@ -170,18 +172,20 @@ export function GameClockControl({
   if (status === GameStatus.SecondHalf) {
     return (
       <div className="mb-6 flex flex-col items-center gap-4">
-        <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
+        <div className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">
           2nd Half
         </div>
         <div
           className={`font-mono text-6xl font-bold tabular-nums ${
-            isPaused ? 'text-yellow-600' : 'text-gray-900'
+            isPaused
+              ? 'text-yellow-600 dark:text-yellow-400'
+              : 'text-gray-900 dark:text-slate-100'
           }`}
         >
           {formatGameTime(elapsedSeconds)}
         </div>
         {isPaused && (
-          <div className="flex animate-pulse items-center gap-2 text-sm font-medium text-yellow-600">
+          <div className="flex animate-pulse items-center gap-2 text-sm font-medium text-yellow-600 dark:text-yellow-400">
             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
               <path
                 fillRule="evenodd"
@@ -196,7 +200,7 @@ export function GameClockControl({
           {!showEndGameConfirm ? (
             <button
               onClick={() => onShowEndGameConfirm(true)}
-              className="inline-flex items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50"
+              className="inline-flex items-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
               type="button"
             >
               <svg
@@ -213,8 +217,8 @@ export function GameClockControl({
               End Game
             </button>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2">
-              <span className="text-sm font-medium text-red-700">
+            <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2 dark:border-red-800 dark:bg-red-950/40">
+              <span className="text-sm font-medium text-red-700 dark:text-red-300">
                 End game?
               </span>
               <button
@@ -227,7 +231,7 @@ export function GameClockControl({
               </button>
               <button
                 onClick={() => onShowEndGameConfirm(false)}
-                className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300"
+                className="rounded bg-gray-200 px-3 py-1 text-sm font-medium text-gray-700 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500"
                 type="button"
               >
                 No
@@ -251,9 +255,11 @@ export function GameClockControl({
 
     return (
       <div className="mb-6 flex flex-col items-center gap-2">
-        <div className="font-mono text-4xl font-bold text-gray-400">FINAL</div>
+        <div className="font-mono text-4xl font-bold text-gray-400 dark:text-slate-500">
+          FINAL
+        </div>
         {actualEnd && secondHalfStart && (
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-gray-500 dark:text-slate-400">
             Duration: {formatGameTime(gameDuration)}
           </div>
         )}

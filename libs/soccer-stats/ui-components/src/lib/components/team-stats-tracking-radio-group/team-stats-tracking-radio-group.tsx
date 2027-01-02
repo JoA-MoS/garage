@@ -29,10 +29,12 @@ export function TeamStatsTrackingRadioGroup({
   const isHome = teamType === 'home';
   const isUsingDefault = !currentFeatures;
 
-  const titleClass = isHome ? 'text-blue-700' : 'text-red-700';
+  const titleClass = isHome
+    ? 'text-blue-700 dark:text-blue-300'
+    : 'text-red-700 dark:text-red-300';
   const selectedBgClass = isHome
-    ? 'bg-blue-100 text-blue-900'
-    : 'bg-red-100 text-red-900';
+    ? 'bg-blue-100 dark:bg-blue-900/40 text-blue-900 dark:text-blue-100'
+    : 'bg-red-100 dark:bg-red-900/40 text-red-900 dark:text-red-100';
   const selectedBorderClass = isHome
     ? 'border-blue-500 bg-blue-500'
     : 'border-red-500 bg-red-500';
@@ -50,15 +52,17 @@ export function TeamStatsTrackingRadioGroup({
           disabled={disabled}
           className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors sm:gap-2.5 sm:px-3 sm:py-2 sm:text-sm ${
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
-          } ${isUsingDefault ? selectedBgClass : 'text-gray-600 hover:bg-gray-100'}`}
+          } ${isUsingDefault ? selectedBgClass : 'text-gray-600 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-700'}`}
         >
           <div
             className={`flex h-3 w-3 flex-shrink-0 items-center justify-center rounded-full border sm:h-4 sm:w-4 ${
-              isUsingDefault ? selectedBorderClass : 'border-gray-300 bg-white'
+              isUsingDefault
+                ? selectedBorderClass
+                : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
             }`}
           >
             {isUsingDefault && (
-              <div className="h-1 w-1 rounded-full bg-white sm:h-1.5 sm:w-1.5" />
+              <div className="h-1 w-1 rounded-full bg-white sm:h-1.5 sm:w-1.5 dark:bg-slate-900" />
             )}
           </div>
           <span>Use game default</span>
@@ -73,15 +77,17 @@ export function TeamStatsTrackingRadioGroup({
           disabled={disabled}
           className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors sm:gap-2.5 sm:px-3 sm:py-2 sm:text-sm ${
             disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
-          } ${!isUsingDefault ? selectedBgClass : 'text-gray-600 hover:bg-gray-100'}`}
+          } ${!isUsingDefault ? selectedBgClass : 'text-gray-600 hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-700'}`}
         >
           <div
             className={`flex h-3 w-3 flex-shrink-0 items-center justify-center rounded-full border sm:h-4 sm:w-4 ${
-              !isUsingDefault ? selectedBorderClass : 'border-gray-300 bg-white'
+              !isUsingDefault
+                ? selectedBorderClass
+                : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
             }`}
           >
             {!isUsingDefault && (
-              <div className="h-1 w-1 rounded-full bg-white sm:h-1.5 sm:w-1.5" />
+              <div className="h-1 w-1 rounded-full bg-white sm:h-1.5 sm:w-1.5 dark:bg-slate-900" />
             )}
           </div>
           <span>Custom settings</span>
@@ -89,7 +95,7 @@ export function TeamStatsTrackingRadioGroup({
 
         {/* Inline feature toggles when override is active */}
         {!isUsingDefault && (
-          <div className="ml-4 mt-2 border-l-2 border-gray-200 pl-3">
+          <div className="ml-4 mt-2 border-l-2 border-gray-200 pl-3 dark:border-slate-700">
             <StatsFeatureToggles
               value={currentFeatures!}
               onChange={onSelect}

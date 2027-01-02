@@ -59,16 +59,20 @@ const FutureStatCheckbox = ({
   label: string;
   description: string;
 }) => (
-  <div className="flex items-start gap-3 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 opacity-60">
-    <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 border-gray-300 bg-gray-100" />
+  <div className="flex items-start gap-3 rounded-lg border border-dashed border-gray-200 bg-gray-50 p-3 opacity-60 dark:border-slate-700 dark:bg-slate-950">
+    <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 border-gray-300 bg-gray-100 dark:border-slate-600 dark:bg-slate-800" />
     <div className="flex-1">
       <div className="flex items-center gap-2">
-        <span className="font-medium text-gray-500">{label}</span>
-        <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-500">
+        <span className="font-medium text-gray-500 dark:text-slate-400">
+          {label}
+        </span>
+        <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-500 dark:bg-slate-700 dark:text-slate-400">
           Coming Soon
         </span>
       </div>
-      <p className="mt-0.5 text-sm text-gray-400">{description}</p>
+      <p className="mt-0.5 text-sm text-gray-400 dark:text-slate-500">
+        {description}
+      </p>
     </div>
   </div>
 );
@@ -109,8 +113,8 @@ export const StatsTrackingSelector = ({
         <div
           className={
             variant === 'compact'
-              ? 'text-sm font-medium text-gray-700'
-              : 'text-sm font-medium text-gray-900'
+              ? 'text-sm font-medium text-gray-700 dark:text-slate-300'
+              : 'text-sm font-medium text-gray-900 dark:text-slate-100'
           }
         >
           {label}
@@ -120,20 +124,24 @@ export const StatsTrackingSelector = ({
         <p
           className={
             variant === 'compact'
-              ? 'text-xs text-gray-500'
-              : 'text-sm text-gray-600'
+              ? 'text-xs text-gray-500 dark:text-slate-400'
+              : 'text-sm text-gray-600 dark:text-slate-400'
           }
         >
           {description}
         </p>
       )}
 
-      <StatsFeatureToggles value={value} onChange={onChange} disabled={disabled} />
+      <StatsFeatureToggles
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+      />
 
       {/* Future stats section (grid variant only) */}
       {variant === 'grid' && showFutureStats && (
         <div>
-          <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+          <h5 className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-slate-500">
             Additional Stats (Coming Soon)
           </h5>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

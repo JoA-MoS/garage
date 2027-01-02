@@ -35,11 +35,11 @@ export function SyncStatus() {
       {queued.length > 0 && (
         <p
           role="status"
-          className="flex min-h-[44px] items-center justify-center gap-2 text-sm text-gray-500"
+          className="flex min-h-[44px] items-center justify-center gap-2 text-sm text-gray-500 dark:text-slate-400"
         >
           <span
             aria-hidden="true"
-            className="h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600"
+            className="h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600 dark:border-slate-600"
           />
           Syncing {queued.length} {queued.length === 1 ? 'change' : 'changes'}…
         </p>
@@ -48,7 +48,7 @@ export function SyncStatus() {
         <div
           key={action.actionId}
           role="alert"
-          className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 sm:flex-row sm:items-center sm:justify-between dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
         >
           <p className="text-sm">
             <span className="font-medium">
@@ -67,7 +67,7 @@ export function SyncStatus() {
             <button
               type="button"
               onClick={() => void discard(action.actionId)}
-              className="min-h-[44px] flex-1 rounded-lg border border-red-300 bg-white px-4 text-sm font-medium text-red-700 hover:bg-red-100 sm:flex-none"
+              className="min-h-[44px] flex-1 rounded-lg border border-red-300 bg-white px-4 text-sm font-medium text-red-700 hover:bg-red-100 sm:flex-none dark:border-red-700 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-900/60"
             >
               Discard
             </button>

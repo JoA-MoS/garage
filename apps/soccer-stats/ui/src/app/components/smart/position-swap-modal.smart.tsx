@@ -117,7 +117,7 @@ export const PositionSwapModal = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
         {/* Header */}
         <div className="mb-4 flex items-center gap-3">
           <div
@@ -139,10 +139,10 @@ export const PositionSwapModal = ({
             </svg>
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
               Swap Positions
             </h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-slate-400">
               {teamName} &bull; Period {period}{' '}
               {(() => {
                 const { minute, second } = fromPeriodSecond(periodSecond);
@@ -154,25 +154,27 @@ export const PositionSwapModal = ({
 
         {/* Selected Players Preview */}
         {(player1 || player2) && (
-          <div className="mb-4 rounded-lg bg-blue-50 p-3">
+          <div className="mb-4 rounded-lg bg-blue-50 p-3 dark:bg-blue-950/40">
             <div className="flex items-center justify-center gap-4">
               <div className="text-center">
                 {player1 ? (
                   <>
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-gray-900 dark:text-slate-100">
                       {getPlayerDisplayName(player1)}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 dark:text-slate-400">
                       {player1.position || 'No position'}
                     </div>
                   </>
                 ) : (
-                  <div className="text-sm text-gray-400">Select player 1</div>
+                  <div className="text-sm text-gray-400 dark:text-slate-500">
+                    Select player 1
+                  </div>
                 )}
               </div>
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
                 <svg
-                  className="h-5 w-5 text-blue-600"
+                  className="h-5 w-5 text-blue-600 dark:text-blue-400"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -188,15 +190,17 @@ export const PositionSwapModal = ({
               <div className="text-center">
                 {player2 ? (
                   <>
-                    <div className="font-medium text-gray-900">
+                    <div className="font-medium text-gray-900 dark:text-slate-100">
                       {getPlayerDisplayName(player2)}
                     </div>
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500 dark:text-slate-400">
                       {player2.position || 'No position'}
                     </div>
                   </>
                 ) : (
-                  <div className="text-sm text-gray-400">Select player 2</div>
+                  <div className="text-sm text-gray-400 dark:text-slate-500">
+                    Select player 2
+                  </div>
                 )}
               </div>
             </div>
@@ -204,14 +208,14 @@ export const PositionSwapModal = ({
         )}
 
         {/* Instructions */}
-        <p className="mb-3 text-sm text-gray-600">
+        <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
           Select two players on the field to swap their positions.
         </p>
 
         {/* Player Selection */}
         <div>
           {onField.length < 2 ? (
-            <p className="text-sm italic text-gray-500">
+            <p className="text-sm italic text-gray-500 dark:text-slate-400">
               Need at least 2 players on field to swap
             </p>
           ) : (
@@ -231,20 +235,20 @@ export const PositionSwapModal = ({
                     onClick={() => handlePlayerClick(eventId)}
                     className={`flex w-full items-center gap-3 rounded-lg border p-3 transition-colors ${
                       isPlayer1
-                        ? 'border-blue-500 bg-blue-50'
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
                         : isPlayer2
-                          ? 'border-purple-500 bg-purple-50'
-                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                          ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40'
+                          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                     }`}
                   >
                     {jersey && (
                       <span
                         className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
                           isPlayer1
-                            ? 'bg-blue-200 text-blue-700'
+                            ? 'bg-blue-200 text-blue-700 dark:bg-blue-800/50 dark:text-blue-300'
                             : isPlayer2
-                              ? 'bg-purple-200 text-purple-700'
-                              : 'bg-gray-200 text-gray-700'
+                              ? 'bg-purple-200 text-purple-700 dark:bg-purple-800/50 dark:text-purple-300'
+                              : 'bg-gray-200 text-gray-700 dark:bg-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {jersey}
@@ -254,15 +258,15 @@ export const PositionSwapModal = ({
                       <span
                         className={`font-medium ${
                           isPlayer1
-                            ? 'text-blue-700'
+                            ? 'text-blue-700 dark:text-blue-300'
                             : isPlayer2
-                              ? 'text-purple-700'
-                              : 'text-gray-900'
+                              ? 'text-purple-700 dark:text-purple-300'
+                              : 'text-gray-900 dark:text-slate-100'
                         }`}
                       >
                         {name}
                       </span>
-                      <span className="ml-2 text-sm text-gray-500">
+                      <span className="ml-2 text-sm text-gray-500 dark:text-slate-400">
                         {player.position || 'No position'}
                       </span>
                     </div>
@@ -287,7 +291,7 @@ export const PositionSwapModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50"
+            className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
@@ -295,7 +299,7 @@ export const PositionSwapModal = ({
             type="button"
             onClick={handleSubmit}
             disabled={!player1EventId || !player2EventId || loading}
-            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+            className="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-slate-600"
           >
             {loading ? 'Swapping...' : 'Swap Positions'}
           </button>

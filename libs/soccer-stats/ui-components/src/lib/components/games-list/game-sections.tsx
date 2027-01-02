@@ -35,7 +35,7 @@ export const GameSections = <T,>({
     <div className="space-y-6">
       {live.length > 0 && (
         <section aria-label="Live games">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-red-700">
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-red-700 dark:text-red-300">
             <span
               className="inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-red-500"
               aria-hidden="true"
@@ -48,7 +48,9 @@ export const GameSections = <T,>({
 
       {upcoming.length > 0 && (
         <section aria-label="Upcoming games">
-          <h2 className="mb-3 text-lg font-bold text-gray-900">Upcoming</h2>
+          <h2 className="mb-3 text-lg font-bold text-gray-900 dark:text-slate-100">
+            Upcoming
+          </h2>
           <div className={gridClassName}>{upcoming.map(renderGame)}</div>
         </section>
       )}
@@ -61,10 +63,10 @@ export const GameSections = <T,>({
               aria-expanded={showPast}
               aria-controls={pastId}
               onClick={() => setShowPastChoice(!showPast)}
-              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-2 text-left text-lg font-bold text-gray-900 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-4 py-2 text-left text-lg font-bold text-gray-900 shadow-sm transition hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
             >
               <span>Past games ({past.length})</span>
-              <span className="text-sm font-semibold text-blue-700">
+              <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
                 {showPast ? 'Hide' : 'Show'}
               </span>
             </button>

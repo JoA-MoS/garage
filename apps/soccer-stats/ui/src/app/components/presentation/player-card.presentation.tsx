@@ -83,23 +83,23 @@ export function PlayerCard({
   const showNumberBadge = showJerseyNumber && !!displayNumber;
 
   const cardClasses = isQueued
-    ? 'border-orange-300 bg-orange-50 opacity-70'
+    ? 'border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/40 opacity-70'
     : isSelected
       ? isOnField
-        ? 'border-blue-400 bg-blue-50 ring-2 ring-blue-400 ring-offset-1'
-        : 'border-green-500 bg-green-50'
+        ? 'border-blue-400 bg-blue-50 dark:bg-blue-950/40 ring-2 ring-blue-400 ring-offset-1'
+        : 'border-green-500 bg-green-50 dark:bg-green-950/40'
       : isOnField
-        ? 'border-purple-200 bg-purple-50 hover:border-purple-300'
-        : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50';
+        ? 'border-purple-200 dark:border-purple-800 bg-purple-50 dark:bg-purple-950/40 hover:border-purple-300 dark:hover:border-purple-700'
+        : 'border-gray-200 dark:border-slate-700 hover:border-gray-300 dark:hover:border-slate-600 hover:bg-gray-50 dark:hover:bg-slate-800';
 
   const nameClasses =
     isSelected && isOnField
-      ? 'text-blue-900'
+      ? 'text-blue-900 dark:text-blue-100'
       : isOnField
-        ? 'text-purple-900'
+        ? 'text-purple-900 dark:text-purple-100'
         : isSelected
-          ? 'text-green-700'
-          : 'text-gray-900';
+          ? 'text-green-700 dark:text-green-300'
+          : 'text-gray-900 dark:text-slate-100';
 
   return (
     <button
@@ -124,7 +124,7 @@ export function PlayerCard({
             </span>
             {showNumberBadge && (
               <span
-                className={`text-xs font-bold ${isOnField ? 'text-purple-600' : 'text-gray-600'}`}
+                className={`text-xs font-bold ${isOnField ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-slate-400'}`}
               >
                 #{displayNumber}
               </span>
@@ -134,7 +134,7 @@ export function PlayerCard({
           <>
             {showNumberBadge && (
               <span
-                className={`text-xs font-bold ${isOnField ? 'text-purple-600' : 'text-gray-600'}`}
+                className={`text-xs font-bold ${isOnField ? 'text-purple-600 dark:text-purple-400' : 'text-gray-600 dark:text-slate-400'}`}
               >
                 #{displayNumber}
               </span>
@@ -146,7 +146,7 @@ export function PlayerCard({
         )}
       </div>
       <span
-        className={`inline-flex items-center gap-1.5 text-xs ${isOnField ? 'text-purple-600' : 'text-gray-500'}`}
+        className={`inline-flex items-center gap-1.5 text-xs ${isOnField ? 'text-purple-600 dark:text-purple-400' : 'text-gray-500 dark:text-slate-400'}`}
       >
         {formatTime(timeSeconds)}
         {isLive && (

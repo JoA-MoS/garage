@@ -26,21 +26,21 @@ export const GoalModal = ({
   onRecordGoal,
 }: GoalModalProps) => {
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-        <h3 className="text-lg font-semibold mb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+      <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6 dark:bg-slate-900">
+        <h3 className="mb-4 text-lg font-semibold">
           Record Goal for {goalTeam === 'home' ? homeTeamName : awayTeamName}
         </h3>
 
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
               Who scored? *
             </label>
             <select
               value={selectedScorer}
               onChange={(e) => setSelectedScorer(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-lg border border-gray-300 p-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
             >
               <option value="">Select player...</option>
               {availablePlayers.map((player) => (
@@ -52,13 +52,13 @@ export const GoalModal = ({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
               Who assisted? (optional)
             </label>
             <select
               value={selectedAssist}
               onChange={(e) => setSelectedAssist(e.target.value)}
-              className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full rounded-lg border border-gray-300 p-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-600"
             >
               <option value="">No assist / Select player...</option>
               {availablePlayers
@@ -72,10 +72,10 @@ export const GoalModal = ({
           </div>
         </div>
 
-        <div className="flex space-x-3 mt-6">
+        <div className="mt-6 flex space-x-3">
           <button
             onClick={onClose}
-            className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-600 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
@@ -83,11 +83,11 @@ export const GoalModal = ({
             onClick={() =>
               onRecordGoal(
                 parseInt(selectedScorer),
-                selectedAssist ? parseInt(selectedAssist) : null
+                selectedAssist ? parseInt(selectedAssist) : null,
               )
             }
             disabled={!selectedScorer}
-            className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            className="flex-1 rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-slate-600"
           >
             Record Goal
           </button>

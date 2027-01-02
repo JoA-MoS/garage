@@ -29,14 +29,17 @@ export function StepPanel({
   return (
     <section
       aria-labelledby={titleId}
-      className="space-y-3 border-t border-gray-200 pt-4"
+      className="space-y-3 border-t border-gray-200 pt-4 dark:border-slate-700"
     >
       <header>
-        <h3 id={titleId} className="text-lg font-semibold text-gray-900">
+        <h3
+          id={titleId}
+          className="text-lg font-semibold text-gray-900 dark:text-slate-100"
+        >
           {step.label}
         </h3>
-        <p className="text-gray-700">{step.description}</p>
-        <p className="text-sm text-gray-600">
+        <p className="text-gray-700 dark:text-slate-300">{step.description}</p>
+        <p className="text-sm text-gray-600 dark:text-slate-400">
           {STEP_LOOKS[state].word}
           {state === 'RUNNING' && progress?.note && ` · ${progress.note}`}
           {left && ` · ${left}`}
@@ -48,7 +51,7 @@ export function StepPanel({
       {step.warnings.map((warning, i) => (
         <p
           key={i}
-          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
         >
           {warning}
         </p>

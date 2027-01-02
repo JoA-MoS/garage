@@ -68,7 +68,7 @@ export function ChangeAnswer({ run, step }: { run: FilmRun; step: FilmStep }) {
           )
         : hasEnded(run) && (
             <>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-gray-700 dark:text-slate-300">
                 {again.length
                   ? `This step runs again, and so do these: ${again.join(', ')}.`
                   : 'This step runs again.'}

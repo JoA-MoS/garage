@@ -11,7 +11,9 @@ export const TeamStatsPage = () => {
   if (!teamId) {
     return (
       <div className="p-4 sm:p-6 md:p-8">
-        <div className="text-red-600">Error: No team ID provided</div>
+        <div className="text-red-600 dark:text-red-400">
+          Error: No team ID provided
+        </div>
       </div>
     );
   }

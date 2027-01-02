@@ -25,7 +25,7 @@ export const GamesListComposition = () => {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-slate-950">
       <GamesListSmart
         games={data?.games || []}
         loading={loading && !data}

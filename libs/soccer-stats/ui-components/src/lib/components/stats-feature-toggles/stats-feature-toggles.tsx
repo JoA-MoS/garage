@@ -37,8 +37,8 @@ function ToggleItem({
         indent ? 'ml-6' : ''
       } ${disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${
         checked && !disabled
-          ? 'border-purple-400 bg-purple-50'
-          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+          ? 'border-purple-400 bg-purple-50 dark:bg-purple-950/40'
+          : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
       }`}
     >
       {/* Checkbox */}
@@ -46,7 +46,7 @@ function ToggleItem({
         className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded border-2 transition-colors ${
           checked
             ? 'border-purple-500 bg-purple-500'
-            : 'border-gray-300 bg-white'
+            : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
         }`}
       >
         {checked && (
@@ -76,11 +76,13 @@ function ToggleItem({
       {/* Label */}
       <div className="flex-1">
         <span
-          className={`font-medium ${checked ? 'text-purple-900' : 'text-gray-900'}`}
+          className={`font-medium ${checked ? 'text-purple-900 dark:text-purple-100' : 'text-gray-900 dark:text-slate-100'}`}
         >
           {label}
         </span>
-        <p className="mt-0.5 text-sm text-gray-500">{description}</p>
+        <p className="mt-0.5 text-sm text-gray-500 dark:text-slate-400">
+          {description}
+        </p>
       </div>
     </label>
   );
@@ -132,7 +134,7 @@ export function StatsFeatureToggles({
     <div className="space-y-4">
       {/* Goals group */}
       <div className="space-y-2">
-        <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
           Goal Tracking
         </h5>
         <ToggleItem
@@ -165,7 +167,7 @@ export function StatsFeatureToggles({
 
       {/* Substitutions group */}
       <div className="space-y-2">
-        <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
           Substitution Tracking
         </h5>
         <ToggleItem

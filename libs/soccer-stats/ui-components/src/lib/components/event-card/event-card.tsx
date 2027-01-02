@@ -98,9 +98,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'substitution':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 dark:bg-slate-800">
             <svg
-              className="h-5 w-5 text-gray-600"
+              className="h-5 w-5 text-gray-600 dark:text-slate-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -116,9 +116,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'position_swap':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-900/40">
             <svg
-              className="h-5 w-5 text-purple-600"
+              className="h-5 w-5 text-purple-600 dark:text-purple-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -134,9 +134,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'starter_entry':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40">
             <svg
-              className="h-5 w-5 text-green-600"
+              className="h-5 w-5 text-green-600 dark:text-green-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -152,9 +152,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'formation_change':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
             <svg
-              className="h-5 w-5 text-amber-600"
+              className="h-5 w-5 text-amber-600 dark:text-amber-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -170,9 +170,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'game_start':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40">
             <svg
-              className="h-5 w-5 text-green-600"
+              className="h-5 w-5 text-green-600 dark:text-green-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -194,9 +194,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'period_start':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-900/40">
             <svg
-              className="h-5 w-5 text-blue-600"
+              className="h-5 w-5 text-blue-600 dark:text-blue-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -212,9 +212,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'period_end':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100 dark:bg-yellow-900/40">
             <svg
-              className="h-5 w-5 text-yellow-600"
+              className="h-5 w-5 text-yellow-600 dark:text-yellow-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -230,9 +230,9 @@ export const EventCard = memo(function EventCard({
         );
       case 'game_end':
         return (
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
             <svg
-              className="h-5 w-5 text-red-600"
+              className="h-5 w-5 text-red-600 dark:text-red-400"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -260,11 +260,16 @@ export const EventCard = memo(function EventCard({
       case 'goal':
         return (
           <>
-            <div className="font-semibold text-gray-900">Goal - {teamName}</div>
-            <div className="text-sm text-gray-600">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
+              Goal - {teamName}
+            </div>
+            <div className="text-sm text-gray-600 dark:text-slate-400">
               {scorerName}
               {assisterName && (
-                <span className="text-gray-400"> (assist: {assisterName})</span>
+                <span className="text-gray-400 dark:text-slate-500">
+                  {' '}
+                  (assist: {assisterName})
+                </span>
               )}
             </div>
           </>
@@ -272,7 +277,7 @@ export const EventCard = memo(function EventCard({
       case 'substitution':
         return (
           <>
-            <div className="font-semibold text-gray-900">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
               {/* A player can also go on or off alone */}
               {!playerInName
                 ? 'Player off'
@@ -281,11 +286,11 @@ export const EventCard = memo(function EventCard({
                   : 'Substitution'}{' '}
               - {teamName}
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-400">
               {playerInName && (
                 <span className="inline-flex items-center gap-1">
                   <svg
-                    className="h-3 w-3 text-green-500"
+                    className="h-3 w-3 text-green-500 dark:text-green-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -299,12 +304,12 @@ export const EventCard = memo(function EventCard({
                 </span>
               )}
               {playerInName && playerOutName && (
-                <span className="text-gray-400">for</span>
+                <span className="text-gray-400 dark:text-slate-500">for</span>
               )}
               {playerOutName && (
                 <span className="inline-flex items-center gap-1">
                   <svg
-                    className="h-3 w-3 text-red-500"
+                    className="h-3 w-3 text-red-500 dark:text-red-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -323,21 +328,25 @@ export const EventCard = memo(function EventCard({
       case 'position_swap':
         return (
           <>
-            <div className="font-semibold text-gray-900">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
               Position Swap - {teamName}
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-400">
               <span className="inline-flex items-center gap-1">
                 <span className="font-medium">{player1Name}</span>
                 {player1Position && (
-                  <span className="text-purple-600">→ {player1Position}</span>
+                  <span className="text-purple-600 dark:text-purple-400">
+                    → {player1Position}
+                  </span>
                 )}
               </span>
-              <span className="text-gray-400">↔</span>
+              <span className="text-gray-400 dark:text-slate-500">↔</span>
               <span className="inline-flex items-center gap-1">
                 <span className="font-medium">{player2Name}</span>
                 {player2Position && (
-                  <span className="text-purple-600">→ {player2Position}</span>
+                  <span className="text-purple-600 dark:text-purple-400">
+                    → {player2Position}
+                  </span>
                 )}
               </span>
             </div>
@@ -346,11 +355,11 @@ export const EventCard = memo(function EventCard({
       case 'starter_entry':
         return (
           <>
-            <div className="font-semibold text-gray-900">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
               Starter Entry - {teamName}
             </div>
-            <div className="text-sm text-gray-600">
-              <span className="inline-flex items-center gap-1 text-green-600">
+            <div className="text-sm text-gray-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400">
                 <svg
                   className="h-3 w-3"
                   fill="currentColor"
@@ -370,11 +379,11 @@ export const EventCard = memo(function EventCard({
       case 'formation_change':
         return (
           <>
-            <div className="font-semibold text-gray-900">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
               Formation Change - {teamName}
             </div>
-            <div className="text-sm text-gray-600">
-              <span className="inline-flex items-center gap-1 text-amber-600">
+            <div className="text-sm text-gray-600 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
                 <svg
                   className="h-3 w-3"
                   fill="currentColor"
@@ -394,8 +403,12 @@ export const EventCard = memo(function EventCard({
       case 'game_start':
         return (
           <>
-            <div className="font-semibold text-gray-900">Kickoff</div>
-            <div className="text-sm text-green-600">Game started</div>
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
+              Kickoff
+            </div>
+            <div className="text-sm text-green-600 dark:text-green-400">
+              Game started
+            </div>
           </>
         );
       case 'period_start': {
@@ -411,8 +424,10 @@ export const EventCard = memo(function EventCard({
                   : `Period ${period}`;
         return (
           <>
-            <div className="font-semibold text-gray-900">{periodLabel}</div>
-            <div className="text-sm text-blue-600">
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
+              {periodLabel}
+            </div>
+            <div className="text-sm text-blue-600 dark:text-blue-400">
               {period === '1' ? 'Game started' : 'Period started'}
             </div>
           </>
@@ -427,16 +442,24 @@ export const EventCard = memo(function EventCard({
               : `End of Period ${period}`;
         return (
           <>
-            <div className="font-semibold text-gray-900">{endLabel}</div>
-            <div className="text-sm text-yellow-600">Period ended</div>
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
+              {endLabel}
+            </div>
+            <div className="text-sm text-yellow-600 dark:text-yellow-400">
+              Period ended
+            </div>
           </>
         );
       }
       case 'game_end':
         return (
           <>
-            <div className="font-semibold text-gray-900">Full Time</div>
-            <div className="text-sm text-red-600">Game ended</div>
+            <div className="font-semibold text-gray-900 dark:text-slate-100">
+              Full Time
+            </div>
+            <div className="text-sm text-red-600 dark:text-red-400">
+              Game ended
+            </div>
           </>
         );
     }
@@ -449,7 +472,7 @@ export const EventCard = memo(function EventCard({
         {eventType === 'goal' && onEdit && (
           <button
             onClick={onEdit}
-            className="rounded-lg p-2 text-gray-400 transition-colors lg:hover:bg-blue-50 lg:hover:text-blue-500"
+            className="rounded-lg p-2 text-gray-400 transition-colors lg:hover:bg-blue-50 lg:hover:text-blue-500 dark:text-slate-500 dark:lg:hover:bg-blue-900/40 dark:lg:hover:text-blue-400"
             type="button"
             title="Edit goal"
           >
@@ -473,7 +496,7 @@ export const EventCard = memo(function EventCard({
           <button
             onClick={() => onDeleteClick(id, eventType)}
             disabled={isDeleting || isCheckingDependents}
-            className="rounded-lg p-2 text-gray-400 transition-colors disabled:opacity-50 lg:hover:bg-red-50 lg:hover:text-red-500"
+            className="rounded-lg p-2 text-gray-400 transition-colors disabled:opacity-50 lg:hover:bg-red-50 lg:hover:text-red-500 dark:text-slate-500 dark:lg:hover:bg-red-900/40 dark:lg:hover:text-red-400"
             type="button"
             title={`Delete ${eventType.replace('_', ' ')}`}
           >
@@ -499,7 +522,7 @@ export const EventCard = memo(function EventCard({
               </svg>
             ) : isDeleting ? (
               <svg
-                className="h-5 w-5 animate-spin text-red-500"
+                className="h-5 w-5 animate-spin text-red-500 dark:text-red-400"
                 fill="none"
                 viewBox="0 0 24 24"
               >
@@ -545,14 +568,14 @@ export const EventCard = memo(function EventCard({
 
   return (
     <div
-      className={`rounded-lg border border-gray-200 bg-white ${
+      className={`rounded-lg border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900 ${
         isHighlighted ? 'event-highlight' : ''
       }`}
     >
       {/* Main event row */}
       <div className="flex items-center gap-4 p-4">
         {/* Time */}
-        <div className="w-16 font-mono text-lg font-semibold text-gray-700">
+        <div className="w-16 font-mono text-lg font-semibold text-gray-700 dark:text-slate-300">
           {formattedTime}
         </div>
 
@@ -566,7 +589,7 @@ export const EventCard = memo(function EventCard({
         {isPeriodEvent && hasChildren && (
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-100"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-gray-500 transition-colors hover:bg-gray-100 dark:text-slate-400 dark:hover:bg-slate-700"
             type="button"
           >
             <span>{childEvents.length} players</span>
@@ -592,16 +615,16 @@ export const EventCard = memo(function EventCard({
 
       {/* Collapsible child events for period events */}
       {isPeriodEvent && hasChildren && isExpanded && (
-        <div className="border-t border-gray-100 bg-gray-50 px-4 py-2">
+        <div className="border-t border-gray-100 bg-gray-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-950">
           <div className="ml-20 space-y-1">
             {childEvents.map((child) => (
               <div
                 key={child.id}
-                className="flex items-center gap-2 text-sm text-gray-600"
+                className="flex items-center gap-2 text-sm text-gray-600 dark:text-slate-400"
               >
                 {eventType === 'period_start' ? (
                   <svg
-                    className="h-3 w-3 text-green-500"
+                    className="h-3 w-3 text-green-500 dark:text-green-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -613,7 +636,7 @@ export const EventCard = memo(function EventCard({
                   </svg>
                 ) : (
                   <svg
-                    className="h-3 w-3 text-red-500"
+                    className="h-3 w-3 text-red-500 dark:text-red-400"
                     fill="currentColor"
                     viewBox="0 0 20 20"
                   >
@@ -626,7 +649,9 @@ export const EventCard = memo(function EventCard({
                 )}
                 <span>{child.playerName}</span>
                 {child.position && (
-                  <span className="text-gray-400">({child.position})</span>
+                  <span className="text-gray-400 dark:text-slate-500">
+                    ({child.position})
+                  </span>
                 )}
               </div>
             ))}

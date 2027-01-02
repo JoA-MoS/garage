@@ -456,7 +456,7 @@ export const SubstitutionModal = ({
 
   return (
     <ModalPortal isOpen={true}>
-      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
         {/* Header */}
         <div className="mb-4 flex items-center gap-3">
           <div
@@ -478,8 +478,10 @@ export const SubstitutionModal = ({
             </svg>
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">Changes</h3>
-            <p className="text-sm text-gray-500">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
+              Changes
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-slate-400">
               {teamName} &bull; Period {period}{' '}
               {(() => {
                 const { minute, second } = fromPeriodSecond(periodSecond);
@@ -491,12 +493,12 @@ export const SubstitutionModal = ({
 
         {/* Queued Items */}
         {hasQueuedItems && (
-          <div className="mb-4 rounded-lg bg-gray-50 p-3">
+          <div className="mb-4 rounded-lg bg-gray-50 p-3 dark:bg-slate-950">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-medium text-gray-900">
+              <span className="text-sm font-medium text-gray-900 dark:text-slate-100">
                 Queued Changes ({queue.length})
                 {subCount > 0 && swapCount > 0 && (
-                  <span className="ml-1 font-normal text-gray-500">
+                  <span className="ml-1 font-normal text-gray-500 dark:text-slate-400">
                     ({subCount} sub{subCount !== 1 ? 's' : ''}, {swapCount} swap
                     {swapCount !== 1 ? 's' : ''})
                   </span>
@@ -507,25 +509,27 @@ export const SubstitutionModal = ({
               {queue.map((item) => (
                 <div
                   key={item.id}
-                  className={`flex items-center justify-between rounded-lg border bg-white p-2 ${
+                  className={`flex items-center justify-between rounded-lg border bg-white p-2 dark:bg-slate-900 ${
                     item.type === 'substitution'
-                      ? 'border-blue-200'
-                      : 'border-purple-200'
+                      ? 'border-blue-200 dark:border-blue-800'
+                      : 'border-purple-200 dark:border-purple-800'
                   }`}
                 >
                   <div className="flex items-center gap-2 text-sm">
                     {item.type === 'substitution' ? (
                       <>
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
                           S
                         </span>
-                        <span className="inline-flex items-center gap-1 text-red-600">
+                        <span className="inline-flex items-center gap-1 text-red-600 dark:text-red-400">
                           {getJerseyNumber(item.playerOut) &&
                             `#${getJerseyNumber(item.playerOut)} `}
                           {getPlayerDisplayName(item.playerOut)}
                         </span>
-                        <span className="text-gray-400">→</span>
-                        <span className="inline-flex items-center gap-1 text-green-600">
+                        <span className="text-gray-400 dark:text-slate-500">
+                          →
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-400">
                           {getJerseyNumber(item.playerIn) &&
                             `#${getJerseyNumber(item.playerIn)} `}
                           {getPlayerDisplayName(item.playerIn)}
@@ -533,14 +537,14 @@ export const SubstitutionModal = ({
                       </>
                     ) : (
                       <>
-                        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600">
+                        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
                           P
                         </span>
                         <span
                           className={
                             item.player1.source === 'queuedSub'
-                              ? 'text-green-600'
-                              : 'text-gray-900'
+                              ? 'text-green-600 dark:text-green-400'
+                              : 'text-gray-900 dark:text-slate-100'
                           }
                         >
                           {getJerseyNumber(item.player1.player) &&
@@ -548,12 +552,14 @@ export const SubstitutionModal = ({
                           {getPlayerDisplayName(item.player1.player)}
                           {item.player1.source === 'queuedSub' && ' (incoming)'}
                         </span>
-                        <span className="text-purple-500">↔</span>
+                        <span className="text-purple-500 dark:text-purple-400">
+                          ↔
+                        </span>
                         <span
                           className={
                             item.player2.source === 'queuedSub'
-                              ? 'text-green-600'
-                              : 'text-gray-900'
+                              ? 'text-green-600 dark:text-green-400'
+                              : 'text-gray-900 dark:text-slate-100'
                           }
                         >
                           {getJerseyNumber(item.player2.player) &&
@@ -568,7 +574,7 @@ export const SubstitutionModal = ({
                     type="button"
                     onClick={() => handleRemoveFromQueue(item.id)}
                     disabled={isExecuting}
-                    className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                    className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
                   >
                     <svg
                       className="h-4 w-4"
@@ -592,14 +598,14 @@ export const SubstitutionModal = ({
 
         {/* Mode Toggle */}
         {!isExecuting && (
-          <div className="mb-4 flex rounded-lg bg-gray-100 p-1">
+          <div className="mb-4 flex rounded-lg bg-gray-100 p-1 dark:bg-slate-800">
             <button
               type="button"
               onClick={() => handleModeChange('substitution')}
               className={`flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 mode === 'substitution'
-                  ? 'bg-white text-gray-900 shadow'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-gray-900 shadow dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -624,8 +630,8 @@ export const SubstitutionModal = ({
               onClick={() => handleModeChange('swap')}
               className={`flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 mode === 'swap'
-                  ? 'bg-white text-gray-900 shadow'
-                  : 'text-gray-600 hover:text-gray-900'
+                  ? 'bg-white text-gray-900 shadow dark:bg-slate-900 dark:text-slate-100'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
@@ -653,10 +659,10 @@ export const SubstitutionModal = ({
           <div className="space-y-4">
             {/* Player Out */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1">
                   <svg
-                    className="h-4 w-4 text-red-500"
+                    className="h-4 w-4 text-red-500 dark:text-red-400"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -672,7 +678,7 @@ export const SubstitutionModal = ({
                 </span>
               </label>
               {availableOnField.length === 0 ? (
-                <p className="text-sm italic text-gray-500">
+                <p className="text-sm italic text-gray-500 dark:text-slate-400">
                   {onField.length === 0
                     ? 'No players on field'
                     : 'All field players are queued'}
@@ -692,30 +698,32 @@ export const SubstitutionModal = ({
                         onClick={() => setPlayerOutEventId(eventId)}
                         className={`flex w-full items-center gap-3 rounded-lg border p-2 transition-colors ${
                           isSelected
-                            ? 'border-red-500 bg-red-50'
-                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            ? 'border-red-500 bg-red-50 dark:bg-red-950/40'
+                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                         }`}
                       >
                         {jersey && (
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-700">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-700 dark:bg-slate-700 dark:text-slate-300">
                             {jersey}
                           </span>
                         )}
                         <span
                           className={`flex-1 text-left text-sm font-medium ${
-                            isSelected ? 'text-red-700' : 'text-gray-900'
+                            isSelected
+                              ? 'text-red-700 dark:text-red-300'
+                              : 'text-gray-900 dark:text-slate-100'
                           }`}
                         >
                           {name}
                         </span>
                         {player.position && (
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-gray-500 dark:text-slate-400">
                             {player.position}
                           </span>
                         )}
                         {isSelected && (
                           <svg
-                            className="h-4 w-4 text-red-500"
+                            className="h-4 w-4 text-red-500 dark:text-red-400"
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >
@@ -735,9 +743,9 @@ export const SubstitutionModal = ({
 
             {/* Swap Icon */}
             <div className="flex justify-center">
-              <div className="rounded-full bg-gray-100 p-2">
+              <div className="rounded-full bg-gray-100 p-2 dark:bg-slate-800">
                 <svg
-                  className="h-5 w-5 text-gray-400"
+                  className="h-5 w-5 text-gray-400 dark:text-slate-500"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -754,10 +762,10 @@ export const SubstitutionModal = ({
 
             {/* Player In */}
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
+              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
                 <span className="inline-flex items-center gap-1">
                   <svg
-                    className="h-4 w-4 text-green-500"
+                    className="h-4 w-4 text-green-500 dark:text-green-400"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -773,7 +781,7 @@ export const SubstitutionModal = ({
                 </span>
               </label>
               {availableBench.length === 0 ? (
-                <p className="text-sm italic text-gray-500">
+                <p className="text-sm italic text-gray-500 dark:text-slate-400">
                   {bench.length === 0
                     ? 'No players on bench'
                     : 'All bench players are queued'}
@@ -794,25 +802,27 @@ export const SubstitutionModal = ({
                         onClick={() => setPlayerInId(id)}
                         className={`flex w-full items-center gap-3 rounded-lg border p-2 transition-colors ${
                           isSelected
-                            ? 'border-green-500 bg-green-50'
-                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                            ? 'border-green-500 bg-green-50 dark:bg-green-950/40'
+                            : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                         }`}
                       >
                         {jersey && (
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-700">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-200 text-xs font-bold text-gray-700 dark:bg-slate-700 dark:text-slate-300">
                             {jersey}
                           </span>
                         )}
                         <span
                           className={`flex-1 text-left text-sm font-medium ${
-                            isSelected ? 'text-green-700' : 'text-gray-900'
+                            isSelected
+                              ? 'text-green-700 dark:text-green-300'
+                              : 'text-gray-900 dark:text-slate-100'
                           }`}
                         >
                           {name}
                         </span>
                         {isSelected && (
                           <svg
-                            className="h-4 w-4 text-green-500"
+                            className="h-4 w-4 text-green-500 dark:text-green-400"
                             fill="currentColor"
                             viewBox="0 0 20 20"
                           >
@@ -835,7 +845,7 @@ export const SubstitutionModal = ({
               type="button"
               onClick={handleAddSubToQueue}
               disabled={!canAddSub}
-              className="w-full rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-600"
+              className="w-full rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-600 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-blue-900/40 dark:hover:text-blue-400 dark:disabled:hover:border-slate-600 dark:disabled:hover:text-slate-400"
             >
               <span className="inline-flex items-center gap-2">
                 <svg
@@ -862,7 +872,7 @@ export const SubstitutionModal = ({
           <>
             {/* Selected Players Preview */}
             {(swapPlayer1 || swapPlayer2) && (
-              <div className="mb-4 rounded-lg bg-purple-50 p-3">
+              <div className="mb-4 rounded-lg bg-purple-50 p-3 dark:bg-purple-950/40">
                 <div className="flex items-center justify-center gap-4">
                   <div className="text-center">
                     {swapPlayer1 ? (
@@ -884,27 +894,29 @@ export const SubstitutionModal = ({
                           <>
                             <div
                               className={`font-medium ${
-                                isIncoming ? 'text-green-600' : 'text-gray-900'
+                                isIncoming
+                                  ? 'text-green-600 dark:text-green-400'
+                                  : 'text-gray-900 dark:text-slate-100'
                               }`}
                             >
                               {getPlayerDisplayName(player)}
                               {isIncoming && ' (incoming)'}
                             </div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-gray-500 dark:text-slate-400">
                               {player.position || 'No position'}
                             </div>
                           </>
                         ) : null;
                       })()
                     ) : (
-                      <div className="text-sm text-gray-400">
+                      <div className="text-sm text-gray-400 dark:text-slate-500">
                         Select player 1
                       </div>
                     )}
                   </div>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-900/40">
                     <svg
-                      className="h-5 w-5 text-purple-600"
+                      className="h-5 w-5 text-purple-600 dark:text-purple-400"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -937,20 +949,22 @@ export const SubstitutionModal = ({
                           <>
                             <div
                               className={`font-medium ${
-                                isIncoming ? 'text-green-600' : 'text-gray-900'
+                                isIncoming
+                                  ? 'text-green-600 dark:text-green-400'
+                                  : 'text-gray-900 dark:text-slate-100'
                               }`}
                             >
                               {getPlayerDisplayName(player)}
                               {isIncoming && ' (incoming)'}
                             </div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-gray-500 dark:text-slate-400">
                               {player.position || 'No position'}
                             </div>
                           </>
                         ) : null;
                       })()
                     ) : (
-                      <div className="text-sm text-gray-400">
+                      <div className="text-sm text-gray-400 dark:text-slate-500">
                         Select player 2
                       </div>
                     )}
@@ -960,10 +974,10 @@ export const SubstitutionModal = ({
             )}
 
             {/* Instructions */}
-            <p className="mb-3 text-sm text-gray-600">
+            <p className="mb-3 text-sm text-gray-600 dark:text-slate-400">
               Select two players to swap their positions.
               {incomingPlayersForSwap.length > 0 && (
-                <span className="text-green-600">
+                <span className="text-green-600 dark:text-green-400">
                   {' '}
                   Incoming players from queued subs are available.
                 </span>
@@ -975,7 +989,7 @@ export const SubstitutionModal = ({
               {/* On-Field Players */}
               {availableOnFieldForSwap.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">
                     On Field
                   </p>
                   <div className="max-h-40 space-y-2 overflow-y-auto">
@@ -998,20 +1012,20 @@ export const SubstitutionModal = ({
                           onClick={() => handleSwapOnFieldClick(eventId)}
                           className={`flex w-full items-center gap-3 rounded-lg border p-3 transition-colors ${
                             isPlayer1
-                              ? 'border-blue-500 bg-blue-50'
+                              ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
                               : isPlayer2
-                                ? 'border-purple-500 bg-purple-50'
-                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40'
+                                : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                           }`}
                         >
                           {jersey && (
                             <span
                               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
                                 isPlayer1
-                                  ? 'bg-blue-200 text-blue-700'
+                                  ? 'bg-blue-200 text-blue-700 dark:bg-blue-800/50 dark:text-blue-300'
                                   : isPlayer2
-                                    ? 'bg-purple-200 text-purple-700'
-                                    : 'bg-gray-200 text-gray-700'
+                                    ? 'bg-purple-200 text-purple-700 dark:bg-purple-800/50 dark:text-purple-300'
+                                    : 'bg-gray-200 text-gray-700 dark:bg-slate-700 dark:text-slate-300'
                               }`}
                             >
                               {jersey}
@@ -1021,15 +1035,15 @@ export const SubstitutionModal = ({
                             <span
                               className={`font-medium ${
                                 isPlayer1
-                                  ? 'text-blue-700'
+                                  ? 'text-blue-700 dark:text-blue-300'
                                   : isPlayer2
-                                    ? 'text-purple-700'
-                                    : 'text-gray-900'
+                                    ? 'text-purple-700 dark:text-purple-300'
+                                    : 'text-gray-900 dark:text-slate-100'
                               }`}
                             >
                               {name}
                             </span>
-                            <span className="ml-2 text-sm text-gray-500">
+                            <span className="ml-2 text-sm text-gray-500 dark:text-slate-400">
                               {player.position || 'No position'}
                             </span>
                           </div>
@@ -1052,7 +1066,7 @@ export const SubstitutionModal = ({
               {/* Incoming Players from Queued Subs */}
               {incomingPlayersForSwap.length > 0 && (
                 <div>
-                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-green-600">
+                  <p className="mb-2 text-xs font-medium uppercase tracking-wide text-green-600 dark:text-green-400">
                     Incoming (from queued subs)
                   </p>
                   <div className="max-h-40 space-y-2 overflow-y-auto">
@@ -1074,20 +1088,20 @@ export const SubstitutionModal = ({
                           onClick={() => handleSwapIncomingClick(queuedSubId)}
                           className={`flex w-full items-center gap-3 rounded-lg border p-3 transition-colors ${
                             isPlayer1
-                              ? 'border-blue-500 bg-blue-50'
+                              ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
                               : isPlayer2
-                                ? 'border-purple-500 bg-purple-50'
-                                : 'border-green-200 bg-green-50 hover:border-green-300'
+                                ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40'
+                                : 'border-green-200 bg-green-50 hover:border-green-300 dark:border-green-800 dark:bg-green-950/40 dark:hover:border-green-700'
                           }`}
                         >
                           {jersey && (
                             <span
                               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold ${
                                 isPlayer1
-                                  ? 'bg-blue-200 text-blue-700'
+                                  ? 'bg-blue-200 text-blue-700 dark:bg-blue-800/50 dark:text-blue-300'
                                   : isPlayer2
-                                    ? 'bg-purple-200 text-purple-700'
-                                    : 'bg-green-200 text-green-700'
+                                    ? 'bg-purple-200 text-purple-700 dark:bg-purple-800/50 dark:text-purple-300'
+                                    : 'bg-green-200 text-green-700 dark:bg-green-800/50 dark:text-green-300'
                               }`}
                             >
                               {jersey}
@@ -1097,15 +1111,15 @@ export const SubstitutionModal = ({
                             <span
                               className={`font-medium ${
                                 isPlayer1
-                                  ? 'text-blue-700'
+                                  ? 'text-blue-700 dark:text-blue-300'
                                   : isPlayer2
-                                    ? 'text-purple-700'
-                                    : 'text-green-700'
+                                    ? 'text-purple-700 dark:text-purple-300'
+                                    : 'text-green-700 dark:text-green-300'
                               }`}
                             >
                               {name}
                             </span>
-                            <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-600">
+                            <span className="ml-2 rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-600 dark:bg-green-900/40 dark:text-green-400">
                               incoming
                             </span>
                           </div>
@@ -1128,7 +1142,7 @@ export const SubstitutionModal = ({
               {/* Empty state */}
               {availableOnFieldForSwap.length + incomingPlayersForSwap.length <
                 2 && (
-                <p className="text-sm italic text-gray-500">
+                <p className="text-sm italic text-gray-500 dark:text-slate-400">
                   Need at least 2 available players to swap
                 </p>
               )}
@@ -1139,7 +1153,7 @@ export const SubstitutionModal = ({
               type="button"
               onClick={handleAddSwapToQueue}
               disabled={!canAddSwap}
-              className="mt-4 w-full rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-purple-400 hover:bg-purple-50 hover:text-purple-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-600"
+              className="mt-4 w-full rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-purple-400 hover:bg-purple-50 hover:text-purple-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-300 disabled:hover:bg-transparent disabled:hover:text-gray-600 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-purple-900/40 dark:hover:text-purple-400 dark:disabled:hover:border-slate-600 dark:disabled:hover:text-slate-400"
             >
               <span className="inline-flex items-center gap-2">
                 <svg
@@ -1165,7 +1179,7 @@ export const SubstitutionModal = ({
         {isExecuting && (
           <div className="py-8 text-center">
             <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Processing changes... ({executionProgress}/{queue.length})
             </p>
           </div>
@@ -1173,7 +1187,7 @@ export const SubstitutionModal = ({
 
         {/* Error Display */}
         {error && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-base text-red-700 sm:p-5 sm:text-sm md:p-6">
+          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-base text-red-700 sm:p-5 sm:text-sm md:p-6 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
             <span className="font-medium">Error:</span> {error}
           </div>
         )}
@@ -1184,7 +1198,7 @@ export const SubstitutionModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50"
+              className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {hasQueuedItems ? 'Cancel' : 'Done'}
             </button>

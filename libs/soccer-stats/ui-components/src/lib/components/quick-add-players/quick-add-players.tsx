@@ -49,15 +49,15 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
 
   return (
     <div className="fixed inset-0 z-50 h-full w-full overflow-y-auto bg-gray-600 bg-opacity-50">
-      <div className="relative top-20 mx-auto w-11/12 max-w-md rounded-md border bg-white p-5 shadow-lg">
+      <div className="relative top-20 mx-auto w-11/12 max-w-md rounded-md border bg-white p-5 shadow-lg dark:bg-slate-900">
         {/* Header */}
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-medium text-gray-900">
+          <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100">
             Add Players to Team
           </h3>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="text-gray-400 hover:text-gray-600 dark:text-slate-500 dark:hover:text-slate-400"
             disabled={isLoading}
           >
             <svg
@@ -78,7 +78,7 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
 
         {/* Error Messages */}
         {(playersError || addPlayerError) && (
-          <div className="mb-4 rounded border border-red-400 bg-red-100 p-3 text-red-700">
+          <div className="mb-4 rounded border border-red-400 bg-red-100 p-3 text-red-700 dark:bg-red-900/40 dark:text-red-300">
             {playersError || addPlayerError}
           </div>
         )}
@@ -87,7 +87,9 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
         {playersLoading && (
           <div className="flex items-center justify-center py-8">
             <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
-            <span className="ml-2 text-gray-600">Loading players...</span>
+            <span className="ml-2 text-gray-600 dark:text-slate-400">
+              Loading players...
+            </span>
           </div>
         )}
 
@@ -95,7 +97,7 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
         {!playersLoading && (
           <div className="mb-4">
             {players.length === 0 ? (
-              <p className="py-4 text-center text-gray-500">
+              <p className="py-4 text-center text-gray-500 dark:text-slate-400">
                 No players available. Create some players first.
               </p>
             ) : (
@@ -113,8 +115,10 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
                     return (
                       <div
                         key={player.id}
-                        className={`flex items-center justify-between rounded-lg border border-gray-200 p-3 hover:bg-gray-50 ${
-                          isSelected ? 'border-blue-300 bg-blue-50' : ''
+                        className={`flex items-center justify-between rounded-lg border border-gray-200 p-3 hover:bg-gray-50 dark:border-slate-700 dark:hover:bg-slate-800 ${
+                          isSelected
+                            ? 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950/40'
+                            : ''
                         }`}
                       >
                         <div className="flex items-center">
@@ -128,15 +132,15 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
                                 jerseyNumber as number,
                               )
                             }
-                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                            className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:text-blue-400"
                             disabled={isLoading}
                           />
                           <div className="ml-3">
-                            <div className="text-sm font-medium text-gray-900">
+                            <div className="text-sm font-medium text-gray-900 dark:text-slate-100">
                               {player.name ||
                                 `${player.firstName} ${player.lastName}`}
                             </div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-gray-500 dark:text-slate-400">
                               {player.position}
                             </div>
                           </div>
@@ -146,7 +150,7 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
                           <div className="flex items-center">
                             <label
                               htmlFor={`jersey-${player.id}`}
-                              className="mr-2 text-xs text-gray-600"
+                              className="mr-2 text-xs text-gray-600 dark:text-slate-400"
                             >
                               Jersey #:
                             </label>
@@ -160,7 +164,7 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
                                 const newJersey = parseInt(e.target.value) || 0;
                                 onJerseyChange(player.id, newJersey);
                               }}
-                              className="w-16 rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:ring-blue-500"
+                              className="w-16 rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:ring-blue-500 dark:border-slate-600"
                               placeholder="##"
                             />
                           </div>
@@ -176,8 +180,8 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
 
         {/* Selected Count */}
         {selectedPlayersWithJerseys.length > 0 && (
-          <div className="mb-4 rounded border border-blue-200 bg-blue-50 p-2">
-            <p className="text-sm text-blue-700">
+          <div className="mb-4 rounded border border-blue-200 bg-blue-50 p-2 dark:border-blue-800 dark:bg-blue-950/40">
+            <p className="text-sm text-blue-700 dark:text-blue-300">
               {selectedPlayersWithJerseys.length} player
               {selectedPlayersWithJerseys.length !== 1 ? 's' : ''} selected
             </p>
@@ -189,7 +193,7 @@ export const QuickAddPlayers = memo(function QuickAddPlayers({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:opacity-50"
+            className="rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-600"
           >
             Cancel
           </button>

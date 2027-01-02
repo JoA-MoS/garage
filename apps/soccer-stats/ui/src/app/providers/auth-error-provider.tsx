@@ -72,10 +72,10 @@ export function AuthErrorProvider({ children }: AuthErrorProviderProps) {
   // Show error screen when auth error occurs
   if (authError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
-        <div className="w-full max-w-md rounded-lg bg-white p-6 text-center shadow-lg">
+      <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4 dark:bg-slate-950">
+        <div className="w-full max-w-md rounded-lg bg-white p-6 text-center shadow-lg dark:bg-slate-900">
           <svg
-            className="mx-auto h-16 w-16 text-amber-500"
+            className="mx-auto h-16 w-16 text-amber-500 dark:text-amber-400"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -87,15 +87,15 @@ export function AuthErrorProvider({ children }: AuthErrorProviderProps) {
               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
             />
           </svg>
-          <h2 className="mt-4 text-xl font-semibold text-gray-900">
+          <h2 className="mt-4 text-xl font-semibold text-gray-900 dark:text-slate-100">
             Session Expired
           </h2>
-          <p className="mt-2 text-gray-600">{authError}</p>
-          <p className="mt-4 text-sm text-gray-500">
+          <p className="mt-2 text-gray-600 dark:text-slate-400">{authError}</p>
+          <p className="mt-4 text-sm text-gray-500 dark:text-slate-400">
             Redirecting to sign in...
           </p>
           <div className="mt-4">
-            <div className="mx-auto h-1 w-32 overflow-hidden rounded-full bg-gray-200">
+            <div className="mx-auto h-1 w-32 overflow-hidden rounded-full bg-gray-200 dark:bg-slate-700">
               <div
                 className="h-full animate-pulse bg-amber-500"
                 style={{ animation: 'progress 2s linear' }}

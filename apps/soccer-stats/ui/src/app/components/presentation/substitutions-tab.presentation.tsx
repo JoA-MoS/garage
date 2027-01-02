@@ -20,28 +20,30 @@ export const SubstitutionsTabPresentation = ({
     <div className="space-y-6">
       {substitutionRecommendations.length > 0 && (
         <div>
-          <h3 className="text-lg font-semibold mb-4 flex items-center">
-            <AlertCircle className="w-5 h-5 mr-2 text-orange-500" />
+          <h3 className="mb-4 flex items-center text-lg font-semibold">
+            <AlertCircle className="mr-2 h-5 w-5 text-orange-500 dark:text-orange-400" />
             Smart Recommendations
           </h3>
           <div className="space-y-3">
             {substitutionRecommendations.map((rec, index) => (
               <div
                 key={index}
-                className="bg-orange-50 border border-orange-200 rounded-lg p-4"
+                className="rounded-lg border border-orange-200 bg-orange-50 p-4 dark:border-orange-800 dark:bg-orange-950/40"
               >
-                <div className="flex justify-between items-start mb-2">
+                <div className="mb-2 flex items-start justify-between">
                   <div>
-                    <p className="font-medium text-orange-800">
+                    <p className="font-medium text-orange-800 dark:text-orange-200">
                       Sub: {rec.playerOut.name} → {rec.playerIn.name}
                     </p>
-                    <p className="text-sm text-orange-600">{rec.reason}</p>
+                    <p className="text-sm text-orange-600 dark:text-orange-400">
+                      {rec.reason}
+                    </p>
                   </div>
                   <button
                     onClick={() =>
                       onSubstitute(rec.playerOut.id, rec.playerIn.id)
                     }
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-1 rounded text-sm"
+                    className="rounded bg-orange-500 px-3 py-1 text-sm text-white hover:bg-orange-600"
                   >
                     Make Sub
                   </button>
@@ -53,24 +55,26 @@ export const SubstitutionsTabPresentation = ({
       )}
 
       <div>
-        <h3 className="text-lg font-semibold mb-4">Manual Substitutions</h3>
-        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-          <p className="text-gray-600 mb-4">Select a player to substitute:</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="mb-4 text-lg font-semibold">Manual Substitutions</h3>
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950">
+          <p className="mb-4 text-gray-600 dark:text-slate-400">
+            Select a player to substitute:
+          </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
-              <h4 className="font-medium text-gray-800 mb-2">
+              <h4 className="mb-2 font-medium text-gray-800 dark:text-slate-200">
                 Players on Field
               </h4>
               <div className="space-y-2">
                 {playersOnField.map((player) => (
                   <div
                     key={player.id}
-                    className="bg-white border border-gray-200 rounded p-2 flex justify-between items-center"
+                    className="flex items-center justify-between rounded border border-gray-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <span className="text-sm">
                       #{player.jersey} {player.name}
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-500 dark:text-slate-400">
                       {formatTime(player.playTime)}
                     </span>
                   </div>
@@ -78,19 +82,19 @@ export const SubstitutionsTabPresentation = ({
               </div>
             </div>
             <div>
-              <h4 className="font-medium text-gray-800 mb-2">
+              <h4 className="mb-2 font-medium text-gray-800 dark:text-slate-200">
                 Players on Bench
               </h4>
               <div className="space-y-2">
                 {playersOnBench.map((player) => (
                   <div
                     key={player.id}
-                    className="bg-white border border-gray-200 rounded p-2 flex justify-between items-center"
+                    className="flex items-center justify-between rounded border border-gray-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <span className="text-sm">
                       #{player.jersey} {player.name}
                     </span>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-xs text-gray-500 dark:text-slate-400">
                       {formatTime(player.playTime)}
                     </span>
                   </div>
@@ -99,7 +103,7 @@ export const SubstitutionsTabPresentation = ({
             </div>
           </div>
           <div className="mt-4 text-center">
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-gray-500 dark:text-slate-400">
               Click on players to select for substitution
             </p>
           </div>

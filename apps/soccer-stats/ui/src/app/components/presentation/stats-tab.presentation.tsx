@@ -80,8 +80,8 @@ export const StatsTabPresentation = ({
       <div>
         <h3 className="mb-4 text-lg font-semibold">All Player Statistics</h3>
         <div className="overflow-x-auto">
-          <table className="w-full rounded-lg border border-gray-200 bg-white">
-            <thead className="bg-gray-50">
+          <table className="w-full rounded-lg border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+            <thead className="bg-gray-50 dark:bg-slate-950">
               <tr>
                 <th className="px-4 py-2 text-left">Team</th>
                 <th className="px-4 py-2 text-left">#</th>
@@ -110,18 +110,18 @@ export const StatsTabPresentation = ({
                   <td className="px-4 py-2 font-mono">
                     {formatTime(player.playTime)}
                   </td>
-                  <td className="px-4 py-2 font-semibold text-blue-600">
+                  <td className="px-4 py-2 font-semibold text-blue-600 dark:text-blue-400">
                     {goals}
                   </td>
-                  <td className="px-4 py-2 font-semibold text-purple-600">
+                  <td className="px-4 py-2 font-semibold text-purple-600 dark:text-purple-400">
                     {assists}
                   </td>
                   <td className="px-4 py-2">
                     <span
                       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                         player.isOnField
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-gray-100 text-gray-800'
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-200'
+                          : 'bg-gray-100 text-gray-800 dark:bg-slate-800 dark:text-slate-200'
                       }`}
                     >
                       {player.isOnField ? 'On Field' : 'Bench'}

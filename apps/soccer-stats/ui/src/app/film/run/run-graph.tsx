@@ -44,7 +44,7 @@ function Drawing({ steps, ...props }: Props) {
         <svg
           data-testid="step-lines"
           aria-hidden
-          className="absolute inset-0 text-gray-400"
+          className="absolute inset-0 text-gray-400 dark:text-slate-500"
           width={width}
           height={rows}
         >
@@ -120,9 +120,9 @@ function StepCard({
         type="button"
         aria-expanded={isOpen}
         onClick={() => onOpen(stepId)}
-        className="min-h-0 flex-1 px-2 py-1 text-left text-xs text-gray-700"
+        className="min-h-0 flex-1 px-2 py-1 text-left text-xs text-gray-700 dark:text-slate-300"
       >
-        <span className="line-clamp-2 text-sm font-medium leading-tight text-gray-900">
+        <span className="line-clamp-2 text-sm font-medium leading-tight text-gray-900 dark:text-slate-100">
           {label}
         </span>{' '}
         <span data-testid="step-sign" aria-hidden>
@@ -135,7 +135,7 @@ function StepCard({
         )}
         {left && <span className="block truncate"> {left}</span>}
         {warnings.length > 0 && (
-          <span className="text-amber-700">
+          <span className="text-amber-700 dark:text-amber-300">
             {' '}
             ⚠ {warnings.length}
             <span className="sr-only"> warnings</span>

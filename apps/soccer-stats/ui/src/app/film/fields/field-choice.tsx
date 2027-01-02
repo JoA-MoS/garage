@@ -72,7 +72,7 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
       : undefined;
 
   if (view === 'list' && isLoading) {
-    return <p className="text-gray-500">Loading…</p>;
+    return <p className="text-gray-500 dark:text-slate-400">Loading…</p>;
   }
   if (view === 'measuring') {
     return (
@@ -100,7 +100,7 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
       <section className="space-y-3">
         <p className="font-medium">Which field was this game on?</p>
         {venues.length > 0 && (
-          <ul className="divide-y divide-gray-200 rounded-md border border-gray-200">
+          <ul className="divide-y divide-gray-200 rounded-md border border-gray-200 dark:divide-slate-700 dark:border-slate-700">
             {venues.map((venue) => (
               <SavedField
                 key={venue.id}
@@ -166,7 +166,9 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
         <div className="flex flex-wrap items-center gap-4">
           <p>
             <span className="block font-medium">{known.name}</span>
-            <span className="text-sm text-gray-600">{sizeText(known)}</span>
+            <span className="text-sm text-gray-600 dark:text-slate-400">
+              {sizeText(known)}
+            </span>
           </p>
           {another}
           <Button
@@ -186,7 +188,7 @@ export function FieldChoice({ teamId, players, value, onChange }: Props) {
   return (
     <div className="space-y-3">
       {error && !data && (
-        <p className="text-sm text-amber-800">
+        <p className="text-sm text-amber-800 dark:text-amber-200">
           Your saved fields can&apos;t be loaded now. You can still type the
           size.
         </p>
@@ -238,7 +240,9 @@ function SavedField({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>
           <span className="block font-medium">{name}</span>
-          <span className="text-sm text-gray-600">{sizeText(venue)}</span>
+          <span className="text-sm text-gray-600 dark:text-slate-400">
+            {sizeText(venue)}
+          </span>
         </p>
         <div className="flex flex-wrap gap-2">
           <Button look="main" onClick={onUse}>
@@ -468,7 +472,7 @@ function NameForm({
             value={text}
             maxLength={80}
             onChange={({ target }) => setText(target.value)}
-            className="min-h-11 w-64 max-w-full rounded border border-gray-300 px-2 py-1"
+            className="min-h-11 w-64 max-w-full rounded border border-gray-300 px-2 py-1 dark:border-slate-600"
           />
         </label>
         <Button type="submit" look="main" disabled={!given || isSaving}>

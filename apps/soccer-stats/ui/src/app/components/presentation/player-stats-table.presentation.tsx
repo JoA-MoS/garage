@@ -233,7 +233,7 @@ export const PlayerStatsTablePresentation = ({
   const getSortIcon = (column: ColumnKey) => {
     if (!sortable) return null;
     if (sortConfig.column !== column) {
-      return <span className="ml-1 text-gray-300">↕</span>;
+      return <span className="ml-1 text-gray-300 dark:text-slate-600">↕</span>;
     }
     return (
       <span className="ml-1">{sortConfig.direction === 'asc' ? '↑' : '↓'}</span>
@@ -241,20 +241,27 @@ export const PlayerStatsTablePresentation = ({
   };
 
   const headerClass = (column: ColumnKey) =>
-    `px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${
-      sortable ? 'cursor-pointer hover:bg-gray-100 select-none' : ''
+    `px-3 py-2 text-left text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider ${
+      sortable
+        ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700 select-none'
+        : ''
     }`;
 
   if (isLoading) {
     return (
       <div className="space-y-2">
         {title && (
-          <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">
+            {title}
+          </h3>
         )}
         <div className="animate-pulse space-y-2">
-          <div className="h-10 rounded bg-gray-200"></div>
+          <div className="h-10 rounded bg-gray-200 dark:bg-slate-700"></div>
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-12 rounded bg-gray-100"></div>
+            <div
+              key={i}
+              className="h-12 rounded bg-gray-100 dark:bg-slate-800"
+            ></div>
           ))}
         </div>
       </div>
@@ -265,9 +272,11 @@ export const PlayerStatsTablePresentation = ({
     return (
       <div className="space-y-2">
         {title && (
-          <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
+          <h3 className="text-lg font-semibold text-gray-800 dark:text-slate-200">
+            {title}
+          </h3>
         )}
-        <div className="rounded-lg bg-gray-50 py-8 text-center text-gray-500">
+        <div className="rounded-lg bg-gray-50 py-8 text-center text-gray-500 dark:bg-slate-950 dark:text-slate-400">
           {emptyMessage}
         </div>
       </div>
@@ -284,9 +293,9 @@ export const PlayerStatsTablePresentation = ({
           {title}
         </h3>
       )}
-      <div className="overflow-x-auto rounded-lg border border-gray-200">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700">
+        <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-700">
+          <thead className="bg-gray-50 dark:bg-slate-950">
             <tr>
               {columns.includes('player') && (
                 <th
@@ -313,7 +322,7 @@ export const PlayerStatsTablePresentation = ({
                 </th>
               )}
               {columns.includes('positions') && (
-                <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
+                <th className="px-3 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-slate-400">
                   Positions
                 </th>
               )}
@@ -343,7 +352,7 @@ export const PlayerStatsTablePresentation = ({
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 bg-white">
+          <tbody className="divide-y divide-gray-200 bg-white dark:divide-slate-700 dark:bg-slate-900">
             {sortedStats.map((stat, index) => {
               const jerseyNumber = getJerseyNumber(stat);
               const playerKey = stat.playerId || `external-${index}`;
@@ -367,7 +376,10 @@ export const PlayerStatsTablePresentation = ({
                   : 0;
 
               return (
-                <tr key={playerKey} className="hover:bg-gray-50">
+                <tr
+                  key={playerKey}
+                  className="hover:bg-gray-50 dark:hover:bg-slate-800"
+                >
                   {columns.includes('player') && (
                     <td className="whitespace-nowrap px-3 py-3">
                       <div className="flex items-center gap-2">
@@ -381,14 +393,14 @@ export const PlayerStatsTablePresentation = ({
                             {jerseyNumber}
                           </span>
                         )}
-                        <span className="font-medium text-gray-900">
+                        <span className="font-medium text-gray-900 dark:text-slate-100">
                           {getPlayerName(stat)}
                         </span>
                       </div>
                     </td>
                   )}
                   {columns.includes('time') && (
-                    <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-gray-700">
+                    <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-gray-700 dark:text-slate-300">
                       {(() => {
                         const { totalSeconds, isLive } = calculateDisplayTime(
                           stat,
@@ -411,7 +423,7 @@ export const PlayerStatsTablePresentation = ({
                     </td>
                   )}
                   {columns.includes('avgTime') && (
-                    <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-gray-700">
+                    <td className="whitespace-nowrap px-3 py-3 font-mono text-sm text-gray-700 dark:text-slate-300">
                       {formatTime(avgMinutes, avgSeconds)}
                     </td>
                   )}
@@ -422,12 +434,12 @@ export const PlayerStatsTablePresentation = ({
                           (pt) => (
                             <span
                               key={pt.position}
-                              className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-800"
+                              className="inline-flex items-center rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-800 dark:bg-slate-800 dark:text-slate-200"
                               title={`${formatTime(pt.minutes, pt.seconds)}`}
                             >
                               {pt.position}
                               <span
-                                className={`ml-1 ${pt.isLive ? 'text-green-600' : 'text-gray-500'}`}
+                                className={`ml-1 ${pt.isLive ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-slate-400'}`}
                               >
                                 {formatTime(pt.minutes, pt.seconds)}
                                 {pt.isLive && (
@@ -447,7 +459,9 @@ export const PlayerStatsTablePresentation = ({
                     <td className="whitespace-nowrap px-3 py-3">
                       <span
                         className={`font-semibold ${
-                          stat.goals > 0 ? 'text-blue-600' : 'text-gray-400'
+                          stat.goals > 0
+                            ? 'text-blue-600 dark:text-blue-400'
+                            : 'text-gray-400 dark:text-slate-500'
                         }`}
                       >
                         {stat.goals}
@@ -458,7 +472,9 @@ export const PlayerStatsTablePresentation = ({
                     <td className="whitespace-nowrap px-3 py-3">
                       <span
                         className={`font-semibold ${
-                          stat.assists > 0 ? 'text-purple-600' : 'text-gray-400'
+                          stat.assists > 0
+                            ? 'text-purple-600 dark:text-purple-400'
+                            : 'text-gray-400 dark:text-slate-500'
                         }`}
                       >
                         {stat.assists}
@@ -466,7 +482,7 @@ export const PlayerStatsTablePresentation = ({
                     </td>
                   )}
                   {columns.includes('gamesPlayed') && (
-                    <td className="whitespace-nowrap px-3 py-3 text-gray-700">
+                    <td className="whitespace-nowrap px-3 py-3 text-gray-700 dark:text-slate-300">
                       {stat.gamesPlayed}
                     </td>
                   )}
