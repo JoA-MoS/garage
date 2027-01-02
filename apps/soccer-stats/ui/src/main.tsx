@@ -23,6 +23,9 @@ import { OutboxBackgroundSync } from './app/outbox/outbox-background-sync';
 import { SessionProvider } from './app/auth/session';
 import { registerServiceWorker } from './app/pwa/register-service-worker';
 import { registerWarmupOnWake, warmUpApi } from './app/services/warmup.service';
+import { initTheme, useTheme } from './app/theme/theme';
+
+initTheme();
 
 // Wake the Aurora database as early as possible (before React/Clerk) so the
 // ~15s resume overlaps app startup.
@@ -84,6 +87,17 @@ const cacheRestored: Promise<CacheSnapshot | undefined> = restoreCache(
 // Build-time key (useful for debugging); otherwise fetched from the API.
 const buildTimeKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
+// Clerk draws its own UI, out of reach of `dark:` classes (slate-900/100/400)
+const CLERK_DARK_APPEARANCE = {
+  variables: {
+    colorBackground: '#0f172a',
+    colorText: '#f1f5f9',
+    colorTextSecondary: '#94a3b8',
+    colorInputBackground: '#1e293b',
+    colorInputText: '#f1f5f9',
+  },
+};
+
 // Main App component that handles configuration loading
 function App() {
   // Start from the config saved last time, so opening the app doesn't wait
@@ -95,6 +109,7 @@ function App() {
   );
   const [error, setError] = useState<string | null>(null);
   const [restored, setRestored] = useState<{ userId?: string } | null>(null);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     void cacheRestored.then((snapshot) =>
@@ -134,6 +149,7 @@ function App() {
     <ClerkProvider
       publishableKey={config.clerkPublishableKey}
       afterSignOutUrl="/"
+      appearance={isDark ? CLERK_DARK_APPEARANCE : undefined}
     >
       <SessionProvider>
         <AuthErrorProvider>

@@ -1,5 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { THEME_STORAGE_KEY } from '../theme/theme';
 
 import { SettingsPage } from './settings.page';
 
@@ -61,6 +63,26 @@ describe('SettingsPage', () => {
     expect(
       screen.getByRole('button', { name: 'Clear All Data' }).className,
     ).toContain('min-h-[44px]');
+
+    await waitFor(() => {
+      expect(screen.getByText('api12345')).toBeTruthy();
+    });
+  });
+
+  it('changes the theme from the Theme select', async () => {
+    localStorage.clear();
+    render(<SettingsPage />);
+
+    const select = screen.getByLabelText('Theme') as HTMLSelectElement;
+    expect(select.value).toBe('system');
+
+    fireEvent.change(select, { target: { value: 'dark' } });
+    expect(select.value).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+    fireEvent.change(select, { target: { value: 'system' } });
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
 
     await waitFor(() => {
       expect(screen.getByText('api12345')).toBeTruthy();

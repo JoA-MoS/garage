@@ -3,6 +3,14 @@
 @tailwind utilities;
 /* You can add global styles to this file, and also import other style files */
 
+/* Native controls (selects, date pickers, scrollbars) follow the theme */
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
 /* Real-time sync highlight animations */
 @keyframes highlight-pulse {
   0%,

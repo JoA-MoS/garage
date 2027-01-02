@@ -5,6 +5,7 @@ import {
   getUiBuildInfo,
 } from '../services/build-info.service';
 import type { BuildInfo } from '../services/build-info.service';
+import { useTheme, type Theme } from '../theme/theme';
 
 function formatBuildTime(buildTime: string): string {
   if (buildTime === 'unknown') {
@@ -107,6 +108,8 @@ function BuildInfoPanel() {
  * Application settings page
  */
 export const SettingsPage = () => {
+  const { theme, setTheme } = useTheme();
+
   return (
     <div className="rounded-lg bg-white p-6 shadow-lg">
       <div className="mb-6">
@@ -159,17 +162,25 @@ export const SettingsPage = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-gray-700">
+                <label
+                  htmlFor="theme"
+                  className="text-sm font-medium text-gray-700"
+                >
                   Theme
                 </label>
                 <p className="text-sm text-gray-500">
-                  Choose your preferred color scheme
+                  System follows this device&apos;s setting
                 </p>
               </div>
-              <select className="min-h-[44px] min-w-[44px] rounded-md border border-gray-300 px-3 py-2">
+              <select
+                id="theme"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as Theme)}
+                className="min-h-[44px] min-w-[44px] rounded-md border border-gray-300 px-3 py-2"
+              >
+                <option value="system">System</option>
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
-                <option value="auto">Auto</option>
               </select>
             </div>
           </div>
