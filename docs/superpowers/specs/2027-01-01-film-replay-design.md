@@ -1,7 +1,7 @@
 # Replay: Watching Film, What If, Clips and Reels — Design
 
 **Date:** 2027-01-01
-**Status:** Waiting for the coach's approval. Nothing is built.
+**Status:** Approved 2027-01-01, with the circle around a reel's player. Nothing is built.
 **Domain:** `soccer-stats`, milestone 4 of `2026-12-23-soccer-stats-video-design.md`, which stays the authority
 for everything not said here
 
@@ -158,6 +158,12 @@ that moment and switches between **What happened** and **What if**.
   left out. It says how long the reel will be.
 - A reel is the clips in game order, cut straight from one to the next, at 1920×1080. It has no overlays, no What if,
   no sound and no name in the picture or the file name.
+- **A circle shows who the reel is about** (the coach's choice). Before making a reel, the page shows the first
+  picture of each clip, and the coach taps the player. In the reel that picture stands still for 1.5 seconds with the
+  circle on it, then the clip plays without it _(call)_. Standing still, the circle can't slide off the player, and
+  it needs no tracking.
+- The circle is optional for each clip, for the player may not be in the first picture. It is remembered for that clip
+  and player, for the next reel. Moving the clip's start removes it, as the picture is another one.
 - While it is made, the page shows how far it is. Then it can be watched and downloaded. Changing a clip later does
   not change a reel: make a new one and delete the old.
 - Other children are visible in a reel. Before the download the page says so once, in one line. Who gets the file is
@@ -188,19 +194,20 @@ about 25 MB in 146 files. A phone loads only what it is about to show.
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | `Clip`       | Video, start and end in film seconds, note, team member ids, who made it                                                          |
 | `ClipWhatIf` | Clip, film time, the moment before and after moving: places, roles, numbers, ball, and the metres-to-pixels numbers of that frame |
-| `Reel`       | Video, team member id, a copy of the clips' times, state, progress, error, who made it                                            |
+| `ClipCircle` | Clip, team member id, and the place in the clip's first picture                                                                   |
+| `Reel`       | Video, team member id, a copy of the clips' times and circles, state, progress, error, who made it                                |
 
 - **A clip belongs to the video, not to a run** as the December 23 design had it. Film time stays the same when a
   film is processed again, so clips and What ifs survive it unchanged.
 - **Queries:** `Video.replay` (links to the whole-game file and the windows, null until they exist), `Video.clips`,
   `Video.reels`.
-- **Changes:** `createClip`, `updateClip`, `deleteClip`, `saveWhatIf`, `deleteWhatIf`, `createReel`, `deleteReel`.
+- **Changes:** `createClip`, `updateClip`, `deleteClip`, `saveWhatIf`, `deleteWhatIf`, `setCircle`, `createReel`, `deleteReel`.
 - **Access** is as for all film: owners, managers and coaches of the video's team. Each call checks it.
 - Team member ids are checked against the team. Names stay in the stats API and are joined on the page. A note is
   the coach's own text and may hold a name, so it is never logged.
 - Tracking files and reels are served as film is, through links that end after four hours or more. The page gets new
   links when one has ended, without losing its place. Compressed files are sent as such, for the browser to unpack.
-- Deleting a video deletes its clips, What ifs and reels, files included.
+- Deleting a video deletes its clips, What ifs, circles and reels, files included.
 
 ### Making reels
 
@@ -267,5 +274,5 @@ column types, and ffmpeg's settings, as long as a reel plays on an iPhone, on An
 
 ## Later
 
-The timeline for naming players, suggested moments, markers of recorded events, overlays in a saved video, freezing
-the offside line when a pass is played, and a marker that shows which child a reel is about.
+The timeline for naming players, suggested moments, markers of recorded events, overlays in a saved video, and
+freezing the offside line when a pass is played.
