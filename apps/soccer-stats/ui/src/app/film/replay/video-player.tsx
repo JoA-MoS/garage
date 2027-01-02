@@ -277,7 +277,7 @@ export const VideoPlayer = forwardRef<
             </Button>
           ))}
         </div>
-        <span className="ml-auto text-sm tabular-nums text-gray-600">
+        <span className="ml-auto text-sm tabular-nums text-gray-600 dark:text-slate-400">
           {clock(time)} / {clock(duration)}
         </span>
       </div>

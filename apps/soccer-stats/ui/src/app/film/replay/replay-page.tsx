@@ -55,7 +55,10 @@ export function ReplayPage({ gameId }: { gameId: string }) {
       );
     }
     if (!videos) {
-      if (loading) return <p className="text-gray-500">Loading the film…</p>;
+      if (loading)
+        return (
+          <p className="text-gray-500 dark:text-slate-400">Loading the film…</p>
+        );
       return (
         <Card>
           <div className="space-y-3">
@@ -79,7 +82,7 @@ export function ReplayPage({ gameId }: { gameId: string }) {
         <p>This film isn’t ready for Replay yet.</p>
         <Link
           to={`/games/${gameId}/film${named ? `?video=${named}` : ''}`}
-          className="text-blue-600 hover:underline"
+          className="text-blue-600 hover:underline dark:text-blue-400"
         >
           Go to the film
         </Link>
@@ -92,11 +95,11 @@ export function ReplayPage({ gameId }: { gameId: string }) {
       <header>
         <Link
           to={`/games/${gameId}/film${shown ? `?video=${shown.id}` : ''}`}
-          className="text-sm text-blue-600 hover:underline"
+          className="text-sm text-blue-600 hover:underline dark:text-blue-400"
         >
           ← Film
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
           Replay{data?.game?.name ? ` · ${data.game.name}` : ''}
         </h1>
       </header>

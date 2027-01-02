@@ -136,7 +136,9 @@ export function ReplayScreen({
     <div
       ref={box}
       className={
-        isLarge ? 'fixed inset-0 z-[2000] overflow-auto bg-gray-50 p-2' : ''
+        isLarge
+          ? 'fixed inset-0 z-[2000] !m-0 overflow-auto bg-gray-50 p-2 dark:bg-slate-950'
+          : ''
       }
     >
       <div
@@ -219,11 +221,11 @@ export function ReplayScreen({
                 </div>
               )}
               {game && (
-                <ul className="flex flex-wrap gap-x-4 text-sm text-gray-700">
+                <ul className="flex flex-wrap gap-x-4 text-sm text-gray-700 dark:text-slate-300">
                   {(['us', 'them'] as const).map((side) => (
                     <li key={side} className="flex items-center gap-1.5">
                       <span
-                        className="h-3 w-3 rounded-full border border-gray-400"
+                        className="h-3 w-3 rounded-full border border-gray-400 dark:border-slate-500"
                         style={{ background: game.colours[side] }}
                       />
                       {game.teams[side]}
@@ -284,7 +286,7 @@ export function ReplayScreen({
             <div
               role="alertdialog"
               aria-label="Leave What if?"
-              className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm"
+              className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100"
             >
               <p>Leave What if? Your moves will be lost.</p>
               <div className="flex gap-2">
@@ -304,7 +306,7 @@ export function ReplayScreen({
             </div>
           )}
           {whatIf && (
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 dark:text-slate-400">
               Drag players or the ball on the map, or move them with the arrow
               keys.
             </p>
