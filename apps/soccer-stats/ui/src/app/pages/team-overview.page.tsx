@@ -23,20 +23,26 @@ function statCard(
   icon: string,
 ) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-black text-slate-950">{value}</p>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+            {label}
+          </p>
+          <p className="mt-2 text-3xl font-black text-slate-950 dark:text-slate-50">
+            {value}
+          </p>
         </div>
         <span
-          className="rounded-2xl bg-blue-50 p-3 text-2xl"
+          className="rounded-2xl bg-blue-50 p-3 text-2xl dark:bg-blue-950/40"
           aria-hidden="true"
         >
           {icon}
         </span>
       </div>
-      <p className="mt-3 text-sm text-slate-500">{helper}</p>
+      <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+        {helper}
+      </p>
     </div>
   );
 }
@@ -59,7 +65,7 @@ export const TeamOverviewPage = () => {
 
   if (!teamId) {
     return (
-      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+      <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
         Error: No team ID provided
       </div>
     );
@@ -71,7 +77,7 @@ export const TeamOverviewPage = () => {
         {[0, 1, 2].map((item) => (
           <div
             key={item}
-            className="h-36 animate-pulse rounded-2xl bg-slate-200/80"
+            className="h-36 animate-pulse rounded-2xl bg-slate-200/80 dark:bg-slate-700/80"
           />
         ))}
       </div>
@@ -80,7 +86,7 @@ export const TeamOverviewPage = () => {
 
   if (error && !data) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
         <div className="text-lg font-semibold">Error loading team</div>
         <div className="mt-2 text-sm">{error.message}</div>
         <button
@@ -99,7 +105,7 @@ export const TeamOverviewPage = () => {
 
   if (!team) {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-800">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
         <div className="text-lg font-semibold">Team not found</div>
       </div>
     );
@@ -148,37 +154,39 @@ export const TeamOverviewPage = () => {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.9fr]">
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 bg-slate-50 px-5 py-4">
-            <h2 className="text-lg font-bold text-slate-950">Team Snapshot</h2>
-            <p className="mt-1 text-sm text-slate-500">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="border-b border-slate-200 bg-slate-50 px-5 py-4 dark:border-slate-700 dark:bg-slate-950">
+            <h2 className="text-lg font-bold text-slate-950 dark:text-slate-50">
+              Team Snapshot
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               The essentials at a glance, without making you hunt through
               settings.
             </p>
           </div>
-          <div className="grid gap-0 divide-y divide-slate-100 p-5 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+          <div className="grid gap-0 divide-y divide-slate-100 p-5 sm:grid-cols-2 sm:divide-x sm:divide-y-0 dark:divide-slate-800">
             <dl className="space-y-4 pb-5 sm:pb-0 sm:pr-5">
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Name
                 </dt>
-                <dd className="mt-1 font-semibold text-slate-950">
+                <dd className="mt-1 font-semibold text-slate-950 dark:text-slate-50">
                   {team.name}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Owner
                 </dt>
-                <dd className="mt-1 font-semibold text-slate-950">
+                <dd className="mt-1 font-semibold text-slate-950 dark:text-slate-50">
                   {ownerName}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Created
                 </dt>
-                <dd className="mt-1 font-semibold text-slate-950">
+                <dd className="mt-1 font-semibold text-slate-950 dark:text-slate-50">
                   {formatDate(team.createdAt)}
                 </dd>
               </div>
@@ -186,7 +194,7 @@ export const TeamOverviewPage = () => {
 
             <div className="space-y-4 pt-5 sm:pl-5 sm:pt-0">
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Team Colors
                 </h3>
                 <div className="mt-3 flex flex-wrap gap-3">
@@ -198,18 +206,18 @@ export const TeamOverviewPage = () => {
                   ].map(([label, color]) => (
                     <div
                       key={label}
-                      className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2"
+                      className="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-700"
                     >
                       <span
-                        className="h-6 w-6 flex-shrink-0 rounded-lg border border-slate-300"
+                        className="h-6 w-6 flex-shrink-0 rounded-lg border border-slate-300 dark:border-slate-600"
                         style={{ backgroundColor: color || '#f8fafc' }}
                         aria-hidden="true"
                       />
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-semibold text-slate-700">
+                        <div className="truncate text-xs font-semibold text-slate-700 dark:text-slate-300">
                           {label}
                         </div>
-                        <div className="font-mono text-xs text-slate-500">
+                        <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           {color || 'Unset'}
                         </div>
                       </div>
@@ -219,10 +227,10 @@ export const TeamOverviewPage = () => {
               </div>
 
               <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Team ID
                 </h3>
-                <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-600">
+                <p className="mt-2 break-all rounded-xl bg-slate-50 p-3 font-mono text-xs text-slate-600 dark:bg-slate-950 dark:text-slate-400">
                   {team.id}
                 </p>
               </div>
@@ -230,42 +238,44 @@ export const TeamOverviewPage = () => {
           </div>
         </section>
 
-        <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-950">
+        <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="text-lg font-bold text-slate-950 dark:text-slate-50">
             Next best actions
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Common team-management tasks, one tap away.
           </p>
           <div className="mt-5 grid gap-3">
             <Link
               to={`/teams/${teamId}/players`}
-              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50"
+              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:hover:border-blue-700 dark:hover:bg-blue-900/40"
             >
-              <div className="font-semibold text-slate-950">Manage roster</div>
-              <div className="mt-1 text-sm text-slate-500">
+              <div className="font-semibold text-slate-950 dark:text-slate-50">
+                Manage roster
+              </div>
+              <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Add players, jersey numbers, and positions.
               </div>
             </Link>
             <Link
               to={`/teams/${teamId}/games`}
-              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50"
+              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:hover:border-blue-700 dark:hover:bg-blue-900/40"
             >
-              <div className="font-semibold text-slate-950">
+              <div className="font-semibold text-slate-950 dark:text-slate-50">
                 Create or review games
               </div>
-              <div className="mt-1 text-sm text-slate-500">
+              <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Schedule matches before tracking stats.
               </div>
             </Link>
             <Link
               to={`/teams/${teamId}/settings`}
-              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50"
+              className="rounded-xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:hover:border-blue-700 dark:hover:bg-blue-900/40"
             >
-              <div className="font-semibold text-slate-950">
+              <div className="font-semibold text-slate-950 dark:text-slate-50">
                 Tune team setup
               </div>
-              <div className="mt-1 text-sm text-slate-500">
+              <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Update colors, format, formations, and stat options.
               </div>
             </Link>
@@ -273,17 +283,19 @@ export const TeamOverviewPage = () => {
         </aside>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-950">Upcoming games</h2>
-            <p className="text-sm text-slate-500">
+            <h2 className="text-lg font-bold text-slate-950 dark:text-slate-50">
+              Upcoming games
+            </h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
               The next scheduled items for this team.
             </p>
           </div>
           <Link
             to={`/teams/${teamId}/games`}
-            className="text-sm font-semibold text-blue-700 hover:text-blue-900"
+            className="text-sm font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-100"
           >
             View all games →
           </Link>
@@ -295,12 +307,12 @@ export const TeamOverviewPage = () => {
               <Link
                 key={game.id}
                 to={`/games/${game.id}`}
-                className="rounded-xl bg-slate-50 p-4 transition hover:bg-blue-50"
+                className="rounded-xl bg-slate-50 p-4 transition hover:bg-blue-50 dark:bg-slate-950 dark:hover:bg-blue-900/40"
               >
-                <div className="text-sm font-semibold text-slate-950">
+                <div className="text-sm font-semibold text-slate-950 dark:text-slate-50">
                   {getGameTitle(game)}
                 </div>
-                <div className="mt-1 text-sm text-slate-500">
+                <div className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {game.status === 'SCHEDULED'
                     ? formatGameDateTime(game.scheduledStart)
                     : getGameStatusLabel(game.status)}
@@ -313,14 +325,14 @@ export const TeamOverviewPage = () => {
             ))}
           </div>
         ) : (
-          <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+          <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center dark:border-slate-600 dark:bg-slate-950">
             <div className="text-3xl" aria-hidden="true">
               ⚽
             </div>
-            <h3 className="mt-3 font-semibold text-slate-950">
+            <h3 className="mt-3 font-semibold text-slate-950 dark:text-slate-50">
               No upcoming games
             </h3>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
               Create a game when the schedule is ready.
             </p>
             <Link

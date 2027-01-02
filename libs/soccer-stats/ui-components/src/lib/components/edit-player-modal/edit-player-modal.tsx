@@ -110,14 +110,16 @@ export const EditPlayerModal = ({
 
   return (
     <ModalPortal isOpen={true} onBackdropClick={onClose}>
-      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4">
+        <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">Edit Player</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
+              Edit Player
+            </h3>
             <button
               onClick={onClose}
-              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-400"
               type="button"
             >
               <svg
@@ -140,7 +142,7 @@ export const EditPlayerModal = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6">
           {error && (
-            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
               {error}
             </div>
           )}
@@ -159,10 +161,12 @@ export const EditPlayerModal = ({
 
           <div className="space-y-4">
             {/* Active Status Toggle */}
-            <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3">
+            <div className="flex items-center justify-between rounded-lg border border-gray-200 p-3 dark:border-slate-700">
               <div>
-                <span className="font-medium text-gray-900">Active Status</span>
-                <p className="text-sm text-gray-500">
+                <span className="font-medium text-gray-900 dark:text-slate-100">
+                  Active Status
+                </span>
+                <p className="text-sm text-gray-500 dark:text-slate-400">
                   {isActive
                     ? 'Player is active on the team'
                     : 'Player is inactive'}
@@ -172,11 +176,11 @@ export const EditPlayerModal = ({
                 type="button"
                 onClick={() => setIsActive(!isActive)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  isActive ? 'bg-green-500' : 'bg-gray-300'
+                  isActive ? 'bg-green-500' : 'bg-gray-300 dark:bg-slate-600'
                 }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform dark:bg-slate-900 ${
                     isActive ? 'translate-x-6' : 'translate-x-1'
                   }`}
                 />
@@ -188,7 +192,7 @@ export const EditPlayerModal = ({
               <div>
                 <label
                   htmlFor="firstName"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   First Name *
                 </label>
@@ -197,14 +201,14 @@ export const EditPlayerModal = ({
                   type="text"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   required
                 />
               </div>
               <div>
                 <label
                   htmlFor="lastName"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Last Name *
                 </label>
@@ -213,7 +217,7 @@ export const EditPlayerModal = ({
                   type="text"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   required
                 />
               </div>
@@ -223,7 +227,7 @@ export const EditPlayerModal = ({
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Email
               </label>
@@ -232,7 +236,7 @@ export const EditPlayerModal = ({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 placeholder="(optional)"
               />
             </div>
@@ -241,7 +245,7 @@ export const EditPlayerModal = ({
             <div>
               <label
                 htmlFor="phone"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Phone
               </label>
@@ -250,7 +254,7 @@ export const EditPlayerModal = ({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
               />
             </div>
 
@@ -259,7 +263,7 @@ export const EditPlayerModal = ({
               <div>
                 <label
                   htmlFor="jerseyNumber"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Jersey Number *
                 </label>
@@ -270,14 +274,14 @@ export const EditPlayerModal = ({
                   max="99"
                   value={jerseyNumber}
                   onChange={(e) => setJerseyNumber(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   required
                 />
               </div>
               <div>
                 <label
                   htmlFor="primaryPosition"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Position
                 </label>
@@ -285,7 +289,7 @@ export const EditPlayerModal = ({
                   id="primaryPosition"
                   value={primaryPosition}
                   onChange={(e) => setPrimaryPosition(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 >
                   {SOCCER_POSITIONS.map((pos) => (
                     <option key={pos} value={pos}>
@@ -302,7 +306,7 @@ export const EditPlayerModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
               disabled={loading}
             >
               Cancel

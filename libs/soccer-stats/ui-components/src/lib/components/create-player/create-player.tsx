@@ -48,8 +48,8 @@ export const CreatePlayer = memo(function CreatePlayer({
   onCancel,
 }: CreatePlayerProps) {
   return (
-    <div className="mx-auto max-w-md rounded-lg bg-white p-4 shadow-md sm:p-6 md:max-w-lg">
-      <h2 className="mb-6 text-center text-xl font-bold text-gray-900 sm:text-2xl">
+    <div className="mx-auto max-w-md rounded-lg bg-white p-4 shadow-md sm:p-6 md:max-w-lg dark:bg-slate-900">
+      <h2 className="mb-6 text-center text-xl font-bold text-gray-900 sm:text-2xl dark:text-slate-100">
         Create New Player
       </h2>
 
@@ -60,7 +60,7 @@ export const CreatePlayer = memo(function CreatePlayer({
             <div>
               <label
                 htmlFor="player-firstName"
-                className="mb-2 block text-sm font-medium text-gray-700"
+                className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 First Name *
               </label>
@@ -71,7 +71,7 @@ export const CreatePlayer = memo(function CreatePlayer({
                 onChange={(e) => onInputChange('firstName', e.target.value)}
                 placeholder="First name"
                 disabled={loading}
-                className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-slate-600 dark:disabled:bg-slate-800"
                 required
               />
             </div>
@@ -79,7 +79,7 @@ export const CreatePlayer = memo(function CreatePlayer({
             <div>
               <label
                 htmlFor="player-lastName"
-                className="mb-2 block text-sm font-medium text-gray-700"
+                className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Last Name *
               </label>
@@ -90,7 +90,7 @@ export const CreatePlayer = memo(function CreatePlayer({
                 onChange={(e) => onInputChange('lastName', e.target.value)}
                 placeholder="Last name"
                 disabled={loading}
-                className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+                className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-slate-600 dark:disabled:bg-slate-800"
                 required
               />
             </div>
@@ -99,7 +99,7 @@ export const CreatePlayer = memo(function CreatePlayer({
           <div className="mt-4">
             <label
               htmlFor="player-email"
-              className="mb-2 block text-sm font-medium text-gray-700"
+              className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
             >
               Email *
             </label>
@@ -110,7 +110,7 @@ export const CreatePlayer = memo(function CreatePlayer({
               onChange={(e) => onInputChange('email', e.target.value)}
               placeholder="Email address"
               disabled={loading}
-              className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+              className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-slate-600 dark:disabled:bg-slate-800"
               required
             />
           </div>
@@ -120,7 +120,7 @@ export const CreatePlayer = memo(function CreatePlayer({
         <div>
           <label
             htmlFor="player-position"
-            className="mb-2 block text-sm font-medium text-gray-700"
+            className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300"
           >
             Preferred Position (Optional)
           </label>
@@ -129,7 +129,7 @@ export const CreatePlayer = memo(function CreatePlayer({
             value={formData.position || ''}
             onChange={(e) => onInputChange('position', e.target.value)}
             disabled={loading}
-            className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+            className="min-h-[44px] w-full rounded-md border border-gray-300 px-3 py-2 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100 dark:border-slate-600 dark:disabled:bg-slate-800"
           >
             <option value="">Select a position</option>
             {PLAYER_POSITIONS.map((position) => (
@@ -142,7 +142,7 @@ export const CreatePlayer = memo(function CreatePlayer({
 
         {/* Error Display */}
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
             {error}
           </div>
         )}
@@ -153,7 +153,7 @@ export const CreatePlayer = memo(function CreatePlayer({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="min-h-[44px] rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:order-1"
+            className="min-h-[44px] rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-700 transition-colors duration-200 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:order-1 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>

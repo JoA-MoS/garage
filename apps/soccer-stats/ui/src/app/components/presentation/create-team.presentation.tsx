@@ -59,23 +59,27 @@ export const CreateTeamPresentation = ({
 
   return (
     <div className={isTabMode ? '' : 'mx-auto max-w-2xl p-6'}>
-      <div className={isTabMode ? '' : 'rounded-lg bg-white shadow-lg'}>
+      <div
+        className={
+          isTabMode ? '' : 'rounded-lg bg-white shadow-lg dark:bg-slate-900'
+        }
+      >
         {/* Header - only show if not in tab mode */}
         {!isTabMode && (
-          <div className="border-b border-gray-200 px-6 py-4">
+          <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
                   {initialData ? 'Edit Team' : 'Create Your Team'}
                 </h1>
-                <p className="mt-1 text-gray-600">
+                <p className="mt-1 text-gray-600 dark:text-slate-400">
                   {initialData
                     ? "Update your team's basic information"
                     : "Let's start by setting up your team's basic information"}
                 </p>
               </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-500">
-                <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800">
+              <div className="flex items-center space-x-2 text-sm text-gray-500 dark:text-slate-400">
+                <span className="rounded-full bg-blue-100 px-2 py-1 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
                   Step 1 of 3
                 </span>
               </div>
@@ -85,31 +89,33 @@ export const CreateTeamPresentation = ({
 
         {/* Progress Bar - only show if not in tab mode */}
         {!isTabMode && (
-          <div className="border-b border-gray-200 px-6 py-4">
+          <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
             <div className="flex items-center justify-between">
               <div className="flex items-center">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-medium text-white">
                   1
                 </div>
-                <span className="ml-2 text-sm font-medium text-blue-600">
+                <span className="ml-2 text-sm font-medium text-blue-600 dark:text-blue-400">
                   Team Info
                 </span>
               </div>
-              <div className="h-0.5 flex-1 bg-gray-200"></div>
+              <div className="h-0.5 flex-1 bg-gray-200 dark:bg-slate-700"></div>
               <div className="flex items-center">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-400 dark:bg-slate-700 dark:text-slate-500">
                   2
                 </div>
-                <span className="ml-2 text-sm text-gray-400">
+                <span className="ml-2 text-sm text-gray-400 dark:text-slate-500">
                   Configuration
                 </span>
               </div>
-              <div className="h-0.5 flex-1 bg-gray-200"></div>
+              <div className="h-0.5 flex-1 bg-gray-200 dark:bg-slate-700"></div>
               <div className="flex items-center">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-sm font-medium text-gray-400 dark:bg-slate-700 dark:text-slate-500">
                   3
                 </div>
-                <span className="ml-2 text-sm text-gray-400">Add Players</span>
+                <span className="ml-2 text-sm text-gray-400 dark:text-slate-500">
+                  Add Players
+                </span>
               </div>
             </div>
           </div>
@@ -128,10 +134,10 @@ export const CreateTeamPresentation = ({
           />
 
           {/* Actions */}
-          <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-6">
+          <div className="mt-8 flex items-center justify-between border-t border-gray-200 pt-6 dark:border-slate-700">
             <Link
               to="/teams"
-              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </Link>

@@ -37,7 +37,7 @@ export const TeamGameStatsPage = () => {
   if (!gameTeamId || !teamId) {
     return (
       <div className="p-4">
-        <div className="text-red-600">
+        <div className="text-red-600 dark:text-red-400">
           Error: Missing required route parameters
         </div>
       </div>
@@ -54,7 +54,7 @@ export const TeamGameStatsPage = () => {
 
   if (error && !data) {
     return (
-      <div className="p-4 text-center text-red-600">
+      <div className="p-4 text-center text-red-600 dark:text-red-400">
         <div className="text-lg font-semibold">Error loading game stats</div>
         <div className="mt-2 text-sm">{error.message}</div>
       </div>
@@ -93,9 +93,9 @@ export const TeamGameStatsPage = () => {
       : null;
 
   const resultColors: Record<string, string> = {
-    W: 'text-green-600',
-    D: 'text-yellow-600',
-    L: 'text-red-600',
+    W: 'text-green-600 dark:text-green-400',
+    D: 'text-yellow-600 dark:text-yellow-400',
+    L: 'text-red-600 dark:text-red-400',
   };
 
   const resultLabels: Record<string, string> = {
@@ -109,7 +109,7 @@ export const TeamGameStatsPage = () => {
       {/* Back button */}
       <button
         onClick={() => navigate(`/teams/${teamId}/stats`)}
-        className="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors lg:hover:text-blue-800"
+        className="inline-flex items-center gap-1 text-sm text-blue-600 transition-colors lg:hover:text-blue-800 dark:text-blue-400 dark:lg:hover:text-blue-200"
       >
         <svg
           className="h-4 w-4"
@@ -128,16 +128,16 @@ export const TeamGameStatsPage = () => {
       </button>
 
       {/* Game header */}
-      <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+      <div className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6 dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-gray-900 sm:text-2xl">
+            <h2 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-slate-100">
               {stats.opponentName
                 ? `vs ${stats.opponentName}`
                 : stats.gameName || 'Game Stats'}
             </h2>
             {stats.gameDate && (
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
                 {new Date(stats.gameDate).toLocaleDateString(undefined, {
                   weekday: 'long',
                   month: 'long',
@@ -149,13 +149,13 @@ export const TeamGameStatsPage = () => {
           </div>
           <div className="flex items-center gap-4">
             {scoreDisplay && (
-              <span className="text-3xl font-bold text-gray-900">
+              <span className="text-3xl font-bold text-gray-900 dark:text-slate-100">
                 {scoreDisplay}
               </span>
             )}
             {stats.result !== 'N/A' && (
               <span
-                className={`text-lg font-semibold ${resultColors[stats.result] ?? 'text-gray-500'}`}
+                className={`text-lg font-semibold ${resultColors[stats.result] ?? 'text-gray-500 dark:text-slate-400'}`}
               >
                 {resultLabels[stats.result] ?? stats.result}
               </span>
@@ -165,37 +165,45 @@ export const TeamGameStatsPage = () => {
 
         {/* Quick stats */}
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-md bg-blue-50 p-3 text-center">
-            <div className="text-2xl font-bold text-blue-600">
+          <div className="rounded-md bg-blue-50 p-3 text-center dark:bg-blue-950/40">
+            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
               {stats.totalGoals}
             </div>
-            <div className="text-xs text-gray-500">Goals</div>
+            <div className="text-xs text-gray-500 dark:text-slate-400">
+              Goals
+            </div>
           </div>
-          <div className="rounded-md bg-green-50 p-3 text-center">
-            <div className="text-2xl font-bold text-green-600">
+          <div className="rounded-md bg-green-50 p-3 text-center dark:bg-green-950/40">
+            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
               {stats.totalAssists}
             </div>
-            <div className="text-xs text-gray-500">Assists</div>
+            <div className="text-xs text-gray-500 dark:text-slate-400">
+              Assists
+            </div>
           </div>
-          <div className="rounded-md bg-purple-50 p-3 text-center">
-            <div className="text-2xl font-bold text-purple-600">
+          <div className="rounded-md bg-purple-50 p-3 text-center dark:bg-purple-950/40">
+            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
               {playerStats.length}
             </div>
-            <div className="text-xs text-gray-500">Players</div>
+            <div className="text-xs text-gray-500 dark:text-slate-400">
+              Players
+            </div>
           </div>
-          <div className="rounded-md bg-gray-50 p-3 text-center">
-            <div className="text-2xl font-bold text-gray-700">
+          <div className="rounded-md bg-gray-50 p-3 text-center dark:bg-slate-950">
+            <div className="text-2xl font-bold text-gray-700 dark:text-slate-300">
               {stats.gameStatus}
             </div>
-            <div className="text-xs text-gray-500">Status</div>
+            <div className="text-xs text-gray-500 dark:text-slate-400">
+              Status
+            </div>
           </div>
         </div>
       </div>
 
       {/* Player stats table */}
-      <div className="rounded-lg border border-gray-200 bg-white">
-        <div className="border-b border-gray-200 px-4 py-3 sm:px-6">
-          <h3 className="text-base font-semibold text-gray-900 sm:text-lg">
+      <div className="rounded-lg border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+        <div className="border-b border-gray-200 px-4 py-3 sm:px-6 dark:border-slate-700">
+          <h3 className="text-base font-semibold text-gray-900 sm:text-lg dark:text-slate-100">
             Player Performance
           </h3>
         </div>
@@ -210,7 +218,7 @@ export const TeamGameStatsPage = () => {
       <div className="text-center">
         <button
           onClick={() => navigate(`/games/${stats.gameId}/stats`)}
-          className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors lg:hover:bg-gray-50"
+          className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors lg:hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:lg:hover:bg-slate-800"
         >
           View Full Game
           <svg

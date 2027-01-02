@@ -1608,7 +1608,9 @@ const GamePageContent = () => {
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-          <p className="mt-4 text-gray-600">Loading game...</p>
+          <p className="mt-4 text-gray-600 dark:text-slate-400">
+            Loading game...
+          </p>
         </div>
       </div>
     );
@@ -1618,22 +1620,22 @@ const GamePageContent = () => {
   // offline) must not replace cached data with an error screen.
   if (error && !data?.game) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-6">
-        <h2 className="mb-2 text-xl font-bold text-red-900">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-6 dark:border-red-800 dark:bg-red-950/40">
+        <h2 className="mb-2 text-xl font-bold text-red-900 dark:text-red-100">
           Error loading game
         </h2>
-        <p className="text-red-700">{error.message}</p>
+        <p className="text-red-700 dark:text-red-300">{error.message}</p>
       </div>
     );
   }
 
   if (!data?.game) {
     return (
-      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-6">
-        <h2 className="mb-2 text-xl font-bold text-yellow-900">
+      <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-6 dark:border-yellow-800 dark:bg-yellow-950/40">
+        <h2 className="mb-2 text-xl font-bold text-yellow-900 dark:text-yellow-100">
           Game not found
         </h2>
-        <p className="text-yellow-700">
+        <p className="text-yellow-700 dark:text-yellow-300">
           The requested game could not be found.
         </p>
       </div>
@@ -1761,13 +1763,13 @@ const GamePageContent = () => {
       >
         {/* Action Error Banner */}
         {actionError && (
-          <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
+          <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
             <span>
               <span className="font-medium">Error:</span> {actionError}
             </span>
             <button
               onClick={() => setActionError(null)}
-              className="ml-4 text-red-500 hover:text-red-700"
+              className="ml-4 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
               aria-label="Dismiss error"
             >
               <svg
@@ -1858,9 +1860,9 @@ const GamePageContent = () => {
         <SyncStatus />
 
         {/* Main Tabs */}
-        <div className="rounded-lg bg-white shadow">
+        <div className="rounded-lg bg-white shadow dark:bg-slate-900">
           {/* Tab Navigation */}
-          <div className="border-b border-gray-200">
+          <div className="border-b border-gray-200 dark:border-slate-700">
             <nav className="-mb-px flex">
               {visibleTabs.map((tab) => (
                 <button
@@ -1868,8 +1870,8 @@ const GamePageContent = () => {
                   onClick={() => setActiveTab(tab)}
                   className={`border-b-2 px-6 py-3 text-sm font-medium transition-colors ${
                     activeTab === tab
-                      ? 'border-blue-500 text-blue-600'
-                      : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                      ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-300'
                   }`}
                   type="button"
                 >
@@ -1894,8 +1896,8 @@ const GamePageContent = () => {
                     onClick={() => setActiveTeam('home')}
                     className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                       activeTeam === 'home'
-                        ? 'bg-blue-100 text-blue-700'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-600'
                     }`}
                     type="button"
                   >
@@ -1905,8 +1907,8 @@ const GamePageContent = () => {
                     onClick={() => setActiveTeam('away')}
                     className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                       activeTeam === 'away'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                        ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                        : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-600'
                     }`}
                     type="button"
                   >
@@ -2085,7 +2087,7 @@ const GamePageContent = () => {
 
                 {/* Player Statistics Section */}
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                     Player Statistics
                   </h3>
 
@@ -2095,8 +2097,8 @@ const GamePageContent = () => {
                       onClick={() => setActiveTeam('home')}
                       className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                         activeTeam === 'home'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-600'
                       }`}
                       type="button"
                     >
@@ -2106,8 +2108,8 @@ const GamePageContent = () => {
                       onClick={() => setActiveTeam('away')}
                       className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                         activeTeam === 'away'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                          : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-600'
                       }`}
                       type="button"
                     >
@@ -2146,7 +2148,7 @@ const GamePageContent = () => {
             {activeTab === 'events' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                     Match Events
                   </h3>
                   <button
@@ -2545,7 +2547,7 @@ const GamePageContent = () => {
 
                   if (matchEvents.length === 0) {
                     return (
-                      <div className="py-8 text-center text-gray-500">
+                      <div className="py-8 text-center text-gray-500 dark:text-slate-400">
                         <p>No events recorded yet</p>
                       </div>
                     );

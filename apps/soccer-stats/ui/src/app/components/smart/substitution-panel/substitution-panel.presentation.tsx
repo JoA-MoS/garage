@@ -60,7 +60,7 @@ export const SubstitutionPanelPresentation = ({
   if (panelState === 'collapsed') {
     return (
       <div
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-gray-200 bg-white shadow-lg"
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
         onClick={() => onPanelStateChange('bench-view')}
         role="button"
         tabIndex={0}
@@ -68,7 +68,7 @@ export const SubstitutionPanelPresentation = ({
       >
         {/* Drag handle indicator */}
         <div className="flex justify-center pt-2">
-          <div className="h-1 w-10 rounded-full bg-gray-300" />
+          <div className="h-1 w-10 rounded-full bg-gray-300 dark:bg-slate-600" />
         </div>
         <div className="flex min-h-[44px] items-center justify-between px-4 pb-3 pt-1">
           <div className="flex items-center gap-2">
@@ -76,7 +76,9 @@ export const SubstitutionPanelPresentation = ({
               className="h-3 w-3 rounded-full"
               style={{ backgroundColor: teamColor }}
             />
-            <span className="font-medium text-gray-900">Substitutions</span>
+            <span className="font-medium text-gray-900 dark:text-slate-100">
+              Substitutions
+            </span>
           </div>
           {queue.length > 0 && (
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
@@ -106,7 +108,7 @@ export const SubstitutionPanelPresentation = ({
       )}
 
       <div
-        className={`fixed bottom-0 left-0 right-0 z-40 flex flex-col overflow-hidden border-t border-gray-200 bg-white shadow-lg ${panelHeight}`}
+        className={`fixed bottom-0 left-0 right-0 z-40 flex flex-col overflow-hidden border-t border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900 ${panelHeight}`}
       >
         {/* Drag handle indicator - clickable to collapse */}
         <button
@@ -115,12 +117,12 @@ export const SubstitutionPanelPresentation = ({
           className="flex w-full cursor-pointer justify-center py-2"
           aria-label="Collapse panel"
         >
-          <div className="h-1 w-10 rounded-full bg-gray-300" />
+          <div className="h-1 w-10 rounded-full bg-gray-300 dark:bg-slate-600" />
         </button>
 
         {/* Header */}
         <div
-          className="flex cursor-pointer items-center justify-between border-b border-gray-100 px-4 pb-3 pt-1"
+          className="flex cursor-pointer items-center justify-between border-b border-gray-100 px-4 pb-3 pt-1 dark:border-slate-800"
           onClick={() =>
             onPanelStateChange(isExpanded ? 'bench-view' : 'expanded')
           }
@@ -136,8 +138,10 @@ export const SubstitutionPanelPresentation = ({
               className="h-3 w-3 rounded-full"
               style={{ backgroundColor: teamColor }}
             />
-            <span className="font-medium text-gray-900">{teamName}</span>
-            <span className="text-sm text-gray-500">
+            <span className="font-medium text-gray-900 dark:text-slate-100">
+              {teamName}
+            </span>
+            <span className="text-sm text-gray-500 dark:text-slate-400">
               P{period} {timeDisplay}
             </span>
           </div>
@@ -145,19 +149,19 @@ export const SubstitutionPanelPresentation = ({
 
         {/* Selection header */}
         {selection.direction && (
-          <div className="border-b border-gray-100 bg-gray-50 px-4 py-2">
+          <div className="border-b border-gray-100 bg-gray-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-950">
             {selection.direction === 'field-first' && selection.fieldPlayer && (
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-gray-700 dark:text-slate-300">
                   Replacing:{' '}
-                  <span className="font-medium text-red-600">
+                  <span className="font-medium text-red-600 dark:text-red-400">
                     {getPlayerDisplayName(selection.fieldPlayer)}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={onClearSelection}
-                  className="text-xs text-gray-500 hover:text-gray-700"
+                  className="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-300"
                 >
                   Cancel
                 </button>
@@ -165,12 +169,12 @@ export const SubstitutionPanelPresentation = ({
             )}
             {selection.direction === 'bench-first' && selection.benchPlayer && (
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-gray-700 dark:text-slate-300">
                   Bringing in:{' '}
-                  <span className="font-medium text-green-600">
+                  <span className="font-medium text-green-600 dark:text-green-400">
                     {getPlayerDisplayName(selection.benchPlayer)}
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-gray-500 dark:text-slate-400">
                     {' '}
                     — tap player to replace
                   </span>
@@ -178,7 +182,7 @@ export const SubstitutionPanelPresentation = ({
                 <button
                   type="button"
                   onClick={onClearSelection}
-                  className="text-xs text-gray-500 hover:text-gray-700"
+                  className="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-300"
                 >
                   Cancel
                 </button>
@@ -191,8 +195,8 @@ export const SubstitutionPanelPresentation = ({
         <div className="flex-1 overflow-y-auto">
           {/* Queued items (shown in expanded view or when has items) */}
           {(isExpanded || queue.length > 0) && queue.length > 0 && (
-            <div className="border-b border-gray-100 px-4 py-3">
-              <div className="mb-2 text-xs font-medium uppercase text-gray-500">
+            <div className="border-b border-gray-100 px-4 py-3 dark:border-slate-800">
+              <div className="mb-2 text-xs font-medium uppercase text-gray-500 dark:text-slate-400">
                 Queued ({queue.length})
               </div>
               <div className="space-y-2">
@@ -212,7 +216,7 @@ export const SubstitutionPanelPresentation = ({
               happens in the Lineup tab's card grid instead. */}
           {!isExecuting && (
             <div className="px-4 py-3">
-              <div className="mb-3 text-xs font-medium uppercase text-gray-500">
+              <div className="mb-3 text-xs font-medium uppercase text-gray-500 dark:text-slate-400">
                 Bench ({benchPlayers.length})
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -245,7 +249,7 @@ export const SubstitutionPanelPresentation = ({
           {isExecuting && (
             <div className="px-4 py-8 text-center">
               <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-blue-600" />
-              <p className="text-gray-600">
+              <p className="text-gray-600 dark:text-slate-400">
                 Processing... ({executionProgress}/{queue.length})
               </p>
             </div>
@@ -253,7 +257,7 @@ export const SubstitutionPanelPresentation = ({
 
           {/* Error display */}
           {error && (
-            <div className="mx-4 my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div className="mx-4 my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
               <span className="font-medium">Error:</span> {error}
             </div>
           )}
@@ -261,7 +265,7 @@ export const SubstitutionPanelPresentation = ({
 
         {/* Footer */}
         {!isExecuting && (
-          <div className="space-y-2 border-t border-gray-100 bg-gray-50 px-4 py-3">
+          <div className="space-y-2 border-t border-gray-100 bg-gray-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
             {/* Confirm button */}
             {queue.length > 0 && (
               <button
@@ -278,7 +282,7 @@ export const SubstitutionPanelPresentation = ({
               <button
                 type="button"
                 onClick={() => onRequestRemoval(selection.fieldPlayer!)}
-                className="w-full rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+                className="w-full rounded-md border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-900/40"
               >
                 Remove from Field (No Sub)
               </button>
@@ -304,21 +308,21 @@ function QueuedItemRow({
 }) {
   if (item.type === 'removal') {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-red-200 bg-white p-2">
+      <div className="flex items-center justify-between rounded-lg border border-red-200 bg-white p-2 dark:border-red-800 dark:bg-slate-900">
         <div className="flex items-center gap-2 text-sm">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-red-100 text-xs font-medium text-red-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-red-100 text-xs font-medium text-red-600 dark:bg-red-900/40 dark:text-red-400">
             R
           </span>
-          <span className="text-red-600">
+          <span className="text-red-600 dark:text-red-400">
             {getPlayerDisplayName(item.playerOut)}
           </span>
-          <span className="text-gray-400">off</span>
+          <span className="text-gray-400 dark:text-slate-500">off</span>
         </div>
         <button
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
           aria-label="Remove from queue"
         >
           <svg
@@ -341,15 +345,15 @@ function QueuedItemRow({
 
   if (item.type === 'addition') {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-green-200 bg-white p-2">
+      <div className="flex items-center justify-between rounded-lg border border-green-200 bg-white p-2 dark:border-green-800 dark:bg-slate-900">
         <div className="flex items-center gap-2 text-sm">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-green-100 text-xs font-medium text-green-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-green-100 text-xs font-medium text-green-600 dark:bg-green-900/40 dark:text-green-400">
             A
           </span>
-          <span className="text-green-600">
+          <span className="text-green-600 dark:text-green-400">
             {getPlayerDisplayName(item.playerIn)}
           </span>
-          <span className="text-gray-400">
+          <span className="text-gray-400 dark:text-slate-500">
             on{item.position ? ` → ${item.position}` : ''}
           </span>
         </div>
@@ -357,7 +361,7 @@ function QueuedItemRow({
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
           aria-label="Remove from queue"
         >
           <svg
@@ -380,16 +384,16 @@ function QueuedItemRow({
 
   if (item.type === 'substitution') {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-white p-2">
+      <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-white p-2 dark:border-blue-800 dark:bg-slate-900">
         <div className="flex items-center gap-2 text-sm">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
             S
           </span>
-          <span className="text-red-600">
+          <span className="text-red-600 dark:text-red-400">
             {getPlayerDisplayName(item.playerOut)}
           </span>
-          <span className="text-gray-400">→</span>
-          <span className="text-green-600">
+          <span className="text-gray-400 dark:text-slate-500">→</span>
+          <span className="text-green-600 dark:text-green-400">
             {getPlayerDisplayName(item.playerIn)}
           </span>
         </div>
@@ -397,7 +401,7 @@ function QueuedItemRow({
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
           aria-label="Remove from queue"
         >
           <svg
@@ -420,16 +424,16 @@ function QueuedItemRow({
 
   // Position swap
   return (
-    <div className="flex items-center justify-between rounded-lg border border-purple-200 bg-white p-2">
+    <div className="flex items-center justify-between rounded-lg border border-purple-200 bg-white p-2 dark:border-purple-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 text-sm">
-        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600">
+        <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
           P
         </span>
-        <span className="text-gray-900">
+        <span className="text-gray-900 dark:text-slate-100">
           {getPlayerDisplayName(item.player1.player)}
         </span>
-        <span className="text-purple-500">↔</span>
-        <span className="text-gray-900">
+        <span className="text-purple-500 dark:text-purple-400">↔</span>
+        <span className="text-gray-900 dark:text-slate-100">
           {getPlayerDisplayName(item.player2.player)}
         </span>
       </div>
@@ -437,7 +441,7 @@ function QueuedItemRow({
         type="button"
         onClick={onRemove}
         disabled={disabled}
-        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
         aria-label="Remove from queue"
       >
         <svg

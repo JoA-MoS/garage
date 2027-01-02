@@ -67,7 +67,7 @@ export const SoccerStatsTrackerSmart = () => {
 
   // Render navigation header
   const renderNavigationHeader = () => (
-    <div className="mb-6 border-b border-gray-200">
+    <div className="mb-6 border-b border-gray-200 dark:border-slate-700">
       <div className="flex space-x-8">
         <button
           onClick={() => setCurrentView('game')}
@@ -75,8 +75,8 @@ export const SoccerStatsTrackerSmart = () => {
             border-b-2 px-1 py-2 text-sm font-medium
             ${
               currentView === 'game'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-300'
             }
           `}
         >
@@ -88,8 +88,8 @@ export const SoccerStatsTrackerSmart = () => {
             border-b-2 px-1 py-2 text-sm font-medium
             ${
               currentView === 'games-list'
-                ? 'border-blue-500 text-blue-600'
-                : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-300'
             }
           `}
         >
@@ -100,7 +100,7 @@ export const SoccerStatsTrackerSmart = () => {
   );
 
   return (
-    <div className="mx-auto max-w-6xl rounded-lg bg-white p-6 shadow-lg">
+    <div className="mx-auto max-w-6xl rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
       {renderNavigationHeader()}
 
       {currentView === 'games-list' ? (

@@ -332,11 +332,11 @@ export const TeamSettingsSmart = () => {
   // Show loading state for fetching
   if (fetchLoading && !teamData) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="animate-pulse space-y-4">
-          <div className="h-8 rounded bg-slate-200"></div>
-          <div className="h-4 rounded bg-slate-200"></div>
-          <div className="h-4 w-2/3 rounded bg-slate-200"></div>
+          <div className="h-8 rounded bg-slate-200 dark:bg-slate-700"></div>
+          <div className="h-4 rounded bg-slate-200 dark:bg-slate-700"></div>
+          <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-700"></div>
         </div>
       </div>
     );
@@ -345,8 +345,8 @@ export const TeamSettingsSmart = () => {
   // Show error state
   if (fetchError || !teamData?.team) {
     return (
-      <div className="rounded-2xl border border-red-200 bg-red-50 p-5">
-        <p className="font-medium text-red-800">
+      <div className="rounded-2xl border border-red-200 bg-red-50 p-5 dark:border-red-800 dark:bg-red-950/40">
+        <p className="font-medium text-red-800 dark:text-red-200">
           {fetchError?.message || 'Team not found'}
         </p>
       </div>

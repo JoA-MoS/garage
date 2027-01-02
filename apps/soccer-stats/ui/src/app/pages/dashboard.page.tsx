@@ -35,7 +35,7 @@ export const DashboardPage = () => {
       <div className="flex min-h-[400px] items-center justify-center">
         <div className="text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
-          <p className="mt-2 text-gray-600">Loading...</p>
+          <p className="mt-2 text-gray-600 dark:text-slate-400">Loading...</p>
         </div>
       </div>
     );
@@ -43,7 +43,7 @@ export const DashboardPage = () => {
 
   if (error) {
     return (
-      <div className="rounded-lg bg-red-50 p-4 text-center text-red-700">
+      <div className="rounded-lg bg-red-50 p-4 text-center text-red-700 dark:bg-red-950/40 dark:text-red-300">
         <p>Error loading dashboard: {error}</p>
       </div>
     );
@@ -66,13 +66,13 @@ export const DashboardPage = () => {
         <div className="flex gap-2">
           <Link
             to="/games/new"
-            className="whitespace-nowrap rounded bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30"
+            className="whitespace-nowrap rounded bg-white/20 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/30 dark:bg-slate-900/20 dark:hover:bg-slate-800/30"
           >
             + New Game
           </Link>
           <Link
             to="/games"
-            className="whitespace-nowrap rounded bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/20"
+            className="whitespace-nowrap rounded bg-white/10 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-white/20 dark:bg-slate-900/10 dark:hover:bg-slate-800/20"
           >
             Games
           </Link>
@@ -81,8 +81,8 @@ export const DashboardPage = () => {
 
       {/* Live Games Alert */}
       {hasLiveGames && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
-          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 dark:border-red-800 dark:bg-red-950/40">
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-300">
             <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500"></span>
             Live Now
           </div>
@@ -94,18 +94,20 @@ export const DashboardPage = () => {
                 <Link
                   key={game.id}
                   to={`/games/${game.id}`}
-                  className="flex items-center justify-between rounded bg-white px-3 py-2 shadow-sm transition-shadow hover:shadow"
+                  className="flex items-center justify-between rounded bg-white px-3 py-2 shadow-sm transition-shadow hover:shadow dark:bg-slate-900"
                 >
                   <span className="text-sm font-medium">
                     {getTeamDisplayName(homeTeam)}
                   </span>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-sm font-bold tabular-nums">
+                  <span className="rounded bg-gray-100 px-2 py-0.5 text-sm font-bold tabular-nums dark:bg-slate-800">
                     {homeTeam?.finalScore ?? 0} – {awayTeam?.finalScore ?? 0}
                   </span>
                   <span className="text-sm font-medium">
                     {getTeamDisplayName(awayTeam)}
                   </span>
-                  <span className="text-xs text-red-600">View →</span>
+                  <span className="text-xs text-red-600 dark:text-red-400">
+                    View →
+                  </span>
                 </Link>
               );
             })}
@@ -116,12 +118,15 @@ export const DashboardPage = () => {
       {/* Main grid */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
         {/* Teams */}
-        <div className="rounded-lg bg-white shadow">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+        <div className="rounded-lg bg-white shadow dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5 dark:border-slate-800">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-slate-300">
               My Teams
             </h2>
-            <Link to="/teams" className="text-xs text-blue-600 hover:underline">
+            <Link
+              to="/teams"
+              className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+            >
               Manage →
             </Link>
           </div>
@@ -132,19 +137,19 @@ export const DashboardPage = () => {
                   <Link
                     key={team.id}
                     to={`/teams/${team.id}`}
-                    className="flex items-center gap-2.5 rounded px-2 py-1.5 transition-colors hover:bg-gray-50"
+                    className="flex items-center gap-2.5 rounded px-2 py-1.5 transition-colors hover:bg-gray-50 dark:hover:bg-slate-800"
                   >
                     <div
-                      className="h-6 w-6 shrink-0 rounded-full border border-gray-200"
+                      className="h-6 w-6 shrink-0 rounded-full border border-gray-200 dark:border-slate-700"
                       style={{
                         backgroundColor: team.homePrimaryColor || '#3b82f6',
                       }}
                     />
-                    <span className="truncate text-sm font-medium text-gray-900">
+                    <span className="truncate text-sm font-medium text-gray-900 dark:text-slate-100">
                       {team.name}
                     </span>
                     {team.isManaged && (
-                      <span className="ml-auto shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
+                      <span className="ml-auto shrink-0 rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
                         Manager
                       </span>
                     )}
@@ -152,9 +157,12 @@ export const DashboardPage = () => {
                 ))}
               </div>
             ) : (
-              <div className="px-2 py-4 text-center text-sm text-gray-500">
+              <div className="px-2 py-4 text-center text-sm text-gray-500 dark:text-slate-400">
                 <p className="mb-2">Not part of any teams yet.</p>
-                <Link to="/teams" className="text-blue-600 hover:underline">
+                <Link
+                  to="/teams"
+                  className="text-blue-600 hover:underline dark:text-blue-400"
+                >
                   Browse teams →
                 </Link>
               </div>
@@ -163,14 +171,14 @@ export const DashboardPage = () => {
         </div>
 
         {/* Upcoming Games */}
-        <div className="rounded-lg bg-white shadow">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+        <div className="rounded-lg bg-white shadow dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5 dark:border-slate-800">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-slate-300">
               Upcoming
             </h2>
             <Link
               to="/games/new"
-              className="text-xs text-blue-600 hover:underline"
+              className="text-xs text-blue-600 hover:underline dark:text-blue-400"
             >
               + Schedule
             </Link>
@@ -185,13 +193,13 @@ export const DashboardPage = () => {
                     <Link
                       key={game.id}
                       to={`/games/${game.id}`}
-                      className="block rounded px-2 py-1.5 transition-colors hover:bg-gray-50"
+                      className="block rounded px-2 py-1.5 transition-colors hover:bg-gray-50 dark:hover:bg-slate-800"
                     >
-                      <div className="text-sm font-medium text-gray-900">
+                      <div className="text-sm font-medium text-gray-900 dark:text-slate-100">
                         {getTeamDisplayName(homeTeam)} vs{' '}
                         {getTeamDisplayName(awayTeam)}
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-500 dark:text-slate-400">
                         {formatGameDateTime(game.scheduledStart)}
                         {game.venue && ` • ${game.venue}`}
                       </div>
@@ -200,7 +208,7 @@ export const DashboardPage = () => {
                 })}
               </div>
             ) : (
-              <div className="px-2 py-4 text-center text-sm text-gray-500">
+              <div className="px-2 py-4 text-center text-sm text-gray-500 dark:text-slate-400">
                 No upcoming games scheduled.
               </div>
             )}
@@ -208,12 +216,15 @@ export const DashboardPage = () => {
         </div>
 
         {/* Recent Games */}
-        <div className="rounded-lg bg-white shadow">
-          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700">
+        <div className="rounded-lg bg-white shadow dark:bg-slate-900">
+          <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5 dark:border-slate-800">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-700 dark:text-slate-300">
               Recent
             </h2>
-            <Link to="/games" className="text-xs text-blue-600 hover:underline">
+            <Link
+              to="/games"
+              className="text-xs text-blue-600 hover:underline dark:text-blue-400"
+            >
               All →
             </Link>
           </div>
@@ -227,19 +238,19 @@ export const DashboardPage = () => {
                     <Link
                       key={game.id}
                       to={`/games/${game.id}`}
-                      className="flex items-center gap-2 rounded px-2 py-1.5 transition-colors hover:bg-gray-50"
+                      className="flex items-center gap-2 rounded px-2 py-1.5 transition-colors hover:bg-gray-50 dark:hover:bg-slate-800"
                     >
-                      <span className="truncate text-sm text-gray-700">
+                      <span className="truncate text-sm text-gray-700 dark:text-slate-300">
                         {getTeamDisplayName(homeTeam)}
                       </span>
-                      <span className="mx-auto shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-bold tabular-nums">
+                      <span className="mx-auto shrink-0 rounded bg-gray-100 px-2 py-0.5 text-xs font-bold tabular-nums dark:bg-slate-800">
                         {homeTeam?.finalScore ?? '–'} –{' '}
                         {awayTeam?.finalScore ?? '–'}
                       </span>
-                      <span className="truncate text-right text-sm text-gray-700">
+                      <span className="truncate text-right text-sm text-gray-700 dark:text-slate-300">
                         {getTeamDisplayName(awayTeam)}
                       </span>
-                      <span className="shrink-0 text-xs text-gray-400">
+                      <span className="shrink-0 text-xs text-gray-400 dark:text-slate-500">
                         {formatGameDate(game.actualEnd)}
                       </span>
                     </Link>
@@ -247,7 +258,7 @@ export const DashboardPage = () => {
                 })}
               </div>
             ) : (
-              <div className="px-2 py-4 text-center text-sm text-gray-500">
+              <div className="px-2 py-4 text-center text-sm text-gray-500 dark:text-slate-400">
                 No recent games.
               </div>
             )}
@@ -266,10 +277,12 @@ export const DashboardPage = () => {
           <Link
             key={to}
             to={to}
-            className="flex items-center gap-2 rounded-lg bg-white px-3 py-2.5 shadow transition-shadow hover:shadow-md"
+            className="flex items-center gap-2 rounded-lg bg-white px-3 py-2.5 shadow transition-shadow hover:shadow-md dark:bg-slate-900"
           >
             <span className="text-lg leading-none">{icon}</span>
-            <span className="text-sm font-medium text-gray-700">{label}</span>
+            <span className="text-sm font-medium text-gray-700 dark:text-slate-300">
+              {label}
+            </span>
           </Link>
         ))}
       </div>

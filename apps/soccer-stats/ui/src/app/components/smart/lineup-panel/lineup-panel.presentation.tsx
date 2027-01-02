@@ -59,25 +59,25 @@ function QueuedItemRow({
     switch (item.type) {
       case 'assignment':
         return (
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-blue-100 text-xs font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
             A
           </span>
         );
       case 'position-change':
         return (
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-purple-100 text-xs font-medium text-purple-600 dark:bg-purple-900/40 dark:text-purple-400">
             P
           </span>
         );
       case 'swap':
         return (
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-amber-100 text-xs font-medium text-amber-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-amber-100 text-xs font-medium text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">
             S
           </span>
         );
       case 'removal':
         return (
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-red-100 text-xs font-medium text-red-600">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-red-100 text-xs font-medium text-red-600 dark:bg-red-900/40 dark:text-red-400">
             R
           </span>
         );
@@ -89,9 +89,11 @@ function QueuedItemRow({
       case 'assignment':
         return (
           <>
-            <span className="font-medium text-blue-600">{item.position}</span>
-            <span className="text-gray-400"> ← </span>
-            <span className="text-gray-900">
+            <span className="font-medium text-blue-600 dark:text-blue-400">
+              {item.position}
+            </span>
+            <span className="text-gray-400 dark:text-slate-500"> ← </span>
+            <span className="text-gray-900 dark:text-slate-100">
               {getPlayerDisplayName(item.player)}
             </span>
           </>
@@ -99,13 +101,15 @@ function QueuedItemRow({
       case 'position-change':
         return (
           <>
-            <span className="text-gray-900">
+            <span className="text-gray-900 dark:text-slate-100">
               {getPlayerDisplayName(item.player)}
             </span>
-            <span className="text-gray-400">: </span>
-            <span className="text-gray-500">{item.fromPosition}</span>
-            <span className="text-purple-500"> → </span>
-            <span className="font-medium text-purple-600">
+            <span className="text-gray-400 dark:text-slate-500">: </span>
+            <span className="text-gray-500 dark:text-slate-400">
+              {item.fromPosition}
+            </span>
+            <span className="text-purple-500 dark:text-purple-400"> → </span>
+            <span className="font-medium text-purple-600 dark:text-purple-400">
               {item.toPosition}
             </span>
           </>
@@ -113,11 +117,11 @@ function QueuedItemRow({
       case 'swap':
         return (
           <>
-            <span className="text-gray-900">
+            <span className="text-gray-900 dark:text-slate-100">
               {getPlayerDisplayName(item.player1)}
             </span>
-            <span className="text-amber-500"> ⇄ </span>
-            <span className="text-gray-900">
+            <span className="text-amber-500 dark:text-amber-400"> ⇄ </span>
+            <span className="text-gray-900 dark:text-slate-100">
               {getPlayerDisplayName(item.player2)}
             </span>
           </>
@@ -125,18 +129,20 @@ function QueuedItemRow({
       case 'removal':
         return (
           <>
-            <span className="text-red-600 line-through">
+            <span className="text-red-600 line-through dark:text-red-400">
               {getPlayerDisplayName(item.player)}
             </span>
-            <span className="text-gray-400"> from </span>
-            <span className="text-gray-500">{item.position}</span>
+            <span className="text-gray-400 dark:text-slate-500"> from </span>
+            <span className="text-gray-500 dark:text-slate-400">
+              {item.position}
+            </span>
           </>
         );
     }
   };
 
   return (
-    <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-2">
+    <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-center gap-2 text-sm">
         {getBadge()}
         {getDescription()}
@@ -145,7 +151,7 @@ function QueuedItemRow({
         type="button"
         onClick={onRemove}
         disabled={disabled}
-        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+        className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
         aria-label="Remove from queue"
       >
         <svg
@@ -210,25 +216,27 @@ function CollapsiblePlayerSection({
             type="button"
             onClick={actionButton.onClick}
             disabled={isExecuting}
-            className="flex flex-1 items-center justify-between rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-3 py-2 text-left transition-colors hover:border-blue-400 hover:bg-blue-100 disabled:opacity-50"
+            className="flex flex-1 items-center justify-between rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-3 py-2 text-left transition-colors hover:border-blue-400 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-700 dark:bg-blue-950/40 dark:hover:bg-blue-900/60"
           >
-            <span className="text-xs font-medium uppercase text-blue-600">
+            <span className="text-xs font-medium uppercase text-blue-600 dark:text-blue-400">
               {title} ({players.length})
             </span>
-            <span className="text-xs text-blue-500">{actionButton.label}</span>
+            <span className="text-xs text-blue-500 dark:text-blue-400">
+              {actionButton.label}
+            </span>
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             disabled={isExecuting}
-            className="flex flex-1 items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left transition-colors hover:bg-gray-100 disabled:opacity-50"
+            className="flex flex-1 items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-left transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:hover:bg-slate-700"
           >
-            <span className="text-xs font-medium uppercase text-gray-500">
+            <span className="text-xs font-medium uppercase text-gray-500 dark:text-slate-400">
               {title} ({players.length})
             </span>
             <svg
-              className={`h-4 w-4 text-gray-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-gray-400 transition-transform dark:text-slate-500 ${isExpanded ? 'rotate-180' : ''}`}
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -246,7 +254,9 @@ function CollapsiblePlayerSection({
 
       {/* Expanded content */}
       {isExpanded && players.length === 0 && emptyMessage && (
-        <p className="text-sm italic text-gray-400">{emptyMessage}</p>
+        <p className="text-sm italic text-gray-400 dark:text-slate-500">
+          {emptyMessage}
+        </p>
       )}
       {isExpanded && players.length > 0 && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -265,26 +275,28 @@ function CollapsiblePlayerSection({
                 disabled={isExecuting}
                 className={`flex flex-col items-start rounded-lg border p-2 text-left transition-colors disabled:opacity-50 ${
                   isSelected
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                 }`}
               >
                 <div className="flex items-center gap-2">
                   {jerseyNumber && (
-                    <span className="text-xs font-bold text-gray-600">
+                    <span className="text-xs font-bold text-gray-600 dark:text-slate-400">
                       #{jerseyNumber}
                     </span>
                   )}
                   <span
                     className={`text-sm font-medium ${
-                      isSelected ? 'text-blue-700' : 'text-gray-900'
+                      isSelected
+                        ? 'text-blue-700 dark:text-blue-300'
+                        : 'text-gray-900 dark:text-slate-100'
                     }`}
                   >
                     {getPlayerDisplayName(player)}
                   </span>
                 </div>
                 {playTime !== undefined && (
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-gray-500 dark:text-slate-400">
                     {playTime.minutes} min
                   </span>
                 )}
@@ -340,7 +352,7 @@ export const LineupPanelPresentation = ({
 
     return (
       <div
-        className="border-t border-gray-200 bg-white shadow-lg"
+        className="border-t border-gray-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900"
         onClick={() => {
           if (!isPlayerFirstActive) onPanelStateChange('bench-view');
         }}
@@ -353,17 +365,17 @@ export const LineupPanelPresentation = ({
       >
         {/* Drag handle indicator */}
         <div className="flex justify-center pt-2">
-          <div className="h-1 w-10 rounded-full bg-gray-300" />
+          <div className="h-1 w-10 rounded-full bg-gray-300 dark:bg-slate-600" />
         </div>
         <div className="flex min-h-[44px] items-center justify-between px-4 pb-3 pt-1">
           {isPlayerFirstActive ? (
             <>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-gray-700 dark:text-slate-300">
                 Place{' '}
-                <span className="font-medium text-blue-600">
+                <span className="font-medium text-blue-600 dark:text-blue-400">
                   {getPlayerDisplayName(selection.player!)}
                 </span>
-                <span className="text-gray-500">
+                <span className="text-gray-500 dark:text-slate-400">
                   {trackPositions
                     ? ' — tap position on field'
                     : ' — expand panel to add'}
@@ -375,7 +387,7 @@ export const LineupPanelPresentation = ({
                   e.stopPropagation();
                   onClearSelection();
                 }}
-                className="ml-2 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+                className="ml-2 rounded px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-300"
               >
                 Cancel
               </button>
@@ -387,8 +399,10 @@ export const LineupPanelPresentation = ({
                   className="h-3 w-3 rounded-full"
                   style={{ backgroundColor: teamColor }}
                 />
-                <span className="font-medium text-gray-900">{statusLabel}</span>
-                <span className="text-sm text-gray-500">
+                <span className="font-medium text-gray-900 dark:text-slate-100">
+                  {statusLabel}
+                </span>
+                <span className="text-sm text-gray-500 dark:text-slate-400">
                   {filledCount}/{totalPositions}
                 </span>
               </div>
@@ -406,7 +420,7 @@ export const LineupPanelPresentation = ({
 
   // Render expanded panel - capped max-height with internal scroll
   return (
-    <div className="flex max-h-[35vh] flex-col overflow-hidden border-t border-gray-200 bg-white shadow-lg sm:max-h-[40vh]">
+    <div className="flex max-h-[35vh] flex-col overflow-hidden border-t border-gray-200 bg-white shadow-lg sm:max-h-[40vh] dark:border-slate-700 dark:bg-slate-900">
       {/* Drag handle indicator - clickable to collapse */}
       <button
         type="button"
@@ -414,20 +428,22 @@ export const LineupPanelPresentation = ({
         className="flex w-full cursor-pointer justify-center py-2"
         aria-label="Collapse panel"
       >
-        <div className="h-1 w-10 rounded-full bg-gray-300" />
+        <div className="h-1 w-10 rounded-full bg-gray-300 dark:bg-slate-600" />
       </button>
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 pb-3 pt-1">
+      <div className="flex items-center justify-between border-b border-gray-100 px-4 pb-3 pt-1 dark:border-slate-800">
         <div className="flex items-center gap-2">
           <div
             className="h-3 w-3 rounded-full"
             style={{ backgroundColor: teamColor }}
           />
-          <span className="font-medium text-gray-900">{teamName}</span>
+          <span className="font-medium text-gray-900 dark:text-slate-100">
+            {teamName}
+          </span>
         </div>
 
-        <span className="text-sm text-gray-500">
+        <span className="text-sm text-gray-500 dark:text-slate-400">
           {filledCount}/{totalPositions}
         </span>
       </div>
@@ -436,19 +452,19 @@ export const LineupPanelPresentation = ({
       <div className="flex-1 overflow-y-auto">
         {/* Selection header */}
         {selection.direction && (
-          <div className="border-b border-gray-100 bg-gray-50 px-4 py-2">
+          <div className="border-b border-gray-100 bg-gray-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-950">
             {selection.direction === 'position-first' && selection.position && (
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-gray-700 dark:text-slate-300">
                   Assign player to:{' '}
-                  <span className="font-medium text-blue-600">
+                  <span className="font-medium text-blue-600 dark:text-blue-400">
                     {selection.position}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={onClearSelection}
-                  className="text-xs text-gray-500 hover:text-gray-700"
+                  className="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-300"
                 >
                   Cancel
                 </button>
@@ -456,12 +472,12 @@ export const LineupPanelPresentation = ({
             )}
             {selection.direction === 'player-first' && selection.player && (
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">
+                <span className="text-sm text-gray-700 dark:text-slate-300">
                   Place{' '}
-                  <span className="font-medium text-blue-600">
+                  <span className="font-medium text-blue-600 dark:text-blue-400">
                     {getPlayerDisplayName(selection.player)}
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-gray-500 dark:text-slate-400">
                     {' '}
                     {trackPositions
                       ? '— tap position on field'
@@ -471,7 +487,7 @@ export const LineupPanelPresentation = ({
                 <button
                   type="button"
                   onClick={onClearSelection}
-                  className="text-xs text-gray-500 hover:text-gray-700"
+                  className="text-xs text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-300"
                 >
                   Cancel
                 </button>
@@ -482,16 +498,16 @@ export const LineupPanelPresentation = ({
 
         {/* Queued items */}
         {queue.length > 0 && (
-          <div className="border-b border-gray-100 px-4 py-3">
+          <div className="border-b border-gray-100 px-4 py-3 dark:border-slate-800">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-medium uppercase text-gray-500">
+              <span className="text-xs font-medium uppercase text-gray-500 dark:text-slate-400">
                 Queued ({queue.length})
               </span>
               <button
                 type="button"
                 onClick={onClearQueue}
                 disabled={isExecuting}
-                className="text-xs text-gray-500 hover:text-red-500 disabled:opacity-50"
+                className="text-xs text-gray-500 hover:text-red-500 disabled:opacity-50 dark:text-slate-400 dark:hover:text-red-400"
               >
                 Clear all
               </button>
@@ -551,7 +567,7 @@ export const LineupPanelPresentation = ({
 
         {/* Error display */}
         {error && (
-          <div className="mx-4 my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <div className="mx-4 my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
             <span className="font-medium">Error:</span> {error}
           </div>
         )}
@@ -560,7 +576,7 @@ export const LineupPanelPresentation = ({
         {isExecuting && (
           <div className="px-4 py-8 text-center">
             <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-b-2 border-blue-600" />
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Processing... ({executionProgress}/{queue.length})
             </p>
           </div>
@@ -569,14 +585,14 @@ export const LineupPanelPresentation = ({
 
       {/* Footer with actions */}
       {!isExecuting && (
-        <div className="border-t border-gray-100 bg-gray-50 px-4 py-3">
+        <div className="border-t border-gray-100 bg-gray-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
           {gameStatus === 'HALFTIME' &&
             onKeepSameLineup &&
             queue.length === 0 && (
               <button
                 type="button"
                 onClick={onKeepSameLineup}
-                className="mb-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                className="mb-2 w-full rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Keep Same Lineup
               </button>
@@ -594,7 +610,7 @@ export const LineupPanelPresentation = ({
 
           {queue.length === 0 &&
             !(gameStatus === 'HALFTIME' && onKeepSameLineup) && (
-              <div className="text-center text-sm text-gray-500">
+              <div className="text-center text-sm text-gray-500 dark:text-slate-400">
                 {filledCount < playersPerTeam
                   ? `${playersPerTeam - filledCount} positions remaining`
                   : 'Lineup complete'}
@@ -607,7 +623,7 @@ export const LineupPanelPresentation = ({
               <button
                 type="button"
                 onClick={onRemoveFromBench}
-                className="mt-2 w-full rounded-lg border border-red-300 bg-white px-4 py-2 font-medium text-red-700 transition-colors hover:bg-red-50"
+                className="mt-2 w-full rounded-lg border border-red-300 bg-white px-4 py-2 font-medium text-red-700 transition-colors hover:bg-red-50 dark:border-red-700 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-900/40"
               >
                 Remove from Bench
               </button>

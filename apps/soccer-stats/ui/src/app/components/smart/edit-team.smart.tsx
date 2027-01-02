@@ -68,11 +68,11 @@ export const EditTeamSmart = ({ teamId }: EditTeamSmartProps) => {
   if (fetchLoading && !teamData) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <div className="rounded-lg bg-white p-6 shadow-lg">
+        <div className="rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
           <div className="animate-pulse">
-            <div className="mb-4 h-8 rounded bg-gray-200"></div>
-            <div className="mb-2 h-4 rounded bg-gray-200"></div>
-            <div className="h-4 w-2/3 rounded bg-gray-200"></div>
+            <div className="mb-4 h-8 rounded bg-gray-200 dark:bg-slate-700"></div>
+            <div className="mb-2 h-4 rounded bg-gray-200 dark:bg-slate-700"></div>
+            <div className="h-4 w-2/3 rounded bg-gray-200 dark:bg-slate-700"></div>
           </div>
         </div>
       </div>
@@ -83,13 +83,13 @@ export const EditTeamSmart = ({ teamId }: EditTeamSmartProps) => {
   if (fetchError || !teamData?.team) {
     return (
       <div className="mx-auto max-w-2xl p-6">
-        <div className="rounded-md border border-red-200 bg-red-50 p-4">
-          <p className="text-red-800">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
+          <p className="text-red-800 dark:text-red-200">
             {fetchError?.message || 'Team not found'}
           </p>
           <button
             onClick={handleCancel}
-            className="mt-3 text-red-600 underline hover:text-red-800"
+            className="mt-3 text-red-600 underline hover:text-red-800 dark:text-red-400 dark:hover:text-red-200"
           >
             Back to Teams
           </button>

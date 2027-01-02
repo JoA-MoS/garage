@@ -130,16 +130,16 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
             : 'descending'
           : 'none'
       }
-      className={`px-2 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 sm:px-3 sm:py-3 ${className}`}
+      className={`px-2 py-2 text-left text-xs font-medium uppercase tracking-wider text-gray-500 sm:px-3 sm:py-3 dark:text-slate-400 ${className}`}
     >
       <button
         type="button"
-        className="inline-flex items-center gap-1 transition-colors lg:hover:text-gray-700"
+        className="inline-flex items-center gap-1 transition-colors lg:hover:text-gray-700 dark:lg:hover:text-slate-300"
         onClick={() => handleSort(field)}
       >
         {label}
         {sortField === field && (
-          <span className="text-blue-600" aria-hidden="true">
+          <span className="text-blue-600 dark:text-blue-400" aria-hidden="true">
             {sortDirection === 'asc' ? '\u2191' : '\u2193'}
           </span>
         )}
@@ -149,7 +149,7 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
 
   if (players.length === 0) {
     return (
-      <div className="py-8 text-center text-gray-500">
+      <div className="py-8 text-center text-gray-500 dark:text-slate-400">
         No player statistics available
       </div>
     );
@@ -157,8 +157,8 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+      <table className="min-w-full divide-y divide-gray-200 dark:divide-slate-700">
+        <thead className="bg-gray-50 dark:bg-slate-950">
           <tr>
             <SortHeader field="name" label="Player" className="min-w-[120px]" />
             {showGamesPlayed && <SortHeader field="gamesPlayed" label="GP" />}
@@ -171,28 +171,30 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
             <SortHeader field="assists" label="A" />
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 bg-white">
+        <tbody className="divide-y divide-gray-200 bg-white dark:divide-slate-700 dark:bg-slate-900">
           {sortedPlayers.map((player, index) => {
             const displayName = getDisplayName(player);
             const isExternal = !player.playerId;
             return (
               <tr
                 key={player.playerId ?? player.externalPlayerName ?? index}
-                className="transition-colors lg:hover:bg-gray-50"
+                className="transition-colors lg:hover:bg-gray-50 dark:lg:hover:bg-slate-800"
               >
                 <td className="whitespace-nowrap px-2 py-2 sm:px-3 sm:py-3">
                   <div className="flex items-center gap-1">
                     {onPlayerClick && player.playerId ? (
                       <button
                         onClick={() => onPlayerClick(player.playerId!)}
-                        className="text-sm font-medium text-blue-600 lg:hover:text-blue-800 lg:hover:underline"
+                        className="text-sm font-medium text-blue-600 lg:hover:text-blue-800 lg:hover:underline dark:text-blue-400 dark:lg:hover:text-blue-200"
                       >
                         {displayName}
                       </button>
                     ) : (
                       <span
                         className={`text-sm font-medium ${
-                          isExternal ? 'italic text-gray-500' : 'text-gray-900'
+                          isExternal
+                            ? 'italic text-gray-500 dark:text-slate-400'
+                            : 'text-gray-900 dark:text-slate-100'
                         }`}
                       >
                         {displayName}
@@ -201,25 +203,25 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
                   </div>
                 </td>
                 {showGamesPlayed && (
-                  <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3">
+                  <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3 dark:text-slate-300">
                     {player.gamesPlayed}
                   </td>
                 )}
-                <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3">
+                <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3 dark:text-slate-300">
                   {formatPlayTime(getTotalPlayTimeSeconds(player))}
                 </td>
                 {showGamesPlayed && (
-                  <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3">
+                  <td className="whitespace-nowrap px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3 dark:text-slate-300">
                     {formatPlayTime(getAveragePlayTimeSeconds(player))}
                   </td>
                 )}
-                <td className="whitespace-nowrap px-2 py-2 text-sm font-medium text-blue-600 sm:px-3 sm:py-3">
+                <td className="whitespace-nowrap px-2 py-2 text-sm font-medium text-blue-600 sm:px-3 sm:py-3 dark:text-blue-400">
                   {player.goals || '-'}
                 </td>
                 <td className="whitespace-nowrap px-2 py-2 text-sm font-medium text-blue-400 sm:px-3 sm:py-3">
                   {player.unassistedGoals || '-'}
                 </td>
-                <td className="whitespace-nowrap px-2 py-2 text-sm font-medium text-green-600 sm:px-3 sm:py-3">
+                <td className="whitespace-nowrap px-2 py-2 text-sm font-medium text-green-600 sm:px-3 sm:py-3 dark:text-green-400">
                   {player.assists || '-'}
                 </td>
               </tr>
@@ -227,25 +229,25 @@ export const PlayerStatsTable = memo(function PlayerStatsTable({
           })}
         </tbody>
         {/* Totals row */}
-        <tfoot className="bg-gray-50">
+        <tfoot className="bg-gray-50 dark:bg-slate-950">
           <tr className="font-semibold">
-            <td className="px-2 py-2 text-sm text-gray-900 sm:px-3 sm:py-3">
+            <td className="px-2 py-2 text-sm text-gray-900 sm:px-3 sm:py-3 dark:text-slate-100">
               Team Total
             </td>
             {showGamesPlayed && <td className="px-2 py-2 sm:px-3 sm:py-3" />}
-            <td className="px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3">
+            <td className="px-2 py-2 text-sm text-gray-700 sm:px-3 sm:py-3 dark:text-slate-300">
               {formatPlayTime(
                 players.reduce((sum, p) => sum + getTotalPlayTimeSeconds(p), 0),
               )}
             </td>
             {showGamesPlayed && <td className="px-2 py-2 sm:px-3 sm:py-3" />}
-            <td className="px-2 py-2 text-sm text-blue-600 sm:px-3 sm:py-3">
+            <td className="px-2 py-2 text-sm text-blue-600 sm:px-3 sm:py-3 dark:text-blue-400">
               {players.reduce((sum, p) => sum + p.goals, 0)}
             </td>
             <td className="px-2 py-2 text-sm text-blue-400 sm:px-3 sm:py-3">
               {players.reduce((sum, p) => sum + p.unassistedGoals, 0)}
             </td>
-            <td className="px-2 py-2 text-sm text-green-600 sm:px-3 sm:py-3">
+            <td className="px-2 py-2 text-sm text-green-600 sm:px-3 sm:py-3 dark:text-green-400">
               {players.reduce((sum, p) => sum + p.assists, 0)}
             </td>
           </tr>

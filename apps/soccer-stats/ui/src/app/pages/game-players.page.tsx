@@ -19,9 +19,9 @@ export const GamePlayersPage = ({ gameId }: GamePlayersPageProps) => {
   return (
     <div
       className="
-      min-h-screen bg-gray-50 px-4 py-4
-      sm:px-6 sm:py-6
-      lg:px-8 lg:py-8
+      min-h-screen bg-gray-50 px-4 py-4 sm:px-6
+      sm:py-6 lg:px-8
+      lg:py-8 dark:bg-slate-950
     "
     >
       <div

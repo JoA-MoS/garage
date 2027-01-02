@@ -39,11 +39,11 @@ export function ScoreDisplay({
     <div className="grid grid-cols-3 items-center gap-4">
       {/* Home Team */}
       <div className="flex flex-col items-center text-center">
-        <div className="team-name text-xl font-semibold text-gray-900">
+        <div className="team-name text-xl font-semibold text-gray-900 dark:text-slate-100">
           {homeTeam.name}
         </div>
         <div
-          className={`team-score mt-2 text-5xl font-bold text-blue-600 ${
+          className={`team-score mt-2 text-5xl font-bold text-blue-600 dark:text-blue-400 ${
             highlightedScore === 'home' ? 'score-highlight' : ''
           }`}
         >
@@ -54,7 +54,7 @@ export function ScoreDisplay({
             <button
               onClick={() => onGoalClick('home')}
               disabled={recordingGoal}
-              className="inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-1.5 text-sm font-medium text-blue-700 transition-colors hover:bg-blue-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-900/40 dark:text-blue-300 dark:hover:bg-blue-800/60"
               type="button"
             >
               <svg
@@ -79,17 +79,21 @@ export function ScoreDisplay({
       {/* Center: VS (expanded) and Clock (stuck) - CSS toggles visibility */}
       <div className="flex flex-col items-center justify-center text-center">
         {/* VS text - hidden when stuck via CSS */}
-        <div className="center-vs text-2xl font-bold text-gray-400">VS</div>
+        <div className="center-vs text-2xl font-bold text-gray-400 dark:text-slate-500">
+          VS
+        </div>
         {/* Clock display - shown when stuck via CSS */}
         <div className="center-clock hidden flex-col items-center">
           <div
             className={`font-mono font-bold tabular-nums ${
-              isPaused ? 'text-yellow-600' : 'text-gray-900'
+              isPaused
+                ? 'text-yellow-600 dark:text-yellow-400'
+                : 'text-gray-900 dark:text-slate-100'
             }`}
           >
             {formatGameTime(elapsedSeconds)}
           </div>
-          <div className="text-xs font-medium text-gray-500">
+          <div className="text-xs font-medium text-gray-500 dark:text-slate-400">
             {halfIndicator}
           </div>
         </div>
@@ -97,11 +101,11 @@ export function ScoreDisplay({
 
       {/* Away Team */}
       <div className="flex flex-col items-center text-center">
-        <div className="team-name text-xl font-semibold text-gray-900">
+        <div className="team-name text-xl font-semibold text-gray-900 dark:text-slate-100">
           {awayTeam.name}
         </div>
         <div
-          className={`team-score mt-2 text-5xl font-bold text-red-600 ${
+          className={`team-score mt-2 text-5xl font-bold text-red-600 dark:text-red-400 ${
             highlightedScore === 'away' ? 'score-highlight' : ''
           }`}
         >
@@ -112,7 +116,7 @@ export function ScoreDisplay({
             <button
               onClick={() => onGoalClick('away')}
               disabled={recordingGoal}
-              className="inline-flex items-center gap-1 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-red-100 px-3 py-1.5 text-sm font-medium text-red-700 transition-colors hover:bg-red-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-900/40 dark:text-red-300 dark:hover:bg-red-800/60"
               type="button"
             >
               <svg

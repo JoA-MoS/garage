@@ -286,7 +286,7 @@ export const UsersListComposition = ({
       >
         <div className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-          <p className="text-gray-600">
+          <p className="text-gray-600 dark:text-slate-400">
             Loading {getDisplayTitle().toLowerCase()}...
           </p>
         </div>
@@ -313,15 +313,15 @@ export const UsersListComposition = ({
       <div className="space-y-2">
         <h2
           className="
-          text-2xl font-bold text-gray-900
-          sm:text-3xl
+          text-2xl font-bold text-gray-900 sm:text-3xl
           md:text-4xl
+          dark:text-slate-100
         "
         >
           {getDisplayTitle()}
         </h2>
 
-        <div className="flex items-center space-x-4 text-sm text-gray-600">
+        <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-slate-400">
           <span>Total: {filteredUsers.length}</span>
           {userType === 'all' && (
             <span>
@@ -359,23 +359,25 @@ export const UsersListComposition = ({
               <div
                 key={user.id}
                 className="
-              rounded-lg border border-gray-200 bg-white p-4 shadow-md
-              transition-shadow duration-200 hover:shadow-lg
+              rounded-lg border border-gray-200 bg-white p-4 shadow-md transition-shadow duration-200
+              hover:shadow-lg dark:border-slate-700 dark:bg-slate-900
             "
               >
                 {/* User Basic Info */}
                 <div className="space-y-2">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                     {user.firstName} {user.lastName}
                   </h3>
 
-                  <p className="text-sm text-gray-600">{user.email}</p>
+                  <p className="text-sm text-gray-600 dark:text-slate-400">
+                    {user.email}
+                  </p>
 
                   <div className="flex items-center justify-between">
                     <span
                       className="
-                    inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs
-                    font-medium text-blue-800
+                    inline-flex items-center rounded-full bg-blue-100 px-2 py-1 text-xs font-medium
+                    text-blue-800 dark:bg-blue-900/40 dark:text-blue-200
                   "
                     >
                       {getUserTypeLabel(user)}
@@ -385,11 +387,11 @@ export const UsersListComposition = ({
 
                 {/* Player Information */}
                 {playerData && (
-                  <div className="mt-3 border-t border-gray-100 pt-3">
-                    <h4 className="mb-2 text-sm font-medium text-gray-700">
+                  <div className="mt-3 border-t border-gray-100 pt-3 dark:border-slate-800">
+                    <h4 className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                       Player Info
                     </h4>
-                    <div className="text-xs text-gray-600">
+                    <div className="text-xs text-gray-600 dark:text-slate-400">
                       <p>
                         #{playerData.role.jerseyNumber} -{' '}
                         {playerData.role.primaryPosition}
@@ -401,11 +403,11 @@ export const UsersListComposition = ({
 
                 {/* Coach Information */}
                 {coachData && (
-                  <div className="mt-3 border-t border-gray-100 pt-3">
-                    <h4 className="mb-2 text-sm font-medium text-gray-700">
+                  <div className="mt-3 border-t border-gray-100 pt-3 dark:border-slate-800">
+                    <h4 className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
                       Coach Info
                     </h4>
-                    <div className="text-xs text-gray-600">
+                    <div className="text-xs text-gray-600 dark:text-slate-400">
                       <p>{coachData.role.coachTitle || coachData.role.role}</p>
                       <p>{coachData.membership.team.name}</p>
                     </div>
@@ -417,9 +419,9 @@ export const UsersListComposition = ({
                   <button
                     onClick={() => handleViewUser(user.id!)}
                     className="
-                    flex-1 rounded-md bg-blue-100 px-3 py-2 text-sm
-                    font-medium text-blue-700 transition-colors
-                    duration-200 hover:bg-blue-200
+                    flex-1 rounded-md bg-blue-100 px-3 py-2 text-sm font-medium
+                    text-blue-700 transition-colors duration-200 hover:bg-blue-200
+                    dark:bg-blue-900/40 dark:text-blue-300 dark:hover:bg-blue-800/60
                   "
                   >
                     View
@@ -427,9 +429,9 @@ export const UsersListComposition = ({
                   <button
                     onClick={() => handleEditUser(user.id!)}
                     className="
-                    flex-1 rounded-md bg-gray-100 px-3 py-2 text-sm
-                    font-medium text-gray-700 transition-colors
-                    duration-200 hover:bg-gray-200
+                    flex-1 rounded-md bg-gray-100 px-3 py-2 text-sm font-medium
+                    text-gray-700 transition-colors duration-200 hover:bg-gray-200
+                    dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-600
                   "
                   >
                     Edit
@@ -444,14 +446,14 @@ export const UsersListComposition = ({
         <div
           className="
           rounded-lg border-2
-          border-dashed border-gray-200 bg-gray-50 py-12 text-center
+          border-dashed border-gray-200 bg-gray-50 py-12 text-center dark:border-slate-700 dark:bg-slate-950
         "
         >
           <div className="space-y-2">
-            <h3 className="text-lg font-medium text-gray-900">
+            <h3 className="text-lg font-medium text-gray-900 dark:text-slate-100">
               No {getDisplayTitle().toLowerCase()} found
             </h3>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               {teamId
                 ? `No ${userType} found for this team`
                 : `No ${userType} have been added yet`}

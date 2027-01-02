@@ -11,6 +11,26 @@
   color-scheme: dark;
 }
 
+/* A bare `border` or `divide-y` is gray-200 by default; dim it in dark mode.
+   Border color classes still win, coming later in the stylesheet. */
+@layer base {
+  .dark *,
+  .dark ::before,
+  .dark ::after {
+    border-color: theme('colors.slate.700');
+  }
+
+  /* Fields without a bg class would get the browser's own dark gray */
+  .dark
+    :where(
+      input:not([type='checkbox'], [type='radio'], [type='range']),
+      select,
+      textarea
+    ) {
+    background-color: theme('colors.slate.800');
+  }
+}
+
 /* Real-time sync highlight animations */
 @keyframes highlight-pulse {
   0%,

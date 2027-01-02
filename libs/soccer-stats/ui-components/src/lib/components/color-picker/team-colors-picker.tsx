@@ -30,7 +30,7 @@ export const TeamColorsPicker = ({
     <div className="space-y-4">
       {/* Home Kit Colors */}
       <div>
-        <span className="mb-2 block text-sm font-medium text-gray-700">
+        <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
           Home Kit Colors
         </span>
         <div className="grid grid-cols-2 gap-4">
@@ -53,13 +53,15 @@ export const TeamColorsPicker = ({
         </div>
         {/* Home Kit Preview */}
         <div className="mt-2 flex items-center space-x-2">
-          <span className="text-xs text-gray-500">Preview:</span>
+          <span className="text-xs text-gray-500 dark:text-slate-400">
+            Preview:
+          </span>
           <div
-            className="h-6 w-6 rounded-full border border-gray-300"
+            className="h-6 w-6 rounded-full border border-gray-300 dark:border-slate-600"
             style={{ backgroundColor: homePrimaryColor || '#3b82f6' }}
           />
           <div
-            className="h-6 w-6 rounded-full border border-gray-300"
+            className="h-6 w-6 rounded-full border border-gray-300 dark:border-slate-600"
             style={{ backgroundColor: homeSecondaryColor || '#ffffff' }}
           />
         </div>
@@ -67,7 +69,7 @@ export const TeamColorsPicker = ({
 
       {/* Away Kit Colors */}
       <div>
-        <span className="mb-2 block text-sm font-medium text-gray-700">
+        <span className="mb-2 block text-sm font-medium text-gray-700 dark:text-slate-300">
           Away Kit Colors
         </span>
         <div className="grid grid-cols-2 gap-4">
@@ -90,13 +92,15 @@ export const TeamColorsPicker = ({
         </div>
         {/* Away Kit Preview */}
         <div className="mt-2 flex items-center space-x-2">
-          <span className="text-xs text-gray-500">Preview:</span>
+          <span className="text-xs text-gray-500 dark:text-slate-400">
+            Preview:
+          </span>
           <div
-            className="h-6 w-6 rounded-full border border-gray-300"
+            className="h-6 w-6 rounded-full border border-gray-300 dark:border-slate-600"
             style={{ backgroundColor: awayPrimaryColor || '#ffffff' }}
           />
           <div
-            className="h-6 w-6 rounded-full border border-gray-300"
+            className="h-6 w-6 rounded-full border border-gray-300 dark:border-slate-600"
             style={{ backgroundColor: awaySecondaryColor || '#3b82f6' }}
           />
         </div>

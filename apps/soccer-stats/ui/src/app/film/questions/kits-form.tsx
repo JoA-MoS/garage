@@ -75,7 +75,7 @@ export function KitsForm({
 
   return (
     <div className="space-y-4">
-      <p className="max-w-prose text-sm text-gray-600">
+      <p className="max-w-prose text-sm text-gray-600 dark:text-slate-400">
         {isSent ? 'There is nothing to choose now.' : HELP}
       </p>
       {groups.map((group, i) => (
@@ -122,7 +122,7 @@ export function KitsForm({
         <p>Only group {splitting} is being split. Then you are asked again.</p>
       )}
       {!isSent && open.length > 0 && (
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-gray-600 dark:text-slate-400">
           Still to choose: {open.map((id) => `group ${id}`).join(', ')}
         </p>
       )}
@@ -202,7 +202,7 @@ function GroupRow({
   const percent = Math.round(100 * share);
   const words = KITS.find((kit) => kit.means === means)?.words;
   return (
-    <fieldset className="rounded border border-gray-200 p-3">
+    <fieldset className="rounded border border-gray-200 p-3 dark:border-slate-700">
       <legend className="px-1 text-sm font-medium">
         Group {id} · {percent ? `${percent}%` : 'under 1%'} of the people
       </legend>
@@ -222,7 +222,7 @@ function GroupRow({
                 value === '' ? undefined : value === MIXED ? null : value,
               )
             }
-            className="min-h-11 rounded border border-gray-300 px-2 py-2 text-sm"
+            className="min-h-11 rounded border border-gray-300 px-2 py-2 text-sm dark:border-slate-600"
           >
             <option value="">Choose…</option>
             {KITS.map(({ means, words }) => (

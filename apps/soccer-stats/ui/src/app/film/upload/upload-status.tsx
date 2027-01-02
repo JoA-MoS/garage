@@ -47,10 +47,10 @@ export function UploadStatus({
             : 'No connection. The upload continues by itself.'}
         </p>
         <ProgressBar percent={percent} label="Upload" />
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-gray-600 dark:text-slate-400">
           {percent}% · {formatSize(sent)} of {formatSize(total)}
         </p>
-        <p className="text-sm text-gray-600">
+        <p className="text-sm text-gray-600 dark:text-slate-400">
           You can use the rest of the app meanwhile. Keep this window open, and
           the computer awake.
         </p>

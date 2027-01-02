@@ -77,21 +77,21 @@ export const CreateTeamPage = () => {
 
   return (
     <div className="mx-auto max-w-2xl p-4 sm:p-6">
-      <div className="rounded-lg bg-white shadow-lg">
+      <div className="rounded-lg bg-white shadow-lg dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-gray-200 px-4 py-4 sm:px-6">
+        <div className="border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-slate-700">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+              <h1 className="text-xl font-bold text-gray-900 sm:text-2xl dark:text-slate-100">
                 Create Team
               </h1>
-              <p className="mt-1 text-sm text-gray-600">
+              <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                 Set up your team's basic info. You can add players next.
               </p>
             </div>
             <Link
               to="/teams"
-              className="text-sm text-gray-500 hover:text-gray-700"
+              className="text-sm text-gray-500 hover:text-gray-700 dark:text-slate-400 dark:hover:text-slate-300"
             >
               Cancel
             </Link>
@@ -108,10 +108,10 @@ export const CreateTeamPage = () => {
           />
 
           {/* Actions */}
-          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:justify-end">
+          <div className="mt-8 flex flex-col-reverse gap-3 border-t border-gray-200 pt-6 sm:flex-row sm:justify-end dark:border-slate-700">
             <Link
               to="/teams"
-              className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </Link>

@@ -33,12 +33,14 @@ export function LineupBench({
     <div className="space-y-4">
       {/* Bench section */}
       <div>
-        <h4 className="mb-2 text-sm font-medium text-gray-700">
+        <h4 className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
           Bench ({bench.length})
         </h4>
         <div className="flex flex-wrap gap-2">
           {bench.length === 0 ? (
-            <p className="text-sm text-gray-400">No players on bench</p>
+            <p className="text-sm text-gray-400 dark:text-slate-500">
+              No players on bench
+            </p>
           ) : (
             bench.map((player) => (
               <button
@@ -48,7 +50,7 @@ export function LineupBench({
                 className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   disabled
                     ? 'cursor-default'
-                    : 'cursor-pointer hover:bg-gray-100'
+                    : 'cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700'
                 }`}
                 style={{ borderColor: teamColor }}
                 type="button"
@@ -71,26 +73,28 @@ export function LineupBench({
       {/* Available roster section (for managed teams) */}
       {isManaged && (
         <div>
-          <h4 className="mb-2 text-sm font-medium text-gray-700">
+          <h4 className="mb-2 text-sm font-medium text-gray-700 dark:text-slate-300">
             Available Roster ({availableRoster.length})
           </h4>
           <div className="flex flex-wrap gap-2">
             {availableRoster.length === 0 ? (
-              <p className="text-sm text-gray-400">All players assigned</p>
+              <p className="text-sm text-gray-400 dark:text-slate-500">
+                All players assigned
+              </p>
             ) : (
               availableRoster.map((player) => (
                 <button
                   key={player.id}
                   onClick={() => !disabled && onRosterPlayerClick?.(player)}
                   disabled={disabled}
-                  className={`flex items-center gap-2 rounded-full border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm transition-colors ${
+                  className={`flex items-center gap-2 rounded-full border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm transition-colors dark:border-slate-600 dark:bg-slate-950 ${
                     disabled
                       ? 'cursor-default'
-                      : 'cursor-pointer hover:bg-gray-100'
+                      : 'cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700'
                   }`}
                   type="button"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-400 text-xs text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-400 text-xs text-white dark:bg-slate-500">
                     {player.jerseyNumber || '?'}
                   </span>
                   <span className="max-w-24 truncate">
@@ -110,7 +114,7 @@ export function LineupBench({
         <button
           onClick={() => !disabled && onAddExternalPlayer?.()}
           disabled={disabled}
-          className="flex items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50"
+          className="flex items-center gap-2 rounded-lg border-2 border-dashed border-gray-300 px-4 py-2 text-sm text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-400 dark:hover:border-slate-500 dark:hover:bg-slate-800"
           type="button"
         >
           <span className="text-lg">+</span>
