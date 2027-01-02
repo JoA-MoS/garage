@@ -16,7 +16,7 @@ highlight reels of players**. Of the earlier prototypes, the most useful was the
 ## Goals
 
 1. Watch the whole game with the map beside it, always showing the same moment.
-2. Turn on overlays one at a time: shirt numbers, passing lanes, shooting window, space, offside line.
+2. Turn each overlay on or off by itself; several can be on together: shirt numbers, passing lanes, shooting window, space, offside line.
 3. Pause, move players or the ball on the map, see what would have been open, and keep the result.
 4. Save a moment while watching, with a note and the players in it, and find it again by player.
 5. Turn one player's clips into a single video file.
