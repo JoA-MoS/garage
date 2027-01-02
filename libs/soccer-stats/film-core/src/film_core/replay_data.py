@@ -7,10 +7,12 @@ The format is the one the first version's player page reads: `t0`, `fps`, `n`, `
 - `b`: the ball `[X, Y]`, or null where it was not found; nothing is filled in here,
 - `b_src`: how that position was found, one of `schema.BALL_SOURCES`, or null,
 - `g`: where players off the picture were last seen, `[X, Y, code, seconds ago, track_id]`,
-- `H`: the way from field metres to pixels of the video, 3x3 row by row.
+- `H`: the way from field metres to pixels of the video, 3x3 row by row, or null where the camera's
+  place was lost.
 """
 
-from collections.abc import Iterable
+import math
+from collections.abc import Iterable, Iterator
 from itertools import pairwise
 
 import numpy as np
@@ -35,6 +37,7 @@ FUZZY = 0.5  # metres a pixel, from which the smoothing is strongest
 OUTSIDE = 8.0  # metres from the lines that players may be
 SPEED_OVER = 9  # frames
 FASTEST = 8.0  # metres a second along each axis, for drawing
+WINDOW_S = 30  # of the whole game in one file
 WARM_UP = 60  # seconds before the window, to know who had left the picture
 
 USED = ["frame", "X", "Y", "role", "num", "track_id", "frag_id"]
@@ -191,7 +194,131 @@ def _rgb(lab: np.ndarray) -> list[int]:
     return np.round(255 * share).astype(int).tolist()
 
 
-def viewer_window(
+CHUNK = WINDOW_S * FPS  # frames worked out at a time; a whole game has millions of places
+
+
+def frames_of(
+    shown: pd.DataFrame,
+    ball: pd.DataFrame,
+    cam: Camera,
+    settings: GameSettings,
+    first: int,
+    count: int,
+) -> Iterator[dict]:
+    """`count` frames from `first` on, JSON-ready, one after another.
+
+    `shown` is what `players_shown` gives. Of the settings it uses the field and
+    `players_on_field`.
+    """
+    if count <= 0:
+        return
+    field = Field.of(settings.field)
+    off_camera = OffCamera(field, settings.players_on_field)
+    warm, end = max(0, first - WARM_UP * FPS), first + count
+    players = shown.sort_values("frame", kind="stable")
+    balls = ball.sort_values("frame", kind="stable")
+    for start in range(warm, end, CHUNK):
+        frames = np.arange(start, min(start + CHUNK, end))
+        made_here = _frames(
+            _between(players, frames), _between(balls, frames), cam, field, off_camera, frames
+        )
+        for frame, made in zip(frames, made_here, strict=True):
+            if frame >= first:
+                yield made
+
+
+def _between(table: pd.DataFrame, frames: np.ndarray) -> pd.DataFrame:
+    """The rows of these frames. The table is in the order of its frames."""
+    start, end = np.searchsorted(table.frame, [frames[0], frames[-1] + 1])
+    return table.iloc[start:end]
+
+
+def _frames(
+    players: pd.DataFrame,
+    ball: pd.DataFrame,
+    cam: Camera,
+    field: Field,
+    off_camera: OffCamera,
+    frames: np.ndarray,
+) -> Iterator[dict]:
+    at = np.searchsorted(players.frame, np.r_[frames, frames[-1] + 1])
+    rows = [_row(player) for player in players.itertuples()]
+    seen = [
+        Player(p.track_id, p.X, p.Y, p.vX, p.vY, TEAM.get(p.role, ""), p.role.endswith("_gk"))
+        for p in players.itertuples()
+    ]
+    balls = {row.frame: row for row in ball.itertuples()}
+    times = frames / FPS
+    views, lost = _ground_seen(cam, times, field), cam.lost_at(times)
+    to_picture = cam.homographies(times)
+    for i, frame in enumerate(frames):
+        now, found, t = slice(at[i], at[i + 1]), balls.get(frame), times[i]
+        teams = [player for player in seen[now] if player.team]
+        rings = off_camera.update(t, teams, views[i], found.Y if found else 0.0)
+        yield {
+            "p": rows[now],
+            "b": [round(found.X, 2), round(found.Y, 2)] if found else None,
+            "b_src": found.src if found else None,
+            "g": [
+                [
+                    round(ring.X, 2),
+                    round(ring.Y, 2),
+                    CODES[ring.player.team + ("_gk" if ring.player.keeper else "")],
+                    round(t - ring.since, 1),
+                    ring.player.track_id,
+                ]
+                for ring in rings
+            ],
+            "H": None if lost[i] else [float(f"{value:.9g}") for value in to_picture[i].ravel()],
+        }
+
+
+def _about(
+    settings: GameSettings,
+    colours: dict[str, list[int]],
+    halves: HalvesGuess,
+    warnings: Iterable[dict[str, str]],
+) -> dict:
+    """What is the same in every frame."""
+    field = Field.of(settings.field)
+    boxes = field.boxes
+    return {
+        "field": {
+            "HX": field.half_length, "HY": field.half_width, "CIRCLE_R": boxes.circle_r,
+            "PEN_W": boxes.penalty_w, "PEN_D": boxes.penalty_d, "GOAL_W": boxes.goal_w,
+            "GA_W": boxes.goal_area_w, "GA_D": boxes.goal_area_d,
+        },
+        "teams": {"us": settings.us.display_name, "them": settings.them.display_name},
+        "colors_rgb": colours,
+        "attack": _attack(halves),
+        "warnings": list(warnings),
+    }  # fmt: skip
+
+
+def game_info(
+    settings: GameSettings,
+    *,
+    colours: dict[str, list[int]],
+    halves: HalvesGuess,
+    count: int,
+    made: str,
+    warnings: Iterable[dict[str, str]] = (),
+) -> dict:
+    """What Replay needs once for a whole game of `count` frames, JSON-ready.
+
+    `made` tells one making from another: the windows of this one have the same.
+    """
+    return {
+        "made": made,
+        "fps": FPS,
+        "n": count,
+        "window_s": WINDOW_S,
+        "windows": math.ceil(count / CHUNK),
+        **_about(settings, colours, halves, warnings),
+    }
+
+
+def clip_data(
     shown: pd.DataFrame,
     ball: pd.DataFrame,
     cam: Camera,
@@ -203,68 +330,18 @@ def viewer_window(
     halves: HalvesGuess,
     warnings: Iterable[dict[str, str]] = (),
 ) -> dict:
-    """One window of the game, JSON-ready. `shown` is what `players_shown` gives.
-
-    Of the settings it uses the teams' names, the field and `players_on_field`.
-    """
-    field = Field.of(settings.field)
+    """One piece of the game with all that is needed to show or score it, JSON-ready."""
     first, count = round(start_s * FPS), round(length_s * FPS)
-    warm = min(first, WARM_UP * FPS)
-    frames = np.arange(first - warm, first + count)
-    players = shown[shown.frame.between(frames[0], frames[-1])].sort_values("frame", kind="stable")
-    at = np.searchsorted(players.frame, np.r_[frames, frames[-1] + 1])
-    rows = [_row(player) for player in players.itertuples()]
-    seen = [
-        Player(p.track_id, p.X, p.Y, p.vX, p.vY, TEAM.get(p.role, ""), p.role.endswith("_gk"))
-        for p in players.itertuples()
-    ]
-    balls = {row.frame: row for row in ball[ball.frame.isin(frames)].itertuples()}
-    views = _ground_seen(cam, frames / FPS, field)
-    to_picture = cam.homographies(frames[warm:] / FPS)
-    off_camera, made = OffCamera(field, settings.players_on_field), []
-    for i, frame in enumerate(frames):
-        now, found, t = slice(at[i], at[i + 1]), balls.get(frame), frame / FPS
-        teams = [player for player in seen[now] if player.team]
-        rings = off_camera.update(t, teams, views[i], found.Y if found else 0.0)
-        if i < warm:
-            continue
-        made.append(
-            {
-                "p": rows[now],
-                "b": [round(found.X, 2), round(found.Y, 2)] if found else None,
-                "b_src": found.src if found else None,
-                "g": [
-                    [
-                        round(ring.X, 2),
-                        round(ring.Y, 2),
-                        CODES[ring.player.team + ("_gk" if ring.player.keeper else "")],
-                        round(t - ring.since, 1),
-                        ring.player.track_id,
-                    ]
-                    for ring in rings
-                ],
-                "H": [float(f"{value:.9g}") for value in to_picture[i - warm].ravel()],
-            }
-        )
-    boxes = field.boxes
     return {
         "t0": first / FPS,
         "fps": FPS,
         "n": count,
-        "field": {
-            "HX": field.half_length, "HY": field.half_width, "CIRCLE_R": boxes.circle_r,
-            "PEN_W": boxes.penalty_w, "PEN_D": boxes.penalty_d, "GOAL_W": boxes.goal_w,
-            "GA_W": boxes.goal_area_w, "GA_D": boxes.goal_area_d,
-        },
-        "teams": {"us": settings.us.display_name, "them": settings.them.display_name},
-        "colors_rgb": colours,
-        "attack": _attack(halves),
-        "suggest": [],  # joins for the coach to look at; the page expects the key
+        **_about(settings, colours, halves, warnings),
+        "suggest": [],  # joins for the coach to look at; the first version's page expects the key
         "applied": 0,
         "nums": {},
-        "warnings": list(warnings),
-        "frames": made,
-    }  # fmt: skip
+        "frames": list(frames_of(shown, ball, cam, settings, first, count)),
+    }
 
 
 def _row(player) -> list:

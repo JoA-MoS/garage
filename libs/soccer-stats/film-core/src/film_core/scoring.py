@@ -13,7 +13,7 @@ SAMPLE_SIZES = {"n", "num_n", "num_visible"}  # saved beside the scores, not sco
 PCT_SLACK = 0.05  # points; 10% of a very small percentage is only noise
 MATCH_IOU = 0.5
 
-# Viewer frame: {"p": [[X, Y, code, num, track_id, vx, vy, frag_id], ...], "b": [X, Y] | None}
+# Frame: {"p": [[X, Y, code, num, track_id, vx, vy, frag_id], ...], "b": [X, Y] | None}
 US, THEM = {0, 2}, {1, 3}  # outfield and keeper codes; 4 is an official, 5 unknown
 
 
@@ -21,15 +21,15 @@ def _pct(hits: int, total: int) -> float:
     return 100 * hits / total if total else math.nan
 
 
-def score(viewer: dict) -> dict[str, float]:
-    """Measure an exported viewer file. A measure with nothing to measure is nan.
+def score(view: dict) -> dict[str, float]:
+    """Measure an exported clip file. A measure with nothing to measure is nan.
 
     Jumps are steps between neighbouring frames, over everyone shown, officials and unknowns
     included. `follow_s` is the time-weighted visible duration of players and keepers, counted
     per (side, track id): an id that changes side counts as two. The saved baselines were
     measured this way, so changing either rule means measuring them again.
     """
-    fps, frames = viewer["fps"], viewer["frames"]
+    fps, frames = view["fps"], view["frames"]
     steps = jumps = ball_frames = ball_steps = ball_jumps = 0
     visible: dict[tuple[bool, int], int] = defaultdict(int)
     shown = {"us": 0, "them": 0}
