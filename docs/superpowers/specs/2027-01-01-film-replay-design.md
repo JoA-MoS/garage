@@ -201,7 +201,8 @@ about 25 MB in 146 files. A phone loads only what it is about to show.
   film is processed again, so clips and What ifs survive it unchanged.
 - **Queries:** `Video.replay` (links to the whole-game file and the windows, null until they exist), `Video.clips`,
   `Video.reels`.
-- **Changes:** `createClip`, `updateClip`, `deleteClip`, `saveWhatIf`, `deleteWhatIf`, `setCircle`, `createReel`, `deleteReel`.
+- **Changes:** `createClip`, `updateClip`, `deleteClip`, `saveWhatIf`, `deleteWhatIf`, `setCircle`,
+  `createReel`, `deleteReel`.
 - **Access** is as for all film: owners, managers and coaches of the video's team. Each call checks it.
 - Team member ids are checked against the team. Names stay in the stats API and are joined on the page. A note is
   the coach's own text and may hold a name, so it is never logged.
