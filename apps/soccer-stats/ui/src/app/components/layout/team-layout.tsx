@@ -36,7 +36,7 @@ export const TeamLayout = () => {
   if (!teamId) {
     return (
       <div className="p-4">
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
           Error: No team ID provided
         </div>
       </div>
@@ -84,7 +84,7 @@ export const TeamLayout = () => {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 lg:px-8">
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div
           className="relative isolate px-4 py-5 text-white sm:px-6 sm:py-7"
           style={{
@@ -96,7 +96,7 @@ export const TeamLayout = () => {
             <div className="flex items-start gap-4">
               <button
                 onClick={() => navigate('/teams')}
-                className="mt-1 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/15 text-xl backdrop-blur transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/70"
+                className="mt-1 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/15 text-xl backdrop-blur transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/70 dark:bg-slate-900/15 dark:hover:bg-slate-800/25"
                 aria-label="Back to teams"
               >
                 ←
@@ -110,7 +110,7 @@ export const TeamLayout = () => {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <div
-                    className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-white/95 text-2xl font-black shadow-sm"
+                    className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-white/95 text-2xl font-black shadow-sm dark:bg-slate-900/95"
                     style={{ color: teamColor }}
                   >
                     {team?.name?.charAt(0).toUpperCase() ?? 'T'}
@@ -121,7 +121,7 @@ export const TeamLayout = () => {
                     </h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/80">
                       {team?.shortName && (
-                        <span className="rounded-full bg-white/15 px-2.5 py-1 font-semibold text-white">
+                        <span className="rounded-full bg-white/15 px-2.5 py-1 font-semibold text-white dark:bg-slate-900/15">
                           {team.shortName}
                         </span>
                       )}
@@ -143,7 +143,7 @@ export const TeamLayout = () => {
         </div>
 
         <nav
-          className="flex gap-2 overflow-x-auto border-t border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-5"
+          className="flex gap-2 overflow-x-auto border-t border-slate-200 bg-slate-50/80 px-3 py-3 sm:px-5 dark:border-slate-700 dark:bg-slate-950/80"
           aria-label="Team navigation"
         >
           {tabs.map((tab) => {
@@ -154,8 +154,8 @@ export const TeamLayout = () => {
                 to={tab.path}
                 className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                   isActive
-                    ? 'bg-white text-blue-700 shadow-sm ring-1 ring-slate-200'
-                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                    ? 'bg-white text-blue-700 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:text-blue-300 dark:ring-slate-700'
+                    : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >

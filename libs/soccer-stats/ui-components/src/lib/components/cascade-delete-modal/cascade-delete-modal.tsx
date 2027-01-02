@@ -80,13 +80,13 @@ export const CascadeDeleteModal = memo(function CascadeDeleteModal({
 }: CascadeDeleteModalProps) {
   return (
     <ModalPortal isOpen={isOpen}>
-      <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-hidden rounded-xl bg-white shadow-2xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-gray-200 bg-red-50 px-6 py-4">
+        <div className="border-b border-gray-200 bg-red-50 px-6 py-4 dark:border-slate-700 dark:bg-red-950/40">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/40">
               <svg
-                className="h-6 w-6 text-red-600"
+                className="h-6 w-6 text-red-600 dark:text-red-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -100,10 +100,10 @@ export const CascadeDeleteModal = memo(function CascadeDeleteModal({
               </svg>
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Delete {formatEventType(eventType)}?
               </h3>
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-red-600 dark:text-red-400">
                 This will also delete related events
               </p>
             </div>
@@ -113,28 +113,30 @@ export const CascadeDeleteModal = memo(function CascadeDeleteModal({
         {/* Content */}
         <div className="max-h-[50vh] overflow-y-auto px-6 py-4">
           {warningMessage && (
-            <p className="mb-4 text-sm text-gray-600">{warningMessage}</p>
+            <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
+              {warningMessage}
+            </p>
           )}
 
           {dependentEvents.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-700">
+              <p className="text-sm font-medium text-gray-700 dark:text-slate-300">
                 The following events will be deleted:
               </p>
               <div className="space-y-2">
                 {dependentEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-3"
+                    className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40"
                   >
                     <span className="text-lg">
                       {getEventIcon(event.eventType)}
                     </span>
                     <div className="flex-1">
-                      <div className="text-sm font-medium text-gray-900">
+                      <div className="text-sm font-medium text-gray-900 dark:text-slate-100">
                         {event.description || event.eventType}
                       </div>
-                      <div className="text-xs text-gray-500">
+                      <div className="text-xs text-gray-500 dark:text-slate-400">
                         {formatTime(event.periodSecond)}
                         {event.playerName && ` - ${event.playerName}`}
                       </div>
@@ -147,11 +149,11 @@ export const CascadeDeleteModal = memo(function CascadeDeleteModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-slate-700 dark:bg-slate-950">
           <button
             onClick={onCancel}
             disabled={isDeleting}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             type="button"
           >
             Cancel

@@ -68,9 +68,9 @@ export function HalvesForm({
           disabled={isOneHalf}
           placeholder="34:30"
           onChange={({ target }) => setTime(target.value)}
-          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1"
+          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1 dark:border-slate-600"
         />
-        <span className="ml-2 text-sm text-gray-600">
+        <span className="ml-2 text-sm text-gray-600 dark:text-slate-400">
           minutes and seconds in the film
         </span>
       </div>
@@ -159,7 +159,7 @@ function Player({
         }}
       />
       {isFailed && (
-        <p role="status" className="text-sm text-amber-800">
+        <p role="status" className="text-sm text-amber-800 dark:text-amber-200">
           The film can&apos;t be played right now. You can also type the time.
         </p>
       )}

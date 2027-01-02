@@ -57,16 +57,16 @@ export const UserCard = ({
   const formattedBirthDate = dateOfBirth ? formatDate(dateOfBirth) : null;
 
   const cardClass = isActive
-    ? 'bg-white border border-gray-200 hover:border-blue-300'
-    : 'bg-gray-50 border border-gray-300 hover:border-gray-400';
+    ? 'bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-blue-700'
+    : 'bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-600 hover:border-gray-400 dark:hover:border-slate-500';
 
   const nameClass = isActive
-    ? 'font-semibold text-gray-900'
-    : 'font-semibold text-gray-500';
+    ? 'font-semibold text-gray-900 dark:text-slate-100'
+    : 'font-semibold text-gray-500 dark:text-slate-400';
 
   const statusBadgeClass = isActive
-    ? 'bg-green-100 text-green-800'
-    : 'bg-gray-100 text-gray-800';
+    ? 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200'
+    : 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200';
 
   return (
     <div className={`${cardClass} rounded-lg p-4 transition-all duration-200`}>
@@ -75,7 +75,9 @@ export const UserCard = ({
         <div className="flex flex-col space-y-2 sm:flex-row sm:items-start sm:justify-between sm:space-y-0">
           <div className="min-w-0 flex-1">
             <h3 className={`${nameClass} text-lg leading-tight`}>{fullName}</h3>
-            <p className="truncate text-sm text-gray-600">{email}</p>
+            <p className="truncate text-sm text-gray-600 dark:text-slate-400">
+              {email}
+            </p>
           </div>
           <div className="flex-shrink-0">
             <span
@@ -87,10 +89,13 @@ export const UserCard = ({
         </div>
 
         {/* Contact Info */}
-        <div className="space-y-1 text-sm text-gray-600">
+        <div className="space-y-1 text-sm text-gray-600 dark:text-slate-400">
           {phone && (
             <div className="flex items-center space-x-2">
-              <span className="h-4 w-4 text-gray-400" aria-hidden="true">
+              <span
+                className="h-4 w-4 text-gray-400 dark:text-slate-500"
+                aria-hidden="true"
+              >
                 <svg
                   fill="none"
                   stroke="currentColor"
@@ -110,7 +115,10 @@ export const UserCard = ({
           )}
           {formattedBirthDate && (
             <div className="flex items-center space-x-2">
-              <span className="h-4 w-4 text-gray-400" aria-hidden="true">
+              <span
+                className="h-4 w-4 text-gray-400 dark:text-slate-500"
+                aria-hidden="true"
+              >
                 <svg
                   fill="none"
                   stroke="currentColor"
@@ -131,25 +139,31 @@ export const UserCard = ({
         </div>
 
         {/* Team Information */}
-        <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-3 text-sm sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-3 text-sm sm:grid-cols-3 dark:border-slate-700">
           <div>
-            <span className="block font-medium text-gray-500">Teams</span>
-            <span className="text-gray-900">{teamCount}</span>
+            <span className="block font-medium text-gray-500 dark:text-slate-400">
+              Teams
+            </span>
+            <span className="text-gray-900 dark:text-slate-100">
+              {teamCount}
+            </span>
           </div>
           {primaryTeam && (
             <div className="min-w-0">
-              <span className="block font-medium text-gray-500">
+              <span className="block font-medium text-gray-500 dark:text-slate-400">
                 Primary Team
               </span>
-              <span className="block truncate text-gray-900">
+              <span className="block truncate text-gray-900 dark:text-slate-100">
                 {primaryTeam}
               </span>
             </div>
           )}
           {primaryPosition && (
             <div className="col-span-2 sm:col-span-1">
-              <span className="block font-medium text-gray-500">Position</span>
-              <span className="text-gray-900">
+              <span className="block font-medium text-gray-500 dark:text-slate-400">
+                Position
+              </span>
+              <span className="text-gray-900 dark:text-slate-100">
                 {primaryJersey && `#${primaryJersey} `}
                 {primaryPosition}
               </span>
@@ -159,7 +173,7 @@ export const UserCard = ({
 
         {/* Action Buttons */}
         {showActions && (
-          <div className="flex flex-col space-y-2 border-t border-gray-200 pt-3 sm:flex-row sm:space-x-2 sm:space-y-0">
+          <div className="flex flex-col space-y-2 border-t border-gray-200 pt-3 sm:flex-row sm:space-x-2 sm:space-y-0 dark:border-slate-700">
             <button
               onClick={onViewClick}
               className="min-h-touch flex-1 transform rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white transition-colors duration-200 active:scale-95 active:bg-blue-800 sm:min-h-[36px] lg:hover:bg-blue-700"
@@ -176,8 +190,8 @@ export const UserCard = ({
               onClick={onToggleActiveClick}
               className={`min-h-touch flex-1 transform rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200 active:scale-95 sm:min-h-[36px] ${
                 isActive
-                  ? 'bg-red-100 text-red-700 active:bg-red-300 lg:hover:bg-red-200'
-                  : 'bg-green-100 text-green-700 active:bg-green-300 lg:hover:bg-green-200'
+                  ? 'bg-red-100 text-red-700 active:bg-red-300 lg:hover:bg-red-200 dark:bg-red-900/40 dark:text-red-300 dark:lg:hover:bg-red-800/60'
+                  : 'bg-green-100 text-green-700 active:bg-green-300 lg:hover:bg-green-200 dark:bg-green-900/40 dark:text-green-300 dark:lg:hover:bg-green-800/60'
               }`}
             >
               {isActive ? 'Deactivate' : 'Activate'}

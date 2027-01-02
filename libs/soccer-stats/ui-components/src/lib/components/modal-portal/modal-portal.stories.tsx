@@ -28,9 +28,9 @@ const ModalDemo = () => {
         Open Modal
       </button>
       <ModalPortal isOpen={isOpen} onBackdropClick={() => setIsOpen(false)}>
-        <div className="mx-4 max-w-md rounded-lg bg-white p-6 shadow-xl">
+        <div className="mx-4 max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
           <h2 className="mb-4 text-xl font-bold">Modal Title</h2>
-          <p className="mb-4 text-gray-600">
+          <p className="mb-4 text-gray-600 dark:text-slate-400">
             This is a modal rendered via a portal to document.body. Click
             outside or the button below to close.
           </p>
@@ -54,9 +54,9 @@ export const AlwaysOpen: Story = {
   args: {
     isOpen: true,
     children: (
-      <div className="mx-4 max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="mx-4 max-w-md rounded-lg bg-white p-6 shadow-xl dark:bg-slate-900">
         <h2 className="mb-4 text-xl font-bold">Static Modal</h2>
-        <p className="text-gray-600">
+        <p className="text-gray-600 dark:text-slate-400">
           This modal is always open for demonstration purposes.
         </p>
       </div>

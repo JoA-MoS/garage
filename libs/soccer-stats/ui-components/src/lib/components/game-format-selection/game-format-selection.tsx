@@ -31,14 +31,18 @@ export const GameFormatSelection = memo(function GameFormatSelection({
 }: GameFormatSelectionProps) {
   return (
     <div className={isTabMode ? 'space-y-6' : 'mx-auto max-w-4xl p-6'}>
-      <div className={isTabMode ? '' : 'rounded-lg bg-white shadow-lg'}>
+      <div
+        className={
+          isTabMode ? '' : 'rounded-lg bg-white shadow-lg dark:bg-slate-900'
+        }
+      >
         {/* Header - only show if not in tab mode */}
         {!isTabMode && (
-          <div className="border-b border-gray-200 px-6 py-4">
-            <h1 className="text-2xl font-bold text-gray-900">
+          <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
               Select Game Format
             </h1>
-            <p className="mt-1 text-gray-600">
+            <p className="mt-1 text-gray-600 dark:text-slate-400">
               Choose the game format for your team
             </p>
           </div>
@@ -47,10 +51,10 @@ export const GameFormatSelection = memo(function GameFormatSelection({
         {/* Content */}
         <div className={isTabMode ? '' : 'p-6'}>
           <div className="mb-6">
-            <h3 className="mb-2 text-lg font-medium text-gray-900">
+            <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-slate-100">
               Game Format
             </h3>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Select the number of players on the field that matches your league
               or competition format.
             </p>
@@ -65,8 +69,8 @@ export const GameFormatSelection = memo(function GameFormatSelection({
                   relative cursor-pointer rounded-lg border-2 text-left transition-all duration-200
                   ${
                     selectedFormat === format.id
-                      ? 'border-blue-500 bg-blue-50 shadow-md'
-                      : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+                      ? 'border-blue-500 bg-blue-50 shadow-md dark:bg-blue-950/40'
+                      : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600'
                   }
                 `}
                 onClick={() => onFormatSelect(format.id)}
@@ -80,7 +84,7 @@ export const GameFormatSelection = memo(function GameFormatSelection({
                         ${
                           selectedFormat === format.id
                             ? 'border-blue-500 bg-blue-500'
-                            : 'border-gray-300'
+                            : 'border-gray-300 dark:border-slate-600'
                         }
                       `}
                     >
@@ -102,14 +106,14 @@ export const GameFormatSelection = memo(function GameFormatSelection({
 
                   {/* Format info */}
                   <div className="pr-8">
-                    <h4 className="mb-2 text-xl font-semibold text-gray-900">
+                    <h4 className="mb-2 text-xl font-semibold text-gray-900 dark:text-slate-100">
                       {format.displayName || format.name}
                     </h4>
-                    <div className="mb-2 text-2xl font-bold text-blue-600">
+                    <div className="mb-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
                       {format.playersPerSide || format.playersPerTeam} Players
                     </div>
                     {format.description && (
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-gray-600 dark:text-slate-400">
                         {format.description}
                       </p>
                     )}
@@ -120,11 +124,11 @@ export const GameFormatSelection = memo(function GameFormatSelection({
           </div>
 
           {/* Custom format option */}
-          <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950">
             <div className="flex items-start space-x-3">
               <div className="flex-shrink-0">
                 <svg
-                  className="mt-1 h-5 w-5 text-gray-400"
+                  className="mt-1 h-5 w-5 text-gray-400 dark:text-slate-500"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -138,8 +142,10 @@ export const GameFormatSelection = memo(function GameFormatSelection({
                 </svg>
               </div>
               <div>
-                <h4 className="font-medium text-gray-900">Custom Format</h4>
-                <p className="mt-1 text-sm text-gray-600">
+                <h4 className="font-medium text-gray-900 dark:text-slate-100">
+                  Custom Format
+                </h4>
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                   Don't see your format? You can create a custom formation and
                   position setup after selecting the closest match above.
                 </p>
@@ -148,11 +154,11 @@ export const GameFormatSelection = memo(function GameFormatSelection({
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-6 flex justify-between border-t border-gray-200 pt-6">
+          <div className="mt-6 flex justify-between border-t border-gray-200 pt-6 dark:border-slate-700">
             <button
               type="button"
               onClick={onPrevious}
-              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {isTabMode ? '← Previous' : '← Back to Team Info'}
             </button>
@@ -165,7 +171,7 @@ export const GameFormatSelection = memo(function GameFormatSelection({
                 ${
                   selectedFormat
                     ? 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
-                    : 'cursor-not-allowed bg-gray-300'
+                    : 'cursor-not-allowed bg-gray-300 dark:bg-slate-600'
                 }
               `}
             >

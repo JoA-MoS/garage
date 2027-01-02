@@ -196,7 +196,7 @@ export const TeamPlayersPage = () => {
 
   if (error && !data) {
     return (
-      <div className="rounded-lg bg-red-50 p-4 text-red-700">
+      <div className="rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-950/40 dark:text-red-300">
         Error loading team: {error.message}
       </div>
     );
@@ -204,7 +204,7 @@ export const TeamPlayersPage = () => {
 
   if (!team) {
     return (
-      <div className="rounded-lg bg-yellow-50 p-4 text-yellow-700">
+      <div className="rounded-lg bg-yellow-50 p-4 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300">
         Team not found
       </div>
     );
@@ -217,11 +217,13 @@ export const TeamPlayersPage = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-2xl font-black text-slate-950">Team Roster</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <h2 className="text-2xl font-black text-slate-950 dark:text-slate-50">
+              Team Roster
+            </h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {activePlayers.length} active player
               {activePlayers.length !== 1 ? 's' : ''}
               {inactivePlayers.length > 0 &&
@@ -230,12 +232,12 @@ export const TeamPlayersPage = () => {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             {inactivePlayers.length > 0 && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-600 dark:text-slate-400">
                 <input
                   type="checkbox"
                   checked={showInactive}
                   onChange={(e) => setShowInactive(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:text-blue-400"
                 />
                 Show inactive
               </label>
@@ -265,9 +267,9 @@ export const TeamPlayersPage = () => {
 
       {/* Players Grid */}
       {teamPlayers.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm dark:border-slate-600 dark:bg-slate-900">
           <svg
-            className="mx-auto h-12 w-12 text-gray-400"
+            className="mx-auto h-12 w-12 text-gray-400 dark:text-slate-500"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -279,8 +281,10 @@ export const TeamPlayersPage = () => {
               d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
             />
           </svg>
-          <h3 className="mt-2 text-sm font-medium text-gray-900">No players</h3>
-          <p className="mt-1 text-sm text-gray-500">
+          <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-slate-100">
+            No players
+          </h3>
+          <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">
             Get started by adding players to your team.
           </p>
           <div className="mt-6">
@@ -306,23 +310,23 @@ export const TeamPlayersPage = () => {
           </div>
         </div>
       ) : displayedPlayers.length === 0 ? (
-        <div className="rounded-lg bg-white p-6 shadow-lg">
-          <p className="text-center text-gray-500">
+        <div className="rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
+          <p className="text-center text-gray-500 dark:text-slate-400">
             No active players.{' '}
             {inactivePlayers.length > 0 &&
               'Check "Show inactive" to see inactive players.'}
           </p>
         </div>
       ) : (
-        <div className="rounded-lg bg-white p-6 shadow-lg">
+        <div className="rounded-lg bg-white p-6 shadow-lg dark:bg-slate-900">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {displayedPlayers.map((player) => (
               <div
                 key={player.id}
                 className={`rounded-lg border p-4 transition-shadow hover:shadow-md ${
                   player.teamMember.isActive
-                    ? 'border-gray-200 bg-white'
-                    : 'border-gray-200 bg-gray-50'
+                    ? 'border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                    : 'border-gray-200 bg-gray-50 dark:border-slate-700 dark:bg-slate-950'
                 }`}
               >
                 <div className="flex items-start justify-between">
@@ -340,14 +344,14 @@ export const TeamPlayersPage = () => {
                     </div>
                     {/* Player Info */}
                     <div>
-                      <h4 className="font-medium text-gray-900">
+                      <h4 className="font-medium text-gray-900 dark:text-slate-100">
                         {getPlayerDisplayName(player)}
                       </h4>
-                      <p className="text-sm text-gray-500">
+                      <p className="text-sm text-gray-500 dark:text-slate-400">
                         {player.primaryPosition || 'No position'}
                       </p>
                       {!player.teamMember.isActive && (
-                        <span className="mt-1 inline-block rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600">
+                        <span className="mt-1 inline-block rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600 dark:bg-slate-700 dark:text-slate-400">
                           Inactive
                         </span>
                       )}
@@ -357,7 +361,7 @@ export const TeamPlayersPage = () => {
                   <div className="flex gap-1">
                     <button
                       onClick={() => setEditingPlayer(player)}
-                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                      className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-400"
                       title="Edit player"
                     >
                       <svg
@@ -370,7 +374,7 @@ export const TeamPlayersPage = () => {
                     </button>
                     <button
                       onClick={() => setRemovingPlayer(player)}
-                      className="rounded p-1 text-gray-400 hover:bg-red-100 hover:text-red-600"
+                      className="rounded p-1 text-gray-400 hover:bg-red-100 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-900/60 dark:hover:text-red-400"
                       title="Remove player"
                     >
                       <svg
@@ -388,7 +392,7 @@ export const TeamPlayersPage = () => {
                   </div>
                 </div>
                 {/* Additional Info */}
-                <div className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500">
+                <div className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
                   <p>{player.teamMember.user.email}</p>
                   {player.teamMember.joinedDate && (
                     <p>

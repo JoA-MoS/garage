@@ -11,7 +11,7 @@ import { ResumeLiveGameOnLaunch } from '../../outbox/resume-live-game-on-launch'
  */
 export const Layout = () => {
   return (
-    <div className="flex h-dvh flex-col bg-gray-50">
+    <div className="flex h-dvh flex-col bg-gray-50 dark:bg-slate-950">
       <ResumeLiveGameOnLaunch />
       <ImpersonationBannerSmart />
       <NavigationSmart />

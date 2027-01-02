@@ -40,7 +40,7 @@ export function StepQuestion({
     return error ? (
       <Problem>{filmMessage(error)}</Problem>
     ) : (
-      <p className="text-gray-500">Loading…</p>
+      <p className="text-gray-500 dark:text-slate-400">Loading…</p>
     );
   }
 

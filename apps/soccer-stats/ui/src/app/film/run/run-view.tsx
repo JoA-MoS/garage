@@ -40,21 +40,26 @@ export function RunView({ runId }: { runId: string }) {
         error ? (
           <Problem>{filmMessage(error)}</Problem>
         ) : (
-          <p className="text-gray-500">Loading…</p>
+          <p className="text-gray-500 dark:text-slate-400">Loading…</p>
         )
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium text-gray-900">{headline(run)}</p>
+            <p className="font-medium text-gray-900 dark:text-slate-100">
+              {headline(run)}
+            </p>
             {!hasEnded(run) && <Cancel runId={run.id} />}
           </div>
           {isSilent && (
-            <p role="status" className="text-sm text-amber-800">
+            <p
+              role="status"
+              className="text-sm text-amber-800 dark:text-amber-200"
+            >
               Reconnecting… This is how it was last.
             </p>
           )}
           {run.waitingForWorker && !hasEnded(run) && (
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm">
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-800 dark:bg-amber-950/40">
               <p>Waiting for the processing computer. Start it there with:</p>
               <code>pnpm nx serve soccer-stats-video-worker</code>
             </div>

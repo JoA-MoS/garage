@@ -41,14 +41,18 @@ export const FormationSelection = memo(function FormationSelection({
 
   return (
     <div className={isTabMode ? 'space-y-6' : 'mx-auto max-w-4xl p-6'}>
-      <div className={isTabMode ? '' : 'rounded-lg bg-white shadow-lg'}>
+      <div
+        className={
+          isTabMode ? '' : 'rounded-lg bg-white shadow-lg dark:bg-slate-900'
+        }
+      >
         {/* Header - only show if not in tab mode */}
         {!isTabMode && (
-          <div className="border-b border-gray-200 px-6 py-4">
-            <h1 className="text-2xl font-bold text-gray-900">
+          <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
               Select Formation
             </h1>
-            <p className="mt-1 text-gray-600">
+            <p className="mt-1 text-gray-600 dark:text-slate-400">
               Choose a formation for your team
             </p>
           </div>
@@ -57,10 +61,10 @@ export const FormationSelection = memo(function FormationSelection({
         {/* Content */}
         <div className={isTabMode ? '' : 'p-6'}>
           <div className="mb-6">
-            <h3 className="mb-2 text-lg font-medium text-gray-900">
+            <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-slate-100">
               Formation Options
             </h3>
-            <p className="text-gray-600">
+            <p className="text-gray-600 dark:text-slate-400">
               Select a formation that matches your team's playing style. You can
               customize positions in the next step.
             </p>
@@ -75,8 +79,8 @@ export const FormationSelection = memo(function FormationSelection({
                   relative cursor-pointer rounded-lg border-2 text-left transition-all duration-200
                   ${
                     selectedFormation === formation.id
-                      ? 'border-blue-500 bg-blue-50 shadow-md'
-                      : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+                      ? 'border-blue-500 bg-blue-50 shadow-md dark:bg-blue-950/40'
+                      : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600'
                   }
                 `}
                 onClick={() => onFormationSelect(formation.id)}
@@ -90,7 +94,7 @@ export const FormationSelection = memo(function FormationSelection({
                         ${
                           selectedFormation === formation.id
                             ? 'border-blue-500 bg-blue-500'
-                            : 'border-gray-300'
+                            : 'border-gray-300 dark:border-slate-600'
                         }
                       `}
                     >
@@ -112,15 +116,15 @@ export const FormationSelection = memo(function FormationSelection({
 
                   {/* Formation info */}
                   <div className="pr-8">
-                    <h4 className="mb-3 text-xl font-semibold text-gray-900">
+                    <h4 className="mb-3 text-xl font-semibold text-gray-900 dark:text-slate-100">
                       {formation.name}
                     </h4>
 
                     {/* Formation visualization */}
-                    <div className="mb-3 rounded-lg border border-green-200 bg-green-50 p-4">
+                    <div className="mb-3 rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950/40">
                       <div className="relative h-24 w-full">
                         {/* Field background */}
-                        <div className="absolute inset-0 rounded border border-green-300 bg-green-100"></div>
+                        <div className="absolute inset-0 rounded border border-green-300 bg-green-100 dark:border-green-700 dark:bg-green-900/40"></div>
 
                         {/* Player positions */}
                         {formation.positions.map((position) => (
@@ -140,7 +144,7 @@ export const FormationSelection = memo(function FormationSelection({
                       </div>
                     </div>
 
-                    <div className="text-sm text-gray-600">
+                    <div className="text-sm text-gray-600 dark:text-slate-400">
                       {formation.positions.length} positions defined
                     </div>
                   </div>
@@ -151,19 +155,19 @@ export const FormationSelection = memo(function FormationSelection({
 
           {/* Empty state */}
           {availableFormations.length === 0 && (
-            <div className="rounded-lg bg-gray-50 py-12 text-center">
-              <p className="text-gray-500">
+            <div className="rounded-lg bg-gray-50 py-12 text-center dark:bg-slate-950">
+              <p className="text-gray-500 dark:text-slate-400">
                 No formations available for this game format.
               </p>
             </div>
           )}
 
           {/* Custom formation option */}
-          <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <div className="mt-6 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-slate-700 dark:bg-slate-950">
             <div className="flex items-start space-x-3">
               <div className="flex-shrink-0">
                 <svg
-                  className="mt-1 h-5 w-5 text-gray-400"
+                  className="mt-1 h-5 w-5 text-gray-400 dark:text-slate-500"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -177,8 +181,10 @@ export const FormationSelection = memo(function FormationSelection({
                 </svg>
               </div>
               <div>
-                <h4 className="font-medium text-gray-900">Custom Formation</h4>
-                <p className="mt-1 text-sm text-gray-600">
+                <h4 className="font-medium text-gray-900 dark:text-slate-100">
+                  Custom Formation
+                </h4>
+                <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                   Want to create your own formation? Select one of the options
                   above as a starting point and customize the positions in the
                   next step.
@@ -188,11 +194,11 @@ export const FormationSelection = memo(function FormationSelection({
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-6 flex justify-between border-t border-gray-200 pt-6">
+          <div className="mt-6 flex justify-between border-t border-gray-200 pt-6 dark:border-slate-700">
             <button
               type="button"
               onClick={onPrevious}
-              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+              className="inline-flex items-center rounded-md border border-gray-300 bg-white px-6 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               {isTabMode ? '← Previous' : '← Back to Game Format'}
             </button>
@@ -205,7 +211,7 @@ export const FormationSelection = memo(function FormationSelection({
                 ${
                   selectedFormation
                     ? 'bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
-                    : 'cursor-not-allowed bg-gray-300'
+                    : 'cursor-not-allowed bg-gray-300 dark:bg-slate-600'
                 }
               `}
             >

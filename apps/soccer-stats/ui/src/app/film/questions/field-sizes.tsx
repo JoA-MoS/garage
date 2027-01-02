@@ -151,7 +151,7 @@ export function SizeInputs({
               texts: { ...texts, [name]: target.value },
             })
           }
-          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1"
+          className="min-h-11 w-28 rounded border border-gray-300 px-2 py-1 dark:border-slate-600"
         />
       </label>
     );
@@ -196,7 +196,7 @@ export function SizeInputs({
           Sizes of the boxes, circle and goals
         </summary>
         {isOther && (
-          <p className="mt-2 text-amber-800">
+          <p className="mt-2 text-amber-800 dark:text-amber-200">
             These box sizes are for 9v9. Check them.
           </p>
         )}

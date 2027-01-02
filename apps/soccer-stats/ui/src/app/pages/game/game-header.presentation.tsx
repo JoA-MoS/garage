@@ -95,11 +95,15 @@ export function GameHeader({
     status === GameStatus.InProgress;
 
   const getStatusBadgeClass = () => {
-    if (status === GameStatus.Scheduled) return 'bg-gray-100 text-gray-800';
-    if (isActivePlay) return 'bg-green-100 text-green-800';
-    if (status === GameStatus.Halftime) return 'bg-yellow-100 text-yellow-800';
-    if (status === GameStatus.Completed) return 'bg-blue-100 text-blue-800';
-    return 'bg-red-100 text-red-800';
+    if (status === GameStatus.Scheduled)
+      return 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200';
+    if (isActivePlay)
+      return 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200';
+    if (status === GameStatus.Halftime)
+      return 'bg-yellow-100 dark:bg-yellow-900/40 text-yellow-800 dark:text-yellow-200';
+    if (status === GameStatus.Completed)
+      return 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200';
+    return 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200';
   };
 
   const getStatusText = () => {
@@ -112,16 +116,16 @@ export function GameHeader({
 
   return (
     <>
-      <div className="rounded-lg bg-white p-6 shadow">
+      <div className="rounded-lg bg-white p-6 shadow dark:bg-slate-900">
         <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
               {gameName || 'Game Details'}
             </h1>
             {/* Real-time sync indicator */}
             {isConnected && (
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
+                className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300"
                 title="Real-time sync active"
               >
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
@@ -139,14 +143,14 @@ export function GameHeader({
             </span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="text-sm text-gray-600">
+            <div className="text-sm text-gray-600 dark:text-slate-400">
               {gameFormatName} ({durationMinutes} min)
             </div>
             {/* Three-dot menu */}
             <div className="relative">
               <button
                 onClick={onToggleMenu}
-                className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+                className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-400"
                 type="button"
                 title="Game options"
               >
@@ -164,13 +168,13 @@ export function GameHeader({
                 <>
                   {/* Backdrop to close menu */}
                   <div className="fixed inset-0 z-10" onClick={onCloseMenu} />
-                  <div className="absolute left-0 z-20 mt-2 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48">
+                  <div className="absolute left-0 z-20 mt-2 w-56 rounded-lg border border-gray-200 bg-white py-1 shadow-lg sm:left-auto sm:right-0 sm:w-48 dark:border-slate-700 dark:bg-slate-900">
                     {/* Pause/Resume - only during active play */}
                     {isActivePlay && (
                       <button
                         onClick={onTogglePause}
                         disabled={updatingGame}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50"
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-700"
                         type="button"
                       >
                         {isPaused ? (
@@ -213,7 +217,7 @@ export function GameHeader({
                         onCloseMenu();
                       }}
                       disabled={notificationPermission === 'unsupported'}
-                      className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-700"
                       type="button"
                     >
                       <svg
@@ -237,13 +241,13 @@ export function GameHeader({
                     </button>
 
                     {/* Stats Tracking Configuration */}
-                    <div className="border-t border-gray-100">
+                    <div className="border-t border-gray-100 dark:border-slate-800">
                       <button
                         onClick={() => {
                           setShowStatsModal(true);
                           onCloseMenu();
                         }}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-slate-300 dark:hover:bg-slate-700"
                         type="button"
                       >
                         <svg
@@ -265,11 +269,11 @@ export function GameHeader({
 
                     {/* Reopen Game - only for completed games */}
                     {status === GameStatus.Completed && (
-                      <div className="border-t border-gray-100">
+                      <div className="border-t border-gray-100 dark:border-slate-800">
                         {!showReopenConfirm ? (
                           <button
                             onClick={() => onShowReopenConfirm(true)}
-                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-blue-600 hover:bg-blue-50"
+                            className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/40"
                             type="button"
                           >
                             <svg
@@ -289,10 +293,10 @@ export function GameHeader({
                           </button>
                         ) : (
                           <div className="space-y-2 px-4 py-2">
-                            <p className="text-xs font-medium text-blue-600">
+                            <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
                               Reopen to add missed events?
                             </p>
-                            <p className="text-xs text-gray-500">
+                            <p className="text-xs text-gray-500 dark:text-slate-400">
                               Returns game to 2nd half status
                             </p>
                             <div className="flex gap-2">
@@ -306,7 +310,7 @@ export function GameHeader({
                               </button>
                               <button
                                 onClick={() => onShowReopenConfirm(false)}
-                                className="flex-1 rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300"
+                                className="flex-1 rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500"
                                 type="button"
                               >
                                 Cancel
@@ -321,7 +325,7 @@ export function GameHeader({
                     {!showResetConfirm ? (
                       <button
                         onClick={() => onShowResetConfirm(true)}
-                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/40"
                         type="button"
                       >
                         <svg
@@ -341,7 +345,7 @@ export function GameHeader({
                       </button>
                     ) : (
                       <div className="space-y-2 px-4 py-2">
-                        <p className="text-xs font-medium text-red-600">
+                        <p className="text-xs font-medium text-red-600 dark:text-red-400">
                           Reset to scheduled?
                         </p>
                         <label className="flex cursor-pointer items-center gap-2">
@@ -351,9 +355,9 @@ export function GameHeader({
                             onChange={(e) =>
                               onClearEventsChange(e.target.checked)
                             }
-                            className="h-3.5 w-3.5 rounded border-gray-300 text-red-600 focus:ring-red-500"
+                            className="h-3.5 w-3.5 rounded border-gray-300 text-red-600 focus:ring-red-500 dark:border-slate-600 dark:text-red-400"
                           />
-                          <span className="text-xs text-gray-600">
+                          <span className="text-xs text-gray-600 dark:text-slate-400">
                             Also clear all events
                           </span>
                         </label>
@@ -371,7 +375,7 @@ export function GameHeader({
                               onShowResetConfirm(false);
                               onClearEventsChange(false);
                             }}
-                            className="flex-1 rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300"
+                            className="flex-1 rounded bg-gray-200 px-2 py-1 text-xs font-medium text-gray-700 hover:bg-gray-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-500"
                             type="button"
                           >
                             Cancel
@@ -392,15 +396,15 @@ export function GameHeader({
         isOpen={showStatsModal}
         onBackdropClick={() => setShowStatsModal(false)}
       >
-        <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white shadow-2xl">
+        <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-xl bg-white shadow-2xl dark:bg-slate-900">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-            <h2 className="text-lg font-semibold text-gray-900">
+          <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-slate-700">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
               Stats Tracking
             </h2>
             <button
               onClick={() => setShowStatsModal(false)}
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-400"
               type="button"
               aria-label="Close"
             >
@@ -418,7 +422,7 @@ export function GameHeader({
           <div className="space-y-6 px-6 py-5">
             {/* Game Default */}
             <div>
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                 Game Default
               </h3>
               <StatsTrackingSelector
@@ -432,7 +436,7 @@ export function GameHeader({
             {/* Per-Team Overrides */}
             {onTeamStatsTrackingChange && (
               <div>
-                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-slate-400">
                   Per-Team Overrides
                 </h3>
                 <div className="space-y-4">
@@ -476,7 +480,7 @@ export function GameHeader({
           </div>
 
           {/* Footer */}
-          <div className="border-t border-gray-200 px-6 py-4">
+          <div className="border-t border-gray-200 px-6 py-4 dark:border-slate-700">
             <button
               onClick={() => setShowStatsModal(false)}
               className="w-full rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"

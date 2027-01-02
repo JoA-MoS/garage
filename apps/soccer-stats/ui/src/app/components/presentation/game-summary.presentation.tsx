@@ -205,18 +205,20 @@ export function GameSummaryPresentation({
     <div className="space-y-4">
       {/* Goals Timeline */}
       {hasGoals && (
-        <div className="rounded-lg border border-gray-200 bg-white p-4">
-          <h3 className="mb-4 text-lg font-semibold text-gray-800">Goals</h3>
+        <div className="rounded-lg border border-gray-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+          <h3 className="mb-4 text-lg font-semibold text-gray-800 dark:text-slate-200">
+            Goals
+          </h3>
           <div className="space-y-3">
             {timelineItems.map((item) => {
               if (item.type === 'halftime') {
                 return (
                   <div key="halftime" className="flex items-center gap-3 py-2">
-                    <div className="h-px flex-1 bg-gray-300" />
-                    <span className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                    <div className="h-px flex-1 bg-gray-300 dark:bg-slate-600" />
+                    <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-slate-400">
                       Halftime
                     </span>
-                    <div className="h-px flex-1 bg-gray-300" />
+                    <div className="h-px flex-1 bg-gray-300 dark:bg-slate-600" />
                   </div>
                 );
               }
@@ -224,7 +226,7 @@ export function GameSummaryPresentation({
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2"
+                  className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2 dark:bg-slate-950"
                 >
                   <span
                     className="rounded-full px-2 py-1 text-xs font-bold text-white"
@@ -236,16 +238,16 @@ export function GameSummaryPresentation({
                     ⚽
                   </span>
                   <div className="flex flex-col">
-                    <span className="font-medium text-gray-900">
+                    <span className="font-medium text-gray-900 dark:text-slate-100">
                       {item.scorerName}
                     </span>
                     {item.assistName && (
-                      <span className="text-xs text-gray-500">
+                      <span className="text-xs text-gray-500 dark:text-slate-400">
                         Assist: {item.assistName}
                       </span>
                     )}
                   </div>
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-gray-500 dark:text-slate-400">
                     ({item.teamName})
                   </span>
                 </div>
@@ -256,7 +258,7 @@ export function GameSummaryPresentation({
       )}
 
       {!hasGoals && (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center text-gray-500">
+        <div className="rounded-lg border border-gray-200 bg-gray-50 p-6 text-center text-gray-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-400">
           No goals scored
         </div>
       )}

@@ -81,13 +81,13 @@ export const GamesList = ({
   const getStatusBadgeClasses = (status: GameStatus) => {
     switch (status) {
       case 'SCHEDULED':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800';
       case 'COMPLETED':
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'bg-gray-100 dark:bg-slate-800 text-gray-800 dark:text-slate-200 border-gray-200 dark:border-slate-700';
       case 'CANCELLED':
-        return 'bg-red-100 text-red-800 border-red-200';
+        return 'bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800';
       default: // being played
-        return 'bg-green-100 text-green-800 border-green-200';
+        return 'bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-200 border-green-200 dark:border-green-800';
     }
   };
 
@@ -109,7 +109,9 @@ export const GamesList = ({
       <div className="space-y-4">
         <div className="py-8 text-center">
           <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600"></div>
-          <p className="text-lg text-gray-600">Loading games...</p>
+          <p className="text-lg text-gray-600 dark:text-slate-400">
+            Loading games...
+          </p>
         </div>
       </div>
     );
@@ -117,7 +119,7 @@ export const GamesList = ({
 
   if (error) {
     return (
-      <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+      <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
         <div className="flex items-center">
           <div className="flex-shrink-0">
             <svg
@@ -133,8 +135,12 @@ export const GamesList = ({
             </svg>
           </div>
           <div className="ml-3">
-            <p className="font-medium text-red-700">Error loading games</p>
-            <p className="mt-1 text-sm text-red-600">{error}</p>
+            <p className="font-medium text-red-700 dark:text-red-300">
+              Error loading games
+            </p>
+            <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
           </div>
         </div>
       </div>
@@ -145,7 +151,7 @@ export const GamesList = ({
     return (
       <div className="py-12 text-center">
         <svg
-          className="mx-auto mb-4 h-12 w-12 text-gray-400"
+          className="mx-auto mb-4 h-12 w-12 text-gray-400 dark:text-slate-500"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -157,10 +163,12 @@ export const GamesList = ({
             d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
           />
         </svg>
-        <h3 className="mb-2 text-lg font-medium text-gray-900">
+        <h3 className="mb-2 text-lg font-medium text-gray-900 dark:text-slate-100">
           No games found
         </h3>
-        <p className="text-gray-600">There are currently no games scheduled.</p>
+        <p className="text-gray-600 dark:text-slate-400">
+          There are currently no games scheduled.
+        </p>
       </div>
     );
   }
@@ -168,10 +176,10 @@ export const GamesList = ({
   return (
     <div className="space-y-4">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
+        <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl dark:text-slate-100">
           All Games
         </h1>
-        <div className="text-sm text-gray-600">
+        <div className="text-sm text-gray-600 dark:text-slate-400">
           {allGames.length} {allGames.length === 1 ? 'game' : 'games'}
         </div>
       </div>
@@ -187,13 +195,13 @@ export const GamesList = ({
             <div
               key={game.id}
               onClick={() => onGameClick(game.id)}
-              className="relative min-h-[120px] cursor-pointer space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-all duration-200 active:scale-95 active:bg-gray-50 sm:min-h-[140px] sm:space-y-4 sm:p-6 lg:hover:border-blue-300 lg:hover:shadow-md"
+              className="relative min-h-[120px] cursor-pointer space-y-3 rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-all duration-200 active:scale-95 active:bg-gray-50 sm:min-h-[140px] sm:space-y-4 sm:p-6 lg:hover:border-blue-300 lg:hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:active:bg-slate-800 dark:lg:hover:border-blue-700"
             >
               {deleteHandlers && (
                 <button
                   type="button"
                   aria-label={`Delete ${title}`}
-                  className="absolute right-3 top-3 rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="absolute right-3 top-3 rounded-full p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-500 dark:text-slate-500 dark:hover:bg-red-900/40 dark:hover:text-red-400"
                   onClick={(e) => {
                     e.stopPropagation();
                     deleteHandlers.onRequestDeleteGame(game.id);
@@ -205,7 +213,7 @@ export const GamesList = ({
 
               {/* Header with status badge */}
               <div className="flex items-start justify-between pr-8">
-                <h3 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl">
+                <h3 className="text-lg font-semibold leading-tight text-gray-900 sm:text-xl dark:text-slate-100">
                   {title}
                 </h3>
                 <span
@@ -218,21 +226,21 @@ export const GamesList = ({
               {/* Teams */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-gray-900 dark:text-slate-100">
                     {game.homeTeam.name}
                   </span>
                   {typeof game.homeScore === 'number' && (
-                    <span className="text-lg font-bold text-gray-900">
+                    <span className="text-lg font-bold text-gray-900 dark:text-slate-100">
                       {game.homeScore}
                     </span>
                   )}
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-gray-900">
+                  <span className="font-medium text-gray-900 dark:text-slate-100">
                     {game.awayTeam.name}
                   </span>
                   {typeof game.awayScore === 'number' && (
-                    <span className="text-lg font-bold text-gray-900">
+                    <span className="text-lg font-bold text-gray-900 dark:text-slate-100">
                       {game.awayScore}
                     </span>
                   )}
@@ -240,8 +248,8 @@ export const GamesList = ({
               </div>
 
               {/* Game details */}
-              <div className="border-t border-gray-100 pt-2">
-                <div className="flex flex-wrap gap-3 text-xs text-gray-600">
+              <div className="border-t border-gray-100 pt-2 dark:border-slate-800">
+                <div className="flex flex-wrap gap-3 text-xs text-gray-600 dark:text-slate-400">
                   <span className="flex items-center">
                     <svg
                       className="mr-1 h-3 w-3"
@@ -303,17 +311,17 @@ export const GamesList = ({
           aria-describedby={deleteDialogDescriptionId}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
         >
-          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl">
+          <div className="w-full max-w-md overflow-hidden rounded-lg bg-white shadow-2xl dark:bg-slate-900">
             <div className="px-6 py-5">
               <h3
                 id={deleteDialogTitleId}
-                className="text-lg font-semibold text-gray-900"
+                className="text-lg font-semibold text-gray-900 dark:text-slate-100"
               >
                 Delete this game?
               </h3>
               <p
                 id={deleteDialogDescriptionId}
-                className="mt-2 text-sm text-gray-600"
+                className="mt-2 text-sm text-gray-600 dark:text-slate-400"
               >
                 {getGameTitle(deleteConfirmGame)} won&apos;t be recoverable.
                 This can&apos;t be undone.
@@ -321,16 +329,16 @@ export const GamesList = ({
             </div>
 
             {deleteError && (
-              <div className="mx-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <div className="mx-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
                 {deleteError}
               </div>
             )}
 
-            <div className="mt-2 flex flex-col-reverse gap-3 border-t border-gray-200 px-6 py-5 sm:flex-row sm:justify-end">
+            <div className="mt-2 flex flex-col-reverse gap-3 border-t border-gray-200 px-6 py-5 sm:flex-row sm:justify-end dark:border-slate-700">
               <button
                 onClick={deleteHandlers.onCancelDeleteGame}
                 disabled={deleteLoading}
-                className="min-h-[44px] rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-[44px] rounded-lg border border-gray-300 px-4 py-2 font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>

@@ -42,7 +42,7 @@ export const NavigationPresentation = () => {
   };
 
   return (
-    <nav className="border-b bg-white shadow-sm">
+    <nav className="border-b bg-white shadow-sm dark:bg-slate-900">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 justify-between">
           {/* Logo and brand */}
@@ -53,7 +53,7 @@ export const NavigationPresentation = () => {
               onClick={closeMobileMenu}
             >
               <span className="text-2xl">⚽</span>
-              <span className="text-xl font-bold text-gray-900">
+              <span className="text-xl font-bold text-gray-900 dark:text-slate-100">
                 Soccer Stats
               </span>
             </Link>
@@ -68,8 +68,8 @@ export const NavigationPresentation = () => {
                   to={item.path}
                   className={`rounded-md px-3 py-2 text-sm font-medium transition-colors duration-200 ${
                     isActive(item.path)
-                      ? 'bg-blue-100 text-blue-700'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                      ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                   }`}
                 >
                   <span className="mr-1">{item.icon}</span>
@@ -85,7 +85,7 @@ export const NavigationPresentation = () => {
             <div className="hidden items-center space-x-4 md:flex">
               <WhenSignedOut>
                 <SignInButton>
-                  <button className="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900">
+                  <button className="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100">
                     Sign In
                   </button>
                 </SignInButton>
@@ -107,7 +107,7 @@ export const NavigationPresentation = () => {
               </WhenSignedIn>
               <WhenSignedOut>
                 <SignInButton>
-                  <button className="rounded-md p-2 text-sm font-medium text-gray-600 hover:text-gray-900">
+                  <button className="rounded-md p-2 text-sm font-medium text-gray-600 hover:text-gray-900 dark:text-slate-400 dark:hover:text-slate-100">
                     Sign In
                   </button>
                 </SignInButton>
@@ -117,7 +117,7 @@ export const NavigationPresentation = () => {
               <WhenSignedIn>
                 <button
                   onClick={toggleMobileMenu}
-                  className="min-h-[44px] min-w-[44px] rounded-md p-2 text-gray-600 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="min-h-[44px] min-w-[44px] rounded-md p-2 text-gray-600 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                   aria-label="Toggle navigation menu"
                   aria-expanded={isMobileMenuOpen}
                 >
@@ -152,7 +152,7 @@ export const NavigationPresentation = () => {
         {/* Mobile navigation menu */}
         <WhenSignedIn>
           {isMobileMenuOpen && (
-            <div className="border-t border-gray-200 py-4 md:hidden">
+            <div className="border-t border-gray-200 py-4 md:hidden dark:border-slate-700">
               <div className="space-y-1">
                 {navigationItems.map((item) => (
                   <Link
@@ -161,8 +161,8 @@ export const NavigationPresentation = () => {
                     onClick={closeMobileMenu}
                     className={`block min-h-[44px] px-4 py-3 text-base font-medium transition-colors duration-200 ${
                       isActive(item.path)
-                        ? 'border-l-4 border-blue-500 bg-blue-100 text-blue-700'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                        ? 'border-l-4 border-blue-500 bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'
+                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                     }`}
                   >
                     <span className="mr-2">{item.icon}</span>
@@ -173,7 +173,7 @@ export const NavigationPresentation = () => {
 
               {/* Mobile auth section */}
               <WhenSignedOut>
-                <div className="mt-4 space-y-2 border-t border-gray-200 pt-4">
+                <div className="mt-4 space-y-2 border-t border-gray-200 pt-4 dark:border-slate-700">
                   <SignUpButton>
                     <button className="min-h-[44px] w-full rounded-md bg-blue-600 px-4 py-3 text-base font-medium text-white hover:bg-blue-700">
                       Sign Up

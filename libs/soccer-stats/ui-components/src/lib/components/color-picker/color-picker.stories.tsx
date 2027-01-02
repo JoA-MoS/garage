@@ -60,7 +60,7 @@ const InteractiveColorPicker = () => {
         value={color}
         onChange={setColor}
       />
-      <div className="mt-4 text-sm text-gray-600">
+      <div className="mt-4 text-sm text-gray-600 dark:text-slate-400">
         Selected: <code className="font-mono">{color}</code>
       </div>
     </div>
@@ -81,7 +81,7 @@ const InteractiveTeamColorsPicker = () => {
   });
 
   return (
-    <div className="w-96 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="w-96 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <h3 className="mb-4 text-lg font-semibold">Team Colors</h3>
       <TeamColorsPicker
         homePrimaryColor={colors.homePrimary}
@@ -111,7 +111,7 @@ export const TeamColors: StoryObj<typeof TeamColorsPicker> = {
 
 export const TeamColorsDisabled: StoryObj<typeof TeamColorsPicker> = {
   render: () => (
-    <div className="w-96 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <div className="w-96 rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
       <h3 className="mb-4 text-lg font-semibold">Team Colors (Disabled)</h3>
       <TeamColorsPicker
         homePrimaryColor="#a50044"

@@ -86,13 +86,13 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
 
   return (
     <ModalPortal isOpen={isOpen}>
-      <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-hidden rounded-xl bg-white shadow-2xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-md overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-gray-200 bg-amber-50 px-6 py-4">
+        <div className="border-b border-gray-200 bg-amber-50 px-6 py-4 dark:border-slate-700 dark:bg-amber-950/40">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
               <svg
-                className="h-6 w-6 text-amber-600"
+                className="h-6 w-6 text-amber-600 dark:text-amber-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -106,10 +106,10 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
               </svg>
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-gray-900">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
                 Conflict Detected
               </h3>
-              <p className="text-sm text-amber-600">
+              <p className="text-sm text-amber-600 dark:text-amber-400">
                 Multiple {formatEventType(eventType).toLowerCase()}s recorded at{' '}
                 {period && `P${period} `}
                 {formatTime(periodSecond)}
@@ -120,7 +120,7 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
 
         {/* Content */}
         <div className="max-h-[50vh] overflow-y-auto px-6 py-4">
-          <p className="mb-4 text-sm text-gray-600">
+          <p className="mb-4 text-sm text-gray-600 dark:text-slate-400">
             Multiple users recorded a {formatEventType(eventType).toLowerCase()}{' '}
             at the same time with different players. Which one is correct?
           </p>
@@ -131,8 +131,8 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
                 key={event.eventId}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors ${
                   selectedEventId === event.eventId && !keepAll
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
+                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                 } ${keepAll ? 'opacity-50' : ''}`}
               >
                 <input
@@ -145,13 +145,13 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
                     setKeepAll(false);
                   }}
                   disabled={isResolving || keepAll}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 dark:text-blue-400"
                 />
                 <div className="flex-1">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-slate-100">
                     {event.playerName}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">
                     Recorded by: {event.recordedByUserName}
                   </div>
                 </div>
@@ -159,12 +159,12 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
             ))}
 
             {/* Keep All Option */}
-            <div className="mt-4 border-t border-gray-200 pt-4">
+            <div className="mt-4 border-t border-gray-200 pt-4 dark:border-slate-700">
               <label
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors ${
                   keepAll
-                    ? 'border-green-500 bg-green-50'
-                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                    ? 'border-green-500 bg-green-50 dark:bg-green-950/40'
+                    : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50 dark:border-slate-700 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                 }`}
               >
                 <input
@@ -177,13 +177,13 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
                     }
                   }}
                   disabled={isResolving}
-                  className="h-4 w-4 rounded text-green-600 focus:ring-green-500"
+                  className="h-4 w-4 rounded text-green-600 focus:ring-green-500 dark:text-green-400"
                 />
                 <div className="flex-1">
-                  <div className="font-medium text-gray-900">
+                  <div className="font-medium text-gray-900 dark:text-slate-100">
                     Both are correct
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-gray-500 dark:text-slate-400">
                     Keep all events (e.g., two separate goals at the same time)
                   </div>
                 </div>
@@ -193,11 +193,11 @@ export const ConflictResolutionModal = memo(function ConflictResolutionModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-slate-700 dark:bg-slate-950">
           <button
             onClick={onClose}
             disabled={isResolving}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
             type="button"
           >
             Dismiss

@@ -80,16 +80,16 @@ export const CreatePlayerModal = ({
 
   return (
     <ModalPortal isOpen={true} onBackdropClick={onClose}>
-      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl">
+      <div className="mx-4 max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white shadow-xl dark:bg-slate-900">
         {/* Header */}
-        <div className="border-b border-gray-200 px-6 py-4">
+        <div className="border-b border-gray-200 px-6 py-4 dark:border-slate-700">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-semibold text-gray-900">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-slate-100">
               Add New Player
             </h3>
             <button
               onClick={onClose}
-              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-slate-400"
               type="button"
             >
               <svg
@@ -112,7 +112,7 @@ export const CreatePlayerModal = ({
         {/* Form */}
         <form onSubmit={handleSubmit} className="p-6">
           {error && (
-            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">
+            <div className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
               {error}
             </div>
           )}
@@ -133,7 +133,7 @@ export const CreatePlayerModal = ({
               <div>
                 <label
                   htmlFor="firstName"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   First Name *
                 </label>
@@ -142,7 +142,7 @@ export const CreatePlayerModal = ({
                   type="text"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   placeholder="John"
                   required
                 />
@@ -150,7 +150,7 @@ export const CreatePlayerModal = ({
               <div>
                 <label
                   htmlFor="lastName"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Last Name *
                 </label>
@@ -159,7 +159,7 @@ export const CreatePlayerModal = ({
                   type="text"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   placeholder="Doe"
                   required
                 />
@@ -170,7 +170,7 @@ export const CreatePlayerModal = ({
             <div>
               <label
                 htmlFor="email"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Email
               </label>
@@ -179,7 +179,7 @@ export const CreatePlayerModal = ({
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 placeholder="john.doe@example.com (optional)"
               />
             </div>
@@ -188,7 +188,7 @@ export const CreatePlayerModal = ({
             <div>
               <label
                 htmlFor="phone"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Phone
               </label>
@@ -197,7 +197,7 @@ export const CreatePlayerModal = ({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 placeholder="(555) 123-4567"
               />
             </div>
@@ -206,7 +206,7 @@ export const CreatePlayerModal = ({
             <div>
               <label
                 htmlFor="dateOfBirth"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
               >
                 Date of Birth
               </label>
@@ -215,7 +215,7 @@ export const CreatePlayerModal = ({
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
               />
             </div>
 
@@ -224,7 +224,7 @@ export const CreatePlayerModal = ({
               <div>
                 <label
                   htmlFor="jerseyNumber"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Jersey Number *
                 </label>
@@ -235,7 +235,7 @@ export const CreatePlayerModal = ({
                   max="99"
                   value={jerseyNumber}
                   onChange={(e) => setJerseyNumber(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                   placeholder="10"
                   required
                 />
@@ -243,7 +243,7 @@ export const CreatePlayerModal = ({
               <div>
                 <label
                   htmlFor="primaryPosition"
-                  className="mb-1 block text-sm font-medium text-gray-700"
+                  className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-300"
                 >
                   Position
                 </label>
@@ -251,7 +251,7 @@ export const CreatePlayerModal = ({
                   id="primaryPosition"
                   value={primaryPosition}
                   onChange={(e) => setPrimaryPosition(e.target.value)}
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 dark:border-slate-600"
                 >
                   {SOCCER_POSITIONS.map((pos) => (
                     <option key={pos} value={pos}>
@@ -268,7 +268,7 @@ export const CreatePlayerModal = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
               disabled={loading}
             >
               Cancel

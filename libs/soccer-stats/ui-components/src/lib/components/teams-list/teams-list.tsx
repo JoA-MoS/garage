@@ -13,20 +13,20 @@ export interface TeamsListProps {
 }
 
 const TeamCardSkeleton = () => (
-  <div className="animate-pulse rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+  <div className="animate-pulse rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-900">
     <div className="mb-4 flex items-center space-x-3">
-      <div className="h-12 w-12 rounded-full bg-gray-200" />
+      <div className="h-12 w-12 rounded-full bg-gray-200 dark:bg-slate-700" />
       <div className="flex-1">
-        <div className="mb-2 h-5 w-3/4 rounded bg-gray-200" />
-        <div className="h-4 w-1/2 rounded bg-gray-200" />
+        <div className="mb-2 h-5 w-3/4 rounded bg-gray-200 dark:bg-slate-700" />
+        <div className="h-4 w-1/2 rounded bg-gray-200 dark:bg-slate-700" />
       </div>
     </div>
     <div className="flex items-center justify-between">
       <div className="flex space-x-2">
-        <div className="h-4 w-4 rounded-full bg-gray-200" />
-        <div className="h-4 w-4 rounded-full bg-gray-200" />
+        <div className="h-4 w-4 rounded-full bg-gray-200 dark:bg-slate-700" />
+        <div className="h-4 w-4 rounded-full bg-gray-200 dark:bg-slate-700" />
       </div>
-      <div className="h-3 w-20 rounded bg-gray-200" />
+      <div className="h-3 w-20 rounded bg-gray-200 dark:bg-slate-700" />
     </div>
   </div>
 );
@@ -40,7 +40,7 @@ export const TeamsList = ({
   renderTeamLink,
 }: TeamsListProps) => {
   const defaultRenderLink = (_team: UITeam, children: ReactNode) => (
-    <span className="text-lg font-semibold text-gray-900 transition-colors hover:text-blue-600">
+    <span className="text-lg font-semibold text-gray-900 transition-colors hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400">
       {children}
     </span>
   );
@@ -50,7 +50,9 @@ export const TeamsList = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-gray-900">Teams</h1>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-slate-100">
+          Teams
+        </h1>
         <button
           onClick={onCreateTeam}
           className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700"
@@ -60,7 +62,7 @@ export const TeamsList = ({
       </div>
 
       {error ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-center dark:border-red-800 dark:bg-red-950/40">
           <div className="mx-auto max-w-md">
             <svg
               className="mx-auto h-12 w-12 text-red-400"
@@ -75,10 +77,12 @@ export const TeamsList = ({
                 d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
               />
             </svg>
-            <h2 className="mt-4 text-lg font-semibold text-red-800">
+            <h2 className="mt-4 text-lg font-semibold text-red-800 dark:text-red-200">
               Unable to load teams
             </h2>
-            <p className="mt-2 text-sm text-red-600">{error}</p>
+            <p className="mt-2 text-sm text-red-600 dark:text-red-400">
+              {error}
+            </p>
             <button
               onClick={() => window.location.reload()}
               className="mt-4 rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
@@ -94,50 +98,54 @@ export const TeamsList = ({
           <TeamCardSkeleton />
         </div>
       ) : teams.length === 0 ? (
-        <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm">
+        <div className="rounded-lg border border-gray-200 bg-white p-8 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <div className="mx-auto max-w-md">
-            <h2 className="mb-3 text-xl font-semibold text-gray-900">
+            <h2 className="mb-3 text-xl font-semibold text-gray-900 dark:text-slate-100">
               Get started with your first team
             </h2>
-            <p className="mb-6 text-gray-600">
+            <p className="mb-6 text-gray-600 dark:text-slate-400">
               Follow these simple steps to set up your team and start tracking
               games:
             </p>
 
             <div className="mb-6 space-y-4 text-left">
               <div className="flex items-start space-x-3">
-                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600">
+                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
                   1
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">Create your team</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="font-medium text-gray-900 dark:text-slate-100">
+                    Create your team
+                  </p>
+                  <p className="text-sm text-gray-600 dark:text-slate-400">
                     Set up basic team information like name and colors
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600">
+                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
                   2
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">
+                  <p className="font-medium text-gray-900 dark:text-slate-100">
                     Configure formation
                   </p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-gray-600 dark:text-slate-400">
                     Choose your preferred formation and position setup
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start space-x-3">
-                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600">
+                <div className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-medium text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
                   3
                 </div>
                 <div>
-                  <p className="font-medium text-gray-900">Add players</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="font-medium text-gray-900 dark:text-slate-100">
+                    Add players
+                  </p>
+                  <p className="text-sm text-gray-600 dark:text-slate-400">
                     Add your roster and assign positions
                   </p>
                 </div>
@@ -157,7 +165,7 @@ export const TeamsList = ({
           {teams.map((team) => (
             <div
               key={team.id}
-              className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
+              className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
             >
               <div className="mb-4 flex items-center space-x-3">
                 <div
@@ -172,11 +180,11 @@ export const TeamsList = ({
                 <div className="flex-1">
                   {renderLink(
                     team,
-                    <span className="text-lg font-semibold text-gray-900 transition-colors hover:text-blue-600">
+                    <span className="text-lg font-semibold text-gray-900 transition-colors hover:text-blue-600 dark:text-slate-100 dark:hover:text-blue-400">
                       {team.name}
                     </span>,
                   )}
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-gray-600 dark:text-slate-400">
                     {team.playerCount
                       ? `${team.playerCount} players`
                       : 'No players yet'}
@@ -185,7 +193,7 @@ export const TeamsList = ({
                 <div className="flex space-x-2">
                   <button
                     onClick={() => onEditTeam(team.id)}
-                    className="rounded-md p-2 text-gray-400 transition-colors hover:bg-green-50 hover:text-green-600"
+                    className="rounded-md p-2 text-gray-400 transition-colors hover:bg-green-50 hover:text-green-600 dark:text-slate-500 dark:hover:bg-green-900/40 dark:hover:text-green-400"
                     title="Edit team"
                   >
                     <svg
@@ -208,7 +216,7 @@ export const TeamsList = ({
               <div className="flex items-center justify-between">
                 <div className="flex space-x-2">
                   <div
-                    className="h-4 w-4 rounded-full border border-gray-300"
+                    className="h-4 w-4 rounded-full border border-gray-300 dark:border-slate-600"
                     style={{
                       backgroundColor:
                         team.homePrimaryColor || team.primaryColor || '#e5e7eb',
@@ -216,7 +224,7 @@ export const TeamsList = ({
                     title="Primary Color"
                   />
                   <div
-                    className="h-4 w-4 rounded-full border border-gray-300"
+                    className="h-4 w-4 rounded-full border border-gray-300 dark:border-slate-600"
                     style={{
                       backgroundColor:
                         team.homeSecondaryColor ||
@@ -226,7 +234,7 @@ export const TeamsList = ({
                     title="Secondary Color"
                   />
                 </div>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-gray-500 dark:text-slate-400">
                   {team.createdAt
                     ? new Date(team.createdAt).toLocaleDateString()
                     : ''}

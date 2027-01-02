@@ -116,7 +116,7 @@ function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
               ? `Click this point: ${meanings[now.asked]}`
               : 'That was the last point. Choose one below to change it.'}
           </p>
-          <p className="max-w-prose text-sm text-gray-600">
+          <p className="max-w-prose text-sm text-gray-600 dark:text-slate-400">
             {help} Arrow keys move the last point.
           </p>
           <div className="flex gap-2">
@@ -159,8 +159,8 @@ function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
               onClick={() => setNow({ ...now, asked: name })}
               className={`min-h-11 min-w-11 rounded border px-2 py-1 ${
                 name === now.asked
-                  ? 'border-yellow-500 bg-yellow-50'
-                  : 'border-gray-300 bg-white'
+                  ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40'
+                  : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
               }`}
             >
               {meanings[name]} ({i + 1}){' '}
@@ -172,7 +172,9 @@ function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
         ))}
       </ol>
 
-      {problem && <p className="text-sm text-red-700">{problem}</p>}
+      {problem && (
+        <p className="text-sm text-red-700 dark:text-red-300">{problem}</p>
+      )}
       {!isSent && (
         <Button
           look="main"

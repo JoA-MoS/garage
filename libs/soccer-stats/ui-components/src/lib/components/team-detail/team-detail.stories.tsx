@@ -79,11 +79,16 @@ const sampleOwner: TeamOwner = {
 
 // Sample slot content
 const PlayersSlot = () => (
-  <div className="rounded-lg bg-gray-50 p-6 text-center">
-    <p className="text-gray-600">Players component would be rendered here</p>
+  <div className="rounded-lg bg-gray-50 p-6 text-center dark:bg-slate-950">
+    <p className="text-gray-600 dark:text-slate-400">
+      Players component would be rendered here
+    </p>
     <div className="mt-4 grid grid-cols-3 gap-4">
       {['Player 1', 'Player 2', 'Player 3'].map((name) => (
-        <div key={name} className="rounded bg-white p-3 shadow">
+        <div
+          key={name}
+          className="rounded bg-white p-3 shadow dark:bg-slate-900"
+        >
           {name}
         </div>
       ))}
@@ -92,12 +97,17 @@ const PlayersSlot = () => (
 );
 
 const GamesSlot = () => (
-  <div className="rounded-lg bg-gray-50 p-6 text-center">
-    <p className="text-gray-600">Games component would be rendered here</p>
+  <div className="rounded-lg bg-gray-50 p-6 text-center dark:bg-slate-950">
+    <p className="text-gray-600 dark:text-slate-400">
+      Games component would be rendered here
+    </p>
     <div className="mt-4 space-y-2">
       {['Game 1: Won 3-1', 'Game 2: Draw 2-2', 'Game 3: Won 2-0'].map(
         (game) => (
-          <div key={game} className="rounded bg-white p-3 shadow">
+          <div
+            key={game}
+            className="rounded bg-white p-3 shadow dark:bg-slate-900"
+          >
             {game}
           </div>
         ),
@@ -107,26 +117,36 @@ const GamesSlot = () => (
 );
 
 const StatsSlot = () => (
-  <div className="rounded-lg bg-blue-50 p-6 text-center">
-    <p className="text-blue-600">
+  <div className="rounded-lg bg-blue-50 p-6 text-center dark:bg-blue-950/40">
+    <p className="text-blue-600 dark:text-blue-400">
       Custom stats component would be rendered here
     </p>
     <div className="mt-4 grid grid-cols-4 gap-4">
-      <div className="rounded bg-white p-3 shadow">
-        <div className="text-2xl font-bold text-blue-600">12</div>
-        <div className="text-sm text-gray-600">Wins</div>
+      <div className="rounded bg-white p-3 shadow dark:bg-slate-900">
+        <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+          12
+        </div>
+        <div className="text-sm text-gray-600 dark:text-slate-400">Wins</div>
       </div>
-      <div className="rounded bg-white p-3 shadow">
-        <div className="text-2xl font-bold text-yellow-600">3</div>
-        <div className="text-sm text-gray-600">Draws</div>
+      <div className="rounded bg-white p-3 shadow dark:bg-slate-900">
+        <div className="text-2xl font-bold text-yellow-600 dark:text-yellow-400">
+          3
+        </div>
+        <div className="text-sm text-gray-600 dark:text-slate-400">Draws</div>
       </div>
-      <div className="rounded bg-white p-3 shadow">
-        <div className="text-2xl font-bold text-red-600">2</div>
-        <div className="text-sm text-gray-600">Losses</div>
+      <div className="rounded bg-white p-3 shadow dark:bg-slate-900">
+        <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+          2
+        </div>
+        <div className="text-sm text-gray-600 dark:text-slate-400">Losses</div>
       </div>
-      <div className="rounded bg-white p-3 shadow">
-        <div className="text-2xl font-bold text-green-600">71%</div>
-        <div className="text-sm text-gray-600">Win Rate</div>
+      <div className="rounded bg-white p-3 shadow dark:bg-slate-900">
+        <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+          71%
+        </div>
+        <div className="text-sm text-gray-600 dark:text-slate-400">
+          Win Rate
+        </div>
       </div>
     </div>
   </div>
@@ -256,12 +276,12 @@ export const NewTeamNoPlayers: Story = {
     activeTab: 'overview',
     isLoading: false,
     playersComponent: (
-      <div className="py-8 text-center text-gray-500">
+      <div className="py-8 text-center text-gray-500 dark:text-slate-400">
         No players yet. Add your first player!
       </div>
     ),
     gamesComponent: (
-      <div className="py-8 text-center text-gray-500">
+      <div className="py-8 text-center text-gray-500 dark:text-slate-400">
         No games scheduled yet.
       </div>
     ),

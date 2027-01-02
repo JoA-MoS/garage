@@ -10,9 +10,11 @@ export const EditTeamPage = () => {
 
   if (!teamId) {
     return (
-      <div className="max-w-2xl mx-auto p-6">
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <p className="text-red-800">Error: No team ID provided</p>
+      <div className="mx-auto max-w-2xl p-6">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-950/40">
+          <p className="text-red-800 dark:text-red-200">
+            Error: No team ID provided
+          </p>
         </div>
       </div>
     );

@@ -16,7 +16,7 @@ export function Picture({
       <img
         src={steady}
         alt={name}
-        className="w-full rounded border border-gray-200"
+        className="w-full rounded border border-gray-200 dark:border-slate-700"
       />
     </a>
   );

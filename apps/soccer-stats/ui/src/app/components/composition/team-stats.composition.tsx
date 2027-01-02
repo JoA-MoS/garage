@@ -60,7 +60,9 @@ export const TeamStatsComposition = ({ teamId }: TeamStatsCompositionProps) => {
   if (!teamId) {
     return (
       <div className="p-4 sm:p-6 md:p-8">
-        <div className="text-red-600">Error: No team ID provided</div>
+        <div className="text-red-600 dark:text-red-400">
+          Error: No team ID provided
+        </div>
       </div>
     );
   }
@@ -75,7 +77,7 @@ export const TeamStatsComposition = ({ teamId }: TeamStatsCompositionProps) => {
 
   if (error && !data) {
     return (
-      <div className="p-4 text-center text-red-600 sm:p-6 md:p-8">
+      <div className="p-4 text-center text-red-600 sm:p-6 md:p-8 dark:text-red-400">
         <div className="text-lg font-semibold sm:text-xl">
           Error loading statistics
         </div>

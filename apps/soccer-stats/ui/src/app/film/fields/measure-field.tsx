@@ -145,7 +145,7 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
             autoComplete="off"
             placeholder="Street and town"
             onChange={({ target }) => setText(target.value)}
-            className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-2 py-1"
+            className="min-h-11 w-80 max-w-full rounded border border-gray-300 px-2 py-1 dark:border-slate-600"
           />
         </label>
         <Button type="submit" look={centre ? 'plain' : 'main'}>
@@ -153,7 +153,7 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
         </Button>
       </form>
       {isLooking && (
-        <p role="status" className="text-gray-500">
+        <p role="status" className="text-gray-500 dark:text-slate-400">
           Looking for the address…
         </p>
       )}
@@ -199,7 +199,11 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
                   : `Click two points on ${WORDS[asked]}, far apart.`}
           </p>
           <NoMap onFailed={() => setHasNoPhoto(true)}>
-            <Suspense fallback={<p className="text-gray-500">Loading…</p>}>
+            <Suspense
+              fallback={
+                <p className="text-gray-500 dark:text-slate-400">Loading…</p>
+              }
+            >
               <SatelliteMap
                 esriKey={esriKey}
                 centre={centre}
@@ -236,13 +240,13 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
                       onClick={() => setNow({ ...now, asked: target })}
                       className={`min-h-11 rounded border px-3 py-1 ${
                         target === asked
-                          ? 'border-yellow-500 bg-yellow-50'
-                          : 'border-gray-300 bg-white'
+                          ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40'
+                          : 'border-gray-300 bg-white dark:border-slate-600 dark:bg-slate-900'
                       }`}
                     >
                       <span
                         aria-hidden
-                        className="mr-1 inline-block h-3 w-3 rounded-full border border-gray-400"
+                        className="mr-1 inline-block h-3 w-3 rounded-full border border-gray-400 dark:border-slate-500"
                         style={{ background: COLORS[target] }}
                       />
                       {WORDS[target]}
@@ -293,12 +297,19 @@ export function MeasureField({ esriKey, players, onUse, onType }: Props) {
                 {[...problems, unusual].map(
                   (words) =>
                     words && (
-                      <p key={words} className="text-sm text-amber-800">
+                      <p
+                        key={words}
+                        className="text-sm text-amber-800 dark:text-amber-200"
+                      >
                         {words}
                       </p>
                     ),
                 )}
-                {refused && <p className="text-sm text-red-700">{refused}</p>}
+                {refused && (
+                  <p className="text-sm text-red-700 dark:text-red-300">
+                    {refused}
+                  </p>
+                )}
               </div>
             </>
           )}
