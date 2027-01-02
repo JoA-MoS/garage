@@ -1,5 +1,25 @@
 # Soccer Stats UI
 
+### Dark Mode
+
+Tailwind `darkMode: 'selector'`: every `dark:` class applies when `<html>` has `.dark`. The user picks System, Light or Dark in Settings (`src/app/theme/theme.ts`, kept in `localStorage.theme` on the device); the inline script in `index.html` applies it before first paint, with the same rule.
+
+**Give every new color class its `dark:` partner**, with these pairs:
+
+| Light                                | Dark                                        |
+| ------------------------------------ | ------------------------------------------- |
+| `bg-white` / `bg-gray-50` (page)     | `dark:bg-slate-900` / `dark:bg-slate-950`   |
+| `bg-gray-100` / `200` / `300`        | `dark:bg-slate-800` / `700` / `600`         |
+| `hover:bg-gray-50` / `100`           | `dark:hover:bg-slate-800` / `700` (lighter) |
+| `text-gray-900` / `800` / `700`      | `dark:text-slate-100` / `200` / `300`       |
+| `text-gray-600` / `500` / `400`      | `dark:text-slate-400` / `400` / `500`       |
+| `border-gray-100`/`200` / `300`      | `dark:border-slate-800`/`700` / `600`       |
+| `bg-red-50` / `100` (tints, any hue) | `dark:bg-red-950/40` / `dark:bg-red-900/40` |
+| `text-red-800` / `700` / `600`       | `dark:text-red-200` / `300` / `400`         |
+| `border-red-200` / `300`             | `dark:border-red-800` / `700`               |
+
+Leave alone: solid colors (`bg-blue-600 text-white`, the green field) and text on them, and already-dark surfaces (`bg-gray-800`). `styles.css` dims bare `border`/`divide-y` and gives unstyled inputs a slate fill. Clerk's own UI takes colors from `appearance` in `main.tsx`.
+
 ### GraphQL Code Generation
 
 The soccer-stats projects use GraphQL Code Generator to create TypeScript types from the GraphQL schema:
