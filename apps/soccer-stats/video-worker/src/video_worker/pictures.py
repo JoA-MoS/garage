@@ -207,7 +207,7 @@ DRAWERS: dict[str, Callable[[Source], Iterable[np.ndarray]]] = {
     "ball_path": _ball_map,
 }
 # The first three have pictures among their outputs, and the groups show what the colours are
-WITHOUT = {"panorama", "field", "groups", "colours", "viewer"}
+WITHOUT = {"panorama", "field", "groups", "colours", "replay"}
 
 
 class Drawing:

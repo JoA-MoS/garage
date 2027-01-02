@@ -39,7 +39,7 @@ FILM_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tif
 # What the pipeline writes and no suffix above covers. A test compares this with its steps.
 OUTPUT_NAMES = {
     *("video.json", "panorama.jpg", "panorama.json", "overlay.png", "fit.json", "check.jpg"),
-    *("line_colour.json", "groups.json", "groups.jpg", "halves.json"),
+    *("line_colour.json", "groups.json", "groups.jpg", "halves.json", "replay.json"),
     *("done.json", "error.txt", "question.json"),
 }
 # Of those, the names other apps use too. No picture is among them, and a game's own data is
@@ -53,6 +53,8 @@ GAME_KEYS = re.compile(rb'"(?:game_id|b_src)"\s*:')
 # The JSON Schema of the settings names a game's keys and holds no game. It passes only with content
 # that somebody has read: SHA-256 of the bytes in git. Before adding one, read the whole file and see
 # that it is blank. Keep the older ones, for `--commits` looks at every commit of a range.
+# What the step `replay` names after a number or a clip
+TRACKING = re.compile(r"window-.*\.json\.gz|clip-.*\.json")
 SETTINGS_SCHEMA = "apps/soccer-stats/video-api/settings.schema.json"
 ACCEPTED_SCHEMAS = {
     "98a89e48e07dfbb3df83a8f8545a8078ea15b35e1bcedece440b844a3ef00518",
@@ -71,7 +73,7 @@ def blocked_paths(paths: list[str]) -> list[str]:
         if name in COMMON_NAMES and path.startswith(("apps/", "libs/")) and not film:
             return False
         suffix = PurePosixPath(name).suffix
-        if suffix in BLOCKED_SUFFIXES or name in OUTPUT_NAMES:
+        if suffix in BLOCKED_SUFFIXES or name in OUTPUT_NAMES or TRACKING.fullmatch(name):
             return True
         if film and suffix in FILM_SUFFIXES:
             return True

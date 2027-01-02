@@ -1,5 +1,6 @@
-"""The step that writes the files of the player page, and the pipeline as a whole."""
+"""The step that writes what Replay shows, and the pipeline as a whole."""
 
+import gzip
 import hashlib
 import json
 from dataclasses import replace
@@ -12,12 +13,13 @@ from fakes import go, settings, step
 from film_core import scoring
 from film_core.camera import Camera
 from film_core.schema import BALL_PATH, COLOURS, TRACKS
-from video_worker.pipeline import PIPELINE, VIEWER
+from video_worker.pipeline import PIPELINE, REPLAY
 from video_worker.steps import State, manifest
 
 DOWN = np.array([[1.0, 0, 0], [0, -1, 0], [0, 0, -1]])  # a camera 40 m above the centre spot
 FIELD = {"length_m": 70, "width_m": 50, "snap_lines": []}
 SECONDS = 10
+WHOLE = {"replay.json", "window-0000.json.gz", "people.parquet"}
 
 
 def clip(id, start_s=1.0, length_s=2.0):
@@ -39,8 +41,8 @@ def tracks():
     )[list(TRACKS)].astype(TRACKS)  # fmt: skip
 
 
-def before(warned=()):
-    """Stands for every earlier step; those the viewer does not read write a line of text."""
+def before_steps(warned=()):
+    """Stands for every earlier step; those Replay does not read write a line of text."""
     people = tracks()
     seen = people[people.frame % 10 == 0]
     colours = seen.reindex(columns=list(COLOURS), fill_value=0).assign(L=136.0, a=208.0, b=195.0)
@@ -66,20 +68,20 @@ def before(warned=()):
 
         return step(real.id, real.needs, run, outputs=real.outputs, label=real.label)
 
-    return [fake(real) for real in PIPELINE if real is not VIEWER]
+    return [fake(real) for real in PIPELINE if real is not REPLAY]
 
 
 def view(storage, using, warned=()):
-    result, seen = go([*before(warned), VIEWER], storage, using)
-    assert result.states["viewer"] in (State.DONE, State.REUSED), result.errors
+    result, seen = go([*before_steps(warned), REPLAY], storage, using)
+    assert result.states["replay"] in (State.DONE, State.REUSED), result.errors
     return result, seen
 
 
 def test_one_file_for_each_clip_and_the_boxes_of_the_whole_game(storage):
     using = settings(field=FIELD, clips=[clip("first"), clip("goal-1", 5)])
     result, seen = view(storage, using)
-    assert set(result.records["viewer"].outputs) == {"first.json", "goal-1.json", "people.parquet"}
-    first = json.loads(storage.path("viewer/first.json").read_text())
+    assert set(result.records["replay"].outputs) == WHOLE | {"clip-first.json", "clip-goal-1.json"}
+    first = json.loads(storage.path("replay/clip-first.json").read_text())
     assert (first["t0"], first["n"], len(first["frames"])) == (1, 60, 60)
     assert first["teams"] == {"us": "Zebras", "them": "Yaks"}
     assert [p[:4] for p in first["frames"][0]["p"]] == [[0, 1, 0, 25], [3, 1, 1, 0], [6, 1, 4, 0]]
@@ -87,20 +89,20 @@ def test_one_file_for_each_clip_and_the_boxes_of_the_whole_game(storage):
     assert [f["b_src"] for f in first["frames"][:3]] == ["det", "interp", None]
     np.testing.assert_allclose(first["colors_rgb"]["us"], [255, 0, 0], atol=6)
     assert not any(np.isnan(value) for value in scoring.score(first).values())
-    boxes = pd.read_parquet(storage.path("viewer/people.parquet"))
+    boxes = pd.read_parquet(storage.path("replay/people.parquet"))
     assert list(boxes) == ["frame", "x1", "y1", "x2", "y2", "role", "num"]
     assert len(boxes) == len(tracks())
     truth = boxes[boxes.frame == 200].reset_index(drop=True)
     accuracy = scoring.role_accuracy(boxes, truth)
     assert (accuracy["role_pct"], accuracy["num_pct"]) == (100, 100)
-    assert any(e.step == "viewer" and e.progress for e in seen.events)
+    assert any(e.step == "replay" and e.progress for e in seen.events)
 
 
 def test_what_earlier_steps_warned_of_reaches_every_file(storage):
     using = settings(field=FIELD, clips=[clip("first"), clip("second")])
     view(storage, using, {"camera": ["Look at minute 3."], "ball": ["Slow.", "Late."]})
     for name in ("first", "second"):
-        found = json.loads(storage.path(f"viewer/{name}.json").read_text())["warnings"]
+        found = json.loads(storage.path(f"replay/clip-{name}.json").read_text())["warnings"]
         assert {"step": "Follow the camera", "text": "Look at minute 3."} in found
         assert [w["text"] for w in found if w["step"] == "Look for the ball"] == ["Slow.", "Late."]
         assert len(found) == 3
@@ -109,27 +111,67 @@ def test_what_earlier_steps_warned_of_reaches_every_file(storage):
 def test_another_warning_with_the_same_result_makes_the_files_again(storage):
     using = settings(field=FIELD, clips=[clip("first")])
     view(storage, using, {"camera": ["Look at minute 3."]})
-    result, _ = go([*before({"camera": ["Look at minute 4."]}), VIEWER], storage, using,
+    result, _ = go([*before_steps({"camera": ["Look at minute 4."]}), REPLAY], storage, using,
                    force=["camera"])  # fmt: skip
     assert result.states["tracks"] == State.REUSED
-    assert result.states["viewer"] == State.DONE
-    [found] = json.loads(storage.path("viewer/first.json").read_text())["warnings"]
+    assert result.states["replay"] == State.DONE
+    [found] = json.loads(storage.path("replay/clip-first.json").read_text())["warnings"]
     assert found["text"] == "Look at minute 4."
 
 
-def test_without_clips_there_are_only_the_boxes_and_a_warning(storage):
+def info_of(storage):
+    return json.loads(storage.path("replay/replay.json").read_text())
+
+
+def window_of(storage, index):
+    return json.loads(
+        gzip.decompress(storage.path(f"replay/window-{index:04}.json.gz").read_bytes())
+    )
+
+
+def test_the_whole_game_is_there_without_any_clip(storage):
     result, _ = view(storage, settings(field=FIELD))
-    assert set(result.records["viewer"].outputs) == {"people.parquet"}
-    [warning] = result.records["viewer"].warnings
-    assert "no clips" in warning
+    assert set(result.records["replay"].outputs) == WHOLE
+    assert result.records["replay"].warnings == []
+    info, window = info_of(storage), window_of(storage, 0)
+    assert (info["n"], info["windows"], info["teams"]["us"]) == (SECONDS * 30, 1, "Zebras")
+    assert (window["made"], window["index"]) == (info["made"], 0)
+    assert len(window["frames"]) == SECONDS * 30
+    assert [p[:4] for p in window["frames"][0]["p"]] == [[0, 1, 0, 25], [3, 1, 1, 0], [6, 1, 4, 0]]
+
+
+def test_a_longer_game_comes_in_windows_of_30_seconds(storage, monkeypatch):
+    monkeypatch.setitem(globals(), "SECONDS", 65)
+    _, seen = view(storage, settings(field=FIELD, clips=[clip("middle", 29, 3)]))
+    windows = [window_of(storage, index) for index in range(3)]
+    assert [len(window["frames"]) for window in windows] == [900, 900, 150]
+    assert {window["made"] for window in windows} == {info_of(storage)["made"]}
+    frames = [frame for window in windows for frame in window["frames"]]
+    middle = json.loads(storage.path("replay/clip-middle.json").read_text())["frames"]
+    assert frames[870:960] == middle
+    told = [e.progress.done for e in seen.events if e.step == "replay" and e.progress]
+    assert len(set(told)) >= 3
+
+
+def test_each_making_can_be_told_from_another(storage):
+    view(storage, settings(field=FIELD))
+    before = info_of(storage)["made"]
+    go([*before_steps(), REPLAY], storage, settings(field=FIELD), force=["replay"])
+    assert info_of(storage)["made"] != before
+
+
+def test_a_clip_may_have_any_name(storage):
+    view(storage, settings(field=FIELD, clips=[clip("replay")]))
+    assert info_of(storage)["n"] == SECONDS * 30
+    assert json.loads(storage.path("replay/clip-replay.json").read_text())["n"] == 60
 
 
 def test_clips_past_the_end_are_cut_or_left_out_and_told_without_their_name(storage):
     using = settings(field=FIELD, clips=[clip("in"), clip("over", 7, 30), clip("late", 11)])
     result, _ = view(storage, using)
-    assert set(result.records["viewer"].outputs) == {"in.json", "over.json", "people.parquet"}
-    assert json.loads(storage.path("viewer/over.json").read_text())["n"] == 90
-    over, late = result.records["viewer"].warnings
+    assert set(result.records["replay"].outputs) == WHOLE | {"clip-in.json", "clip-over.json"}
+    assert json.loads(storage.path("replay/clip-over.json").read_text())["n"] == 90
+    over, late = result.records["replay"].warnings
     assert "Clip 2" in over and "Clip 3" in late
     assert "over" not in over and "Goal" not in over + late
 
@@ -149,7 +191,7 @@ ORDER = [
     "score_numbers",
     "tracks",
     "ball_path",
-    "viewer",
+    "replay",
 ]
 
 
@@ -187,8 +229,18 @@ def test_another_meaning_for_a_group_keeps_all_the_slow_work(storage):
     states = go(digest_steps(), storage, settings(groups=groups))[0].states
     again = {name for name, state in states.items() if state == State.DONE}
     assert again == {
-        "groups", "teams", "halves", "score_numbers", "tracks", "ball_path", "viewer",
+        "groups", "teams", "halves", "score_numbers", "tracks", "ball_path", "replay",
     }  # fmt: skip
+
+
+def test_a_film_processed_before_replay_needs_only_the_last_step(storage):
+    """Its last step had another name and wrote other files."""
+    *earlier, last = digest_steps()
+    old = replace(last, id="viewer", outputs=("people.parquet", "*.json"))
+    go([*earlier, old], storage)
+    states = go([*earlier, last], storage)[0].states
+    assert states.pop("replay") == State.DONE
+    assert set(states.values()) == {State.REUSED}
 
 
 @pytest.mark.parametrize("changed", [{"us": {"display_name": "Lynxes"}}, {"clips": [clip("x")]}])
@@ -196,4 +248,4 @@ def test_a_name_or_a_clip_changes_only_the_last_step_or_the_numbers(storage, cha
     go(digest_steps(), storage)
     states = go(digest_steps(), storage, settings(**changed))[0].states
     again = {name for name, state in states.items() if state == State.DONE}
-    assert "viewer" in again and not again & {"groups", "halves", "read_numbers", "ball"}
+    assert "replay" in again and not again & {"groups", "halves", "read_numbers", "ball"}
