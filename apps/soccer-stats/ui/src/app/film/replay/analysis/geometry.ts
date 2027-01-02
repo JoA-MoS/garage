@@ -33,6 +33,27 @@ export function toFilm({ toFilm: way }: Moment, { x, y }: Place): Place | null {
   };
 }
 
+/**
+ * The way back: from the picture to the place on the ground there, or null above
+ * the horizon. Made once for a moment, as it is used for each of many pixels.
+ */
+export function fieldFinder({
+  toFilm: way,
+}: Moment): ((at: Place) => Place | null) | null {
+  if (!way) return null;
+  const [a, b, c, d, e, f, g, h, i] = way;
+  const size = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (!size) return null;
+  return ({ x, y }) => {
+    const nearness =
+      ((d * h - e * g) * x + (b * g - a * h) * y + (a * e - b * d)) / size;
+    if (nearness <= 0) return null;
+    const along = (e * i - f * h) * x + (c * h - b * i) * y + (b * f - c * e);
+    const across = (f * g - d * i) * x + (a * i - c * g) * y + (c * d - a * f);
+    return { x: along / size / nearness, y: across / size / nearness };
+  };
+}
+
 /** Whether the camera shows this place on the ground. */
 export function isInPicture(moment: Moment, place: Place): boolean {
   const at = toFilm(moment, place);

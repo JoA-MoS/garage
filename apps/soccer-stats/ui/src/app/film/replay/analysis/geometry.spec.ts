@@ -1,6 +1,6 @@
 import { aGame, aMoment } from '../testing/a-moment';
 
-import { attackedEnd, isInPicture, toFilm } from './geometry';
+import { attackedEnd, isInPicture, toFilm, fieldFinder } from './geometry';
 
 describe('geometry', () => {
   it('finds a place on the film', () => {
@@ -31,5 +31,40 @@ describe('geometry', () => {
     expect(attackedEnd(game, 'them', 5000)).toBe(1);
     const unknown = aGame({ attack: { us: [], them: [] } });
     expect(attackedEnd(unknown, 'us', 0)).toBeNull();
+  });
+});
+
+describe('finding the field in the picture', () => {
+  // A camera that looks along the field from behind its left end
+  const way = [800, -500, 30000, 60, 20, 24000, 0.9, 0.1, 50];
+  const moment = aMoment({ toFilm: way });
+
+  it('is the way back from the film', () => {
+    const find = fieldFinder(moment);
+    for (const place of [
+      { x: 0, y: 0 },
+      { x: 20, y: -15 },
+      { x: -30, y: 12 },
+    ]) {
+      const at = toFilm(moment, place);
+      const back = at && find?.(at);
+      expect(back?.x).toBeCloseTo(place.x);
+      expect(back?.y).toBeCloseTo(place.y);
+    }
+  });
+
+  it('finds no ground above the horizon', () => {
+    const behind = { x: -70, y: 0 };
+    const depth = way[6] * behind.x + way[8];
+    expect(depth).toBeLessThan(0);
+    const above = {
+      x: (way[0] * behind.x + way[2]) / depth,
+      y: (way[3] * behind.x + way[5]) / depth,
+    };
+    expect(fieldFinder(moment)?.(above)).toBeNull();
+  });
+
+  it('is not there without the camera’s place', () => {
+    expect(fieldFinder(aMoment({ toFilm: null }))).toBeNull();
   });
 });

@@ -8,6 +8,10 @@ export interface View {
   on: 'film' | 'map';
   /** Null for a place that can't be drawn: behind the camera. */
   toScreen: (place: Place) => Place | null;
+  /** The way back. Null where there is no ground: above the horizon. */
+  toField: (at: Place) => Place | null;
+  /** Of the canvas, in pixels of the page. */
+  size: { width: number; height: number };
   /** Of the text of a shirt number, in pixels of the screen. */
   textSize: number;
   game: GameInfo;
@@ -16,8 +20,10 @@ export interface View {
 const TONES = { open: 'rgb(60, 200, 80)', blocked: 'rgb(235, 60, 60)' };
 const OFFSIDE = 'rgb(255, 157, 46)';
 const DASHES = [7, 5];
-/** Steps from nobody's space to surely one team's. */
-const LEVELS = 4;
+/** How much of the picture below the colour of space hides. */
+const STRENGTH = { film: 0.45, map: 0.85 };
+/** Pixels across in which space is worked out. The browser smooths the rest. */
+const SPACE_WIDTH = 320;
 
 /** Draws shapes, the first one lowest. */
 export function paint(
@@ -120,40 +126,73 @@ const drawable = ([from, to]: Place[], { toScreen }: View): Place[] =>
     y: from.y + ((to.y - from.y) * i) / 24,
   })).filter(toScreen);
 
-/** Squares of the same colour beside each other are drawn as one. */
+let scratch: HTMLCanvasElement | undefined;
+
+/** From one team's colour to the other's, without steps or edges. */
 function paintSpace(
   context: CanvasRenderingContext2D,
-  { columns, rows, us }: Space,
-  view: View,
+  space: Space,
+  { on, size, toField, game }: View,
 ): void {
-  const { colours } = view.game;
-  const levelAt = (column: number, row: number) =>
-    Math.round((us[row * columns + column] - 0.5) * 2 * LEVELS);
-  for (let row = 0; row < rows; row++) {
-    const top = rows / 2 - row;
-    for (let start = 0, end = 0; start < columns; start = end) {
-      const level = levelAt(start, row);
-      while (end < columns && levelAt(end, row) === level) end++;
-      if (!level) continue;
-      const left = start - columns / 2;
-      const right = end - columns / 2;
-      const isThere = trace(
-        context,
-        [
-          { x: left, y: top },
-          { x: right, y: top },
-          { x: right, y: top - 1 },
-          { x: left, y: top - 1 },
-        ],
-        view,
-      );
-      if (!isThere) continue;
-      context.globalAlpha = (0.45 * Math.abs(level)) / LEVELS;
-      context.fillStyle = level > 0 ? colours.us : colours.them;
-      context.fill();
+  const zoom = Math.min(1, SPACE_WIDTH / size.width);
+  const width = Math.round(size.width * zoom);
+  const height = Math.round(size.height * zoom);
+  scratch ??= document.createElement('canvas');
+  const small = scratch.getContext('2d');
+  if (!small || !width || !height) return;
+  if (scratch.width !== width) scratch.width = width;
+  if (scratch.height !== height) scratch.height = height;
+
+  const image = small.createImageData(width, height);
+  const us = partsOf(game.colours.us);
+  const them = partsOf(game.colours.them);
+  const halfLength = space.columns / 2;
+  const halfWidth = space.rows / 2;
+  for (let row = 0, at = 0; row < height; row++) {
+    for (let column = 0; column < width; column++, at += 4) {
+      const place = toField({
+        x: ((column + 0.5) * size.width) / width,
+        y: ((row + 0.5) * size.height) / height,
+      });
+      if (
+        !place ||
+        Math.abs(place.x) > halfLength ||
+        Math.abs(place.y) > halfWidth
+      ) {
+        continue;
+      }
+      const ours = shareAt(space, place.x + halfLength, halfWidth - place.y);
+      for (let part = 0; part < 3; part++) {
+        image.data[at + part] = ours * us[part] + (1 - ours) * them[part];
+      }
+      image.data[at + 3] = 255 * STRENGTH[on];
     }
   }
+  small.putImageData(image, 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.drawImage(scratch, 0, 0, size.width, size.height);
 }
+
+/** Our share there, in metres from the top left, between the squares around it. */
+function shareAt({ columns, rows, us }: Space, x: number, y: number): number {
+  const column = Math.max(0, Math.min(columns - 1, x - 0.5));
+  const row = Math.max(0, Math.min(rows - 1, y - 0.5));
+  const left = Math.floor(column);
+  const top = Math.floor(row);
+  const right = Math.min(columns - 1, left + 1);
+  const below = Math.min(rows - 1, top + 1);
+  const along = column - left;
+  const down = row - top;
+  const upper =
+    us[top * columns + left] * (1 - along) + us[top * columns + right] * along;
+  const lower =
+    us[below * columns + left] * (1 - along) +
+    us[below * columns + right] * along;
+  return upper * (1 - down) + lower * down;
+}
+
+const partsOf = (colour: string): number[] =>
+  (colour.match(/\d+/g) ?? []).map(Number);
 
 function paintNumber(
   context: CanvasRenderingContext2D,
@@ -181,6 +220,6 @@ function paintNumber(
 
 /** Black or white, whichever can be read on this colour. */
 export function textOn(colour: string): string {
-  const [red, green, blue] = (colour.match(/\d+/g) ?? []).map(Number);
+  const [red, green, blue] = partsOf(colour);
   return red * 0.3 + green * 0.59 + blue * 0.11 > 140 ? 'black' : 'white';
 }

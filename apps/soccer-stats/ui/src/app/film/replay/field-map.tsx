@@ -74,7 +74,17 @@ export function FieldMap({
       y: (size.height / 2 - y) * scale,
     });
     const dot = Math.max(5, 1.25 * scale);
-    const view: View = { on: 'map', game, toScreen, textSize: dot * 1.25 };
+    const view: View = {
+      on: 'map',
+      game,
+      toScreen,
+      toField: ({ x, y }) => ({
+        x: x / scale - size.width / 2,
+        y: size.height / 2 - y / scale,
+      }),
+      size: { width, height: size.height * scale },
+      textSize: dot * 1.25,
+    };
     const isBelow = ({ kind }: Shape) => kind === 'space';
     const isAbove = ({ kind }: Shape) => kind === 'number';
     if (moment) paint(context, shapes.filter(isBelow), view);

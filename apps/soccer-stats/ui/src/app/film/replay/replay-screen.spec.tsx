@@ -126,6 +126,21 @@ describe('ReplayScreen', () => {
       expect(isOn('Shirt numbers')).toBe(false);
     });
 
+    it('spreads the space over film and map alike', async () => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(780);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(439);
+      await ready();
+      click('Space');
+      for (const where of ['film-overlay', 'field-map'] as const) {
+        const at = canvas.pictureOn(where);
+        // Theirs is in the middle of the far half, and ours in the near one
+        expect(at?.(0.5, 0.25).slice(0, 3)).not.toEqual(
+          at?.(0.5, 0.75).slice(0, 3),
+        );
+        expect(at?.(0.5, 0.25)[3]).toBeGreaterThan(0);
+      }
+    });
+
     it('shows who is off camera as a ring, on the map only', async () => {
       await ready();
       const arcs = (where: 'film-overlay' | 'field-map') =>

@@ -1,4 +1,4 @@
-import { PICTURE, toFilm } from './analysis/geometry';
+import { fieldFinder, PICTURE, toFilm } from './analysis/geometry';
 import type { Shape } from './analysis/shapes';
 import type { GameInfo, Moment, Person } from './moment';
 import { paint, paintMoved } from './paint';
@@ -18,12 +18,15 @@ export function FilmOverlay({
   /** Who stands somewhere else than in the film. */
   moved?: Person[];
 }) {
-  const canvas = useCanvas((context, { width }) => {
+  const canvas = useCanvas((context, size) => {
     if (!moment || !game) return;
-    const scale = width / PICTURE.width;
+    const scale = size.width / PICTURE.width;
+    const find = fieldFinder(moment);
     const view: View = {
       on: 'film',
       game,
+      size,
+      toField: ({ x, y }) => find?.({ x: x / scale, y: y / scale }) ?? null,
       textSize: Math.max(10, 22 * scale),
       toScreen: (place) => {
         const at = toFilm(moment, place);

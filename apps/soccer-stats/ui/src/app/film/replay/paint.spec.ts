@@ -19,6 +19,8 @@ describe('painting shapes', () => {
     paint(context, [shape], {
       on: 'film',
       toScreen: (place) => place,
+      toField: ({ x, y }) => ({ x: x / 50 - 2, y: 0.5 - y / 50 }),
+      size: { width: 200, height: 50 },
       textSize: 10,
       game: aGame(),
       ...changes,
@@ -70,13 +72,47 @@ describe('painting shapes', () => {
     expect(last).toBeLessThanOrEqual(5);
   });
 
-  it('draws space in the teams’ colours, and nothing where it is even', () => {
-    const us = new Float32Array([1, 1, 0.5, 0]);
-    const space = draw({ kind: 'space', space: { columns: 4, rows: 1, us } });
-    expect(did(space, 'fill').map(({ fillStyle }) => fillStyle)).toEqual([
-      aGame().colours.us,
-      aGame().colours.them,
-    ]);
+  describe('space', () => {
+    // 4 × 1 m: ours on the left, and theirs on the right
+    const us = new Float32Array([1, 1, 0, 0]);
+    const spread = (changes: Partial<View> = {}) => {
+      draw({ kind: 'space', space: { columns: 4, rows: 1, us } }, changes);
+      const picture = canvas.pictureOn('film-overlay');
+      if (!picture) throw new Error('There is no picture');
+      return picture;
+    };
+    const rgb = (colour: string) => (colour.match(/\d+/g) ?? []).map(Number);
+
+    it('has the teams’ colours, and goes from one to the other smoothly', () => {
+      const at = spread();
+      const { us: ours, them: theirs } = aGame().colours;
+      expect(at(0.05, 0.5).slice(0, 3)).toEqual(rgb(ours));
+      expect(at(0.95, 0.5).slice(0, 3)).toEqual(rgb(theirs));
+      const between = Array.from(
+        { length: 9 },
+        (_, i) => at(0.4 + i / 40, 0.5)[0],
+      );
+      expect(new Set(between).size).toBe(9);
+      const sorted = [...between].sort((a, b) => a - b);
+      expect([sorted, sorted.reverse()]).toContainEqual(between);
+    });
+
+    it('is as strong everywhere, and lets more of the film through', () => {
+      const film = spread();
+      const strength = film(0.05, 0.5)[3];
+      expect(film(0.5, 0.5)[3]).toBe(strength);
+      expect(spread({ on: 'map' })(0.05, 0.5)[3]).toBeGreaterThan(strength);
+    });
+
+    it('ends at the lines of the field, and at the horizon', () => {
+      const at = spread({
+        toField: ({ x }) => (x < 50 ? null : { x: x / 25 - 2, y: 0 }),
+        size: { width: 200, height: 20 },
+      });
+      expect(at(0.1, 0.5)[3]).toBe(0); // no ground there
+      expect(at(0.3, 0.5)[3]).toBeGreaterThan(0);
+      expect(at(0.9, 0.5)[3]).toBe(0); // beyond the field
+    });
   });
 
   it('writes numbers so that they can be read', () => {
