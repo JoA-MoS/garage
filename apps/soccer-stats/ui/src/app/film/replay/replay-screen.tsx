@@ -4,7 +4,7 @@ import { Button, Problem } from '../parts';
 
 import { ownerBefore } from './analysis/ball-owner';
 import type { Earlier } from './analysis/offside';
-import { shapesOf } from './analysis/shapes';
+import { overlayOf, shapesOf } from './analysis/shapes';
 import type { Overlay } from './analysis/shapes';
 import { FieldMap } from './field-map';
 import { FilmOverlay } from './film-overlay';
@@ -12,9 +12,11 @@ import type { GameInfo, Moment, Place, Side } from './moment';
 import {
   keepChoice,
   keepSpaceInShirts,
+  PLACES,
   readChoice,
   readSpaceInShirts,
 } from './overlay-choice';
+import type { Choice, OverlayPlace } from './overlay-choice';
 import type { TrackingLinks } from './tracking';
 import { useTracking } from './use-tracking';
 import { VideoPlayer } from './video-player';
@@ -65,18 +67,23 @@ export function ReplayScreen({
 
   const [whatIf, setWhatIf] = useState<WhatIf | null>(null);
   const [picked, setPicked] = useState<Piece | null>(null);
-  /** On for What if, and not by the coach's choice. */
-  const [hasLanesAnyway, setHasLanesAnyway] = useState(false);
+  /** Where lanes are on for What if, and not by the coach's choice. */
+  const [lanesAnyway, setLanesAnyway] = useState<readonly OverlayPlace[]>([]);
   const [spoken, setSpoken] = useState('');
   /** What the coach wanted to do, until they say that their moves may go. */
   const [waiting, setWaiting] = useState<(() => void) | null>(null);
   const dragStart = useRef<WhatIf | null>(null);
 
   const moment = whatIf?.now ?? filmed;
-  const on = useMemo(
-    () => (hasLanesAnyway ? new Set([...chosen, 'lanes' as const]) : chosen),
-    [chosen, hasLanesAnyway],
-  );
+  const on = useMemo((): Choice => {
+    const at = (place: OverlayPlace) =>
+      lanesAnyway.includes(place)
+        ? new Set([...chosen[place], 'lanes' as const])
+        : chosen[place];
+    return { film: at('film'), map: at('map') };
+  }, [chosen, lanesAnyway]);
+  const isOnAnywhere = (overlay: Overlay) =>
+    PLACES.some((place) => on[place].has(overlay));
   const before = useCallback(
     (now: Moment): Earlier =>
       (framesBack) => {
@@ -87,16 +94,22 @@ export function ReplayScreen({
   );
   const shapes = useMemo(() => {
     void version; // `tracking` has other things to give now
-    if (!moment || !game) return [];
+    if (!moment || !game) return { film: [], map: [] };
     const earlier = before(moment);
-    return shapesOf(
+    const all = shapesOf(
       moment,
       game,
-      on,
+      new Set([...on.film, ...on.map]),
       whatIf
         ? { owner: whatIf.owner, earlier: NOWHERE }
         : { owner: ownerBefore(earlier), earlier },
     );
+    const at = (place: OverlayPlace) =>
+      all.filter((shape) => {
+        const overlay = overlayOf(shape);
+        return !overlay || on[place].has(overlay);
+      });
+    return { film: at('film'), map: at('map') };
   }, [moment, game, on, whatIf, before, version]);
 
   const start = () => {
@@ -105,13 +118,13 @@ export function ReplayScreen({
     // The film may be a picture further by now
     player.current?.seek((filmed.frame + 0.5) / (game?.fps ?? 30));
     setWhatIf(beginWhatIf(filmed, ownerBefore(before(filmed))));
-    setHasLanesAnyway(true);
+    setLanesAnyway(PLACES);
     setSpoken('');
   };
   const leave = useCallback(() => {
     setWhatIf(null);
     setPicked(null);
-    setHasLanesAnyway(false);
+    setLanesAnyway([]);
     setWaiting(null);
   }, []);
   /** Whether the film may move now. If not, `go` waits for the answer. */
@@ -133,11 +146,19 @@ export function ReplayScreen({
   const say = (after: WhatIf | null | undefined) => {
     if (after && game) setSpoken(describePasses(after, game));
   };
-  const toggle = (overlay: Overlay) => {
-    const next = new Set(chosen);
-    if (on.has(overlay)) next.delete(overlay);
-    else next.add(overlay);
-    if (overlay === 'lanes') setHasLanesAnyway(false);
+  const turn = (
+    overlay: Overlay,
+    places: readonly OverlayPlace[],
+    isOn: boolean,
+  ) => {
+    const next = { film: new Set(chosen.film), map: new Set(chosen.map) };
+    for (const place of places) {
+      if (isOn) next[place].add(overlay);
+      else next[place].delete(overlay);
+    }
+    if (overlay === 'lanes') {
+      setLanesAnyway(lanesAnyway.filter((place) => !places.includes(place)));
+    }
     setChosen(next);
     keepChoice(next);
   };
@@ -168,7 +189,7 @@ export function ReplayScreen({
         >
           <FilmOverlay
             moment={moment}
-            shapes={shapes}
+            shapes={shapes.film}
             game={game}
             spaceColours={spaceColours}
             moved={whatIf?.now.people.filter(({ trackId }) =>
@@ -183,7 +204,7 @@ export function ReplayScreen({
             <>
               <FieldMap
                 moment={moment}
-                shapes={shapes}
+                shapes={shapes.map}
                 game={game}
                 spaceColours={spaceColours}
                 onTouchPerson={isPlaying ? undefined : start}
@@ -222,7 +243,8 @@ export function ReplayScreen({
                         ? null
                         : !filmed
                           ? 'No tracking here'
-                          : !filmed.ball && (on.has('lanes') || on.has('shot'))
+                          : !filmed.ball &&
+                              (isOnAnywhere('lanes') || isOnAnywhere('shot'))
                             ? 'Ball not found here'
                             : null}
                   </MapNote>
@@ -238,20 +260,21 @@ export function ReplayScreen({
               <div
                 role="group"
                 aria-label="Show"
-                className="flex flex-wrap gap-2"
+                className="grid max-w-md grid-cols-[minmax(0,1fr)_auto_auto] gap-1"
               >
                 {NAMES.map(([overlay, name]) => (
-                  <Button
+                  <OverlaySwitches
                     key={overlay}
-                    aria-pressed={on.has(overlay)}
-                    look={on.has(overlay) ? 'main' : 'plain'}
-                    onClick={() => toggle(overlay)}
-                  >
-                    {name}
-                  </Button>
+                    name={name}
+                    isOn={{
+                      film: on.film.has(overlay),
+                      map: on.map.has(overlay),
+                    }}
+                    onTurn={(places, isOn) => turn(overlay, places, isOn)}
+                  />
                 ))}
               </div>
-              {game && on.has('space') && (
+              {game && isOnAnywhere('space') && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Teams game={game} colours={spaceColours} of="Space" />
                   <Button
@@ -343,6 +366,44 @@ const placeOfPiece = ({ now }: WhatIf, piece: Piece): Place | null =>
     : ([...now.people, ...now.lastSeen].find(
         ({ trackId }) => trackId === piece,
       ) ?? null);
+
+const PLACE_NAMES = { film: 'Video', map: 'Map' };
+
+/** One overlay: its name, for both places at once, and one for each. */
+const OverlaySwitches = ({
+  name,
+  isOn,
+  onTurn,
+}: {
+  name: string;
+  isOn: Record<OverlayPlace, boolean>;
+  onTurn: (places: readonly OverlayPlace[], isOn: boolean) => void;
+}) => {
+  const isOnInBoth = isOn.film && isOn.map;
+  return (
+    <>
+      <Button
+        aria-pressed={isOnInBoth || (isOn.film || isOn.map ? 'mixed' : false)}
+        look={isOnInBoth ? 'main' : 'plain'}
+        className="text-left"
+        onClick={() => onTurn(PLACES, !isOnInBoth)}
+      >
+        {name}
+      </Button>
+      {PLACES.map((place) => (
+        <Button
+          key={place}
+          aria-label={`${name} on the ${PLACE_NAMES[place].toLowerCase()}`}
+          aria-pressed={isOn[place]}
+          look={isOn[place] ? 'main' : 'plain'}
+          onClick={() => onTurn([place], !isOn[place])}
+        >
+          {PLACE_NAMES[place]}
+        </Button>
+      ))}
+    </>
+  );
+};
 
 /** Which colour is which team's. */
 const Teams = ({

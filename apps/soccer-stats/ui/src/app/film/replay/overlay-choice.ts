@@ -5,18 +5,29 @@ const KEY = 'film.replay.overlays';
 const SPACE_KEY = 'film.replay.space-in-shirts';
 const FIRST: Overlay[] = ['numbers'];
 
+/** Where an overlay can be. */
+export const PLACES = ['film', 'map'] as const;
+export type OverlayPlace = (typeof PLACES)[number];
+export type Choice = Record<OverlayPlace, ReadonlySet<Overlay>>;
+
 /** What was on last time in this browser. */
-export function readChoice(): Set<Overlay> {
+export function readChoice(): Choice {
   const kept = read(KEY);
-  return new Set(
-    Array.isArray(kept)
-      ? OVERLAYS.filter((overlay) => kept.includes(overlay))
-      : FIRST,
-  );
+  // Both had the same once, in a list
+  const { film, map } = Array.isArray(kept)
+    ? { film: kept, map: kept }
+    : ((kept ?? {}) as Record<string, unknown>);
+  const overlays = (list: unknown) =>
+    new Set(
+      Array.isArray(list)
+        ? OVERLAYS.filter((overlay) => list.includes(overlay))
+        : FIRST,
+    );
+  return { film: overlays(film), map: overlays(map) };
 }
 
-export const keepChoice = (on: ReadonlySet<Overlay>): void =>
-  keep(KEY, [...on]);
+export const keepChoice = ({ film, map }: Choice): void =>
+  keep(KEY, { film: [...film], map: [...map] });
 
 /** Whether space has the colours of the shirts, and not two that always differ. */
 export const readSpaceInShirts = (): boolean => read(SPACE_KEY) === true;

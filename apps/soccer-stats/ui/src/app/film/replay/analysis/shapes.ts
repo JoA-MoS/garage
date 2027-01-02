@@ -31,6 +31,22 @@ export type Shape =
       isKeeper: boolean;
     };
 
+/** The overlay that a shape is a part of. Null if it is always there. */
+export function overlayOf(shape: Shape): Overlay | null {
+  switch (shape.kind) {
+    case 'area':
+      return shape.isLane ? 'lanes' : 'shot';
+    case 'line':
+      return 'offside';
+    case 'number':
+      return 'numbers';
+    case 'space':
+      return 'space';
+    case 'owner':
+      return null;
+  }
+}
+
 /** What was there before this moment. */
 export interface Memory {
   /** The track of who had the ball. */

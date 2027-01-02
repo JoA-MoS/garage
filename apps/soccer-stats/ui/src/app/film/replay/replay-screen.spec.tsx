@@ -172,6 +172,42 @@ describe('ReplayScreen', () => {
       expect(isOn('Shirt colours')).toBe(true);
     });
 
+    it('can be on for the map alone, or for the video alone', async () => {
+      const { unmount } = await ready();
+      click('Space on the map');
+      click('Passing lanes on the video');
+      const has = (where: 'film-overlay' | 'field-map') => ({
+        space: canvas.on(where).some(({ did }) => did === 'drawImage'),
+        lanes: fillsOn(where).length > 0,
+      });
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(780);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(439);
+      click('Shirt numbers on the map');
+      expect(has('film-overlay')).toEqual({ space: false, lanes: true });
+      expect(has('field-map')).toEqual({ space: true, lanes: false });
+      expect(canvas.texts('film-overlay')).toHaveLength(3);
+      expect(canvas.texts('field-map')).toHaveLength(0);
+      expect(button('Space').getAttribute('aria-pressed')).toBe('mixed');
+      unmount();
+
+      await ready();
+      expect(isOn('Space on the map')).toBe(true);
+      expect(isOn('Space on the video')).toBe(false);
+      expect(isOn('Passing lanes on the video')).toBe(true);
+    });
+
+    it('turns both on or off by the name', async () => {
+      await ready();
+      const both = () => [isOn('Space on the video'), isOn('Space on the map')];
+      click('Space');
+      expect(both()).toEqual([true, true]);
+      click('Space');
+      expect(both()).toEqual([false, false]);
+      click('Space on the map');
+      click('Space'); // the rest of it
+      expect(both()).toEqual([true, true]);
+    });
+
     it('shows who is off camera as a ring, on the map only', async () => {
       await ready();
       const arcs = (where: 'film-overlay' | 'field-map') =>
@@ -294,6 +330,16 @@ describe('ReplayScreen', () => {
       expect(screen.getAllByText('What if')).toHaveLength(1);
       expect(isOn('Passing lanes')).toBe(false);
       expect(localStorage.getItem('film.replay.overlays')).toBeNull();
+    });
+
+    it('can have its lanes on the map alone, and keeps that to itself', async () => {
+      await ready();
+      click('What if');
+      click('Passing lanes on the video');
+      expect(fillsOn('film-overlay')).toHaveLength(0);
+      expect(fillsOn('field-map')).toHaveLength(2);
+      click('What if');
+      expect(isOn('Passing lanes on the map')).toBe(false);
     });
 
     it('names everybody, and has a handle for each', async () => {
