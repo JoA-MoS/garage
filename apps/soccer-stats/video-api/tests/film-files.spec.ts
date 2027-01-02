@@ -34,6 +34,7 @@ describe('FilmFiles.find', () => {
     // The folder that the worker's LocalStorage.for_game writes to
     ['panorama/panorama.jpg', 'artifacts/panorama/panorama.jpg'],
     ['field/question/check.jpg', 'artifacts/field/question/check.jpg'],
+    ['field/pictures/1.jpg', 'artifacts/field/pictures/1.jpg'],
   ])('finds %s in %s', async (path, place) => {
     const file = await write(join(video, place));
 
@@ -51,6 +52,7 @@ describe('FilmFiles.find', () => {
     ['field/done.json', 'artifacts/field/done.json'],
     ['field/error.txt', 'artifacts/field/error.txt'],
     ['field/question/question.json', 'artifacts/field/question/question.json'],
+    ['field/pictures/made.json', 'artifacts/field/pictures/made.json'],
     ['field/.hidden', 'artifacts/field/.hidden'],
     ['.tmp/copy', 'artifacts/.tmp/copy'],
     ['field/other/check.jpg', 'artifacts/field/other/check.jpg'],

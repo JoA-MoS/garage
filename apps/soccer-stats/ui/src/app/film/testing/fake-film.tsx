@@ -33,7 +33,8 @@ export const refusal = (code: string, message = 'No') =>
  * Stands in for the APIs. Keeps what was asked, and sends live updates of runs
  * when told to.
  */
-export function fakeFilmApi(answers: Answers) {
+export function fakeFilmApi(given: Answers) {
+  const answers: Answers = { FilmVenues: () => ({ venues: [] }), ...given };
   const asked: { name: string; variables: Variables }[] = [];
   const listeners = new Set<(run: FilmRun) => void>();
   const ends = new Set<() => void>();
@@ -129,6 +130,7 @@ export const aStep = (
   state: 'WAITING',
   progress: null,
   duration: null,
+  expectedSeconds: null,
   warnings: [],
   error: null,
   pictures: [],

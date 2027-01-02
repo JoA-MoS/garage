@@ -179,11 +179,52 @@ describe('the pipeline on the Film page', () => {
     expect(panel.getByRole('link').getAttribute('target')).toBe('_blank');
   });
 
+  describe('making the missing pictures', () => {
+    const DRAWN = '/api/film/media/v/a/pictures/1.jpg?expires=1&signature=x';
+    const OWN = '/api/film/media/v/a/sheet.jpg?expires=1&signature=x';
+    const offer = () =>
+      screen.queryByRole('button', { name: 'Make the missing pictures' });
+    const finished = (pictures: string[], state: FilmRun['state'] = 'DONE') =>
+      aRun({ state, steps: [aStep('a', { state: 'DONE', pictures })] });
+
+    it('is offered for a finished run from before there were any', async () => {
+      const begin = vi.fn(() => ({ startRun: aRun({ id: 'new' }) }));
+      await show(finished([OWN]), { FilmStartRun: begin });
+      fireEvent.click(offer() as HTMLElement);
+      await waitFor(() =>
+        expect(begin).toHaveBeenCalledWith({ videoId: 'video' }),
+      );
+    });
+
+    it('is not offered when there are some', async () => {
+      await show(finished([OWN, DRAWN]));
+      expect(offer()).toBeNull();
+    });
+
+    it.each(['RUNNING', 'NEEDS_INPUT', 'FAILED', 'CANCELLED'] as const)(
+      'is not offered for a run that is %s',
+      async (state) => {
+        await show(finished([], state));
+        expect(offer()).toBeNull();
+      },
+    );
+  });
+
   it('says what the step does and how long it took', async () => {
     await showStep({ state: 'DONE', duration: 185 });
     const panel = open();
     expect(panel.getByText('Does a.')).toBeTruthy();
     expect(panel.getByText(/3 min/)).toBeTruthy();
+  });
+
+  it('says how long a step still needs, in its box and its panel', async () => {
+    await showStep({
+      state: 'RUNNING',
+      progress: progress(50, 100, 'frames'),
+      expectedSeconds: 600,
+    });
+    expect(button(/Find the ball.*50%.*about 5 min left/)).toBeTruthy();
+    expect(open().getByText(/about 5 min left/)).toBeTruthy();
   });
 
   it('says how to start the processing computer', async () => {

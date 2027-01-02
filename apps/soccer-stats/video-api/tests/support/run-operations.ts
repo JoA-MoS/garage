@@ -4,7 +4,7 @@ const RUN_FIELDS = `
   steps {
     id stepId label description needs resource state
     progress { done total note }
-    duration warnings error pictures measurements
+    duration expectedSeconds warnings error pictures measurements
     question {
       id kind message pictures details proposed previous answer answeredAt
     }

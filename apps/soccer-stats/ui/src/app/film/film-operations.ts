@@ -30,6 +30,7 @@ export const FilmStepFragment = graphql(`
       note
     }
     duration
+    expectedSeconds
     warnings
     error
     pictures
@@ -146,6 +147,40 @@ export const FilmRunUpdated = graphql(`
     runUpdated(runId: $id) {
       ...FilmRun
     }
+  }
+`);
+
+export const FilmVenueFragment = graphql(`
+  fragment FilmVenue on Venue {
+    id
+    name
+    lengthM
+    widthM
+    boxes
+    snapLines
+  }
+`);
+export type FilmVenue = DocumentType<typeof FilmVenueFragment>;
+
+export const VenuesQuery = graphql(`
+  query FilmVenues($teamId: ID!) {
+    venues(teamId: $teamId) {
+      ...FilmVenue
+    }
+  }
+`);
+
+export const SaveVenue = graphql(`
+  mutation FilmSaveVenue($teamId: ID!, $venue: VenueInput!, $id: ID) {
+    saveVenue(teamId: $teamId, venue: $venue, id: $id) {
+      ...FilmVenue
+    }
+  }
+`);
+
+export const DeleteVenue = graphql(`
+  mutation FilmDeleteVenue($id: ID!) {
+    deleteVenue(id: $id)
   }
 `);
 

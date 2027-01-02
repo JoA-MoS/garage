@@ -5,6 +5,7 @@ import { PubSubModule } from '@garage/soccer-stats/api-common';
 
 import { schemaOptions } from '../database/schema-options';
 import { RunsModule } from '../runs/runs.module';
+import { VenuesModule } from '../venues/venues.module';
 import { VideosModule } from '../videos/videos.module';
 
 import { AppController } from './app.controller';
@@ -25,6 +26,7 @@ import { videoGraphQL } from './video-graphql';
     videoGraphQL,
     VideosModule,
     RunsModule,
+    VenuesModule,
   ],
   controllers: [AppController],
 })

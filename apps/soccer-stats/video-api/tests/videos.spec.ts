@@ -31,6 +31,13 @@ const VIDEO = `query ($id: ID!) {
 }`;
 const DELETE = `mutation ($id: ID!) { deleteVideo(id: $id) }`;
 
+const VENUES = 'query ($teamId: ID!) { venues(teamId: $teamId) { id } }';
+const SAVE_VENUE = `mutation ($teamId: ID!, $venue: VenueInput!, $id: ID) {
+  saveVenue(teamId: $teamId, venue: $venue, id: $id) { id }
+}`;
+const DELETE_VENUE = 'mutation ($id: ID!) { deleteVenue(id: $id) }';
+const VENUE = { name: 'A park', lengthM: 70, widthM: 45, snapLines: [] };
+
 describe('videos', () => {
   let api: VideoApi;
 
@@ -197,6 +204,8 @@ describe('videos', () => {
       videoId: string;
       runId: string;
       questionId: string;
+      teamId: string;
+      venueId: string;
     }
     // By operation: a new one must be added here
     const OPERATIONS: Record<
@@ -233,9 +242,19 @@ describe('videos', () => {
         ),
       'RunsResolver.runUpdated': ({ runId }, coachOf) =>
         api.firstUpdate(RUN_UPDATED, { id: runId }, coachOf),
+      'VenuesResolver.venues': ({ teamId }, coachOf) =>
+        api.graphql(VENUES, { teamId }, coachOf),
+      'VenuesResolver.saveVenue': ({ venueId }, coachOf) =>
+        api.graphql(
+          SAVE_VENUE,
+          { teamId: coachOf ?? api.team, venue: VENUE, id: venueId },
+          coachOf,
+        ),
+      'VenuesResolver.deleteVenue': ({ venueId }, coachOf) =>
+        api.graphql(DELETE_VENUE, { id: venueId }, coachOf),
     };
 
-    /** A video whose run waits for an answer. */
+    /** A video whose run waits for an answer, and a saved field. */
     const askedVideo = async (): Promise<Ids> => {
       const videoId = await readyVideo();
       const { startRun } = await api.graphql(COACH.startRun, { videoId });
@@ -256,20 +275,35 @@ describe('videos', () => {
         question: QUESTION,
       });
       const { run } = await api.graphql(COACH.run, { id: startRun.id });
+      const { saveVenue } = await api.graphql(SAVE_VENUE, {
+        teamId: api.team,
+        venue: VENUE,
+      });
       return {
         videoId,
         runId: run.id,
         questionId: run.steps[0].question.id,
+        teamId: api.team,
+        venueId: saveVenue.id,
       };
     };
     const everything = () =>
       Promise.all(
-        ['videos', 'game_settings', 'runs', 'step_runs', 'questions'].map(
-          (table) => api.database.query(`SELECT * FROM ${table} ORDER BY id`),
+        [
+          'videos',
+          'game_settings',
+          'runs',
+          'step_runs',
+          'questions',
+          'venues',
+        ].map((table) =>
+          api.database.query(`SELECT * FROM ${table} ORDER BY id`),
         ),
       );
 
-    beforeEach(() => api.database.query('TRUNCATE videos, workers CASCADE'));
+    beforeEach(() =>
+      api.database.query('TRUNCATE videos, workers, venues CASCADE'),
+    );
 
     it('is refused by every operation', async () => {
       const ids = await askedVideo();
@@ -299,7 +333,13 @@ describe('videos', () => {
 
         expect(refusal).toMatchObject({ error: { code: 'FORBIDDEN' } });
         for (const id of [randomUUID(), 'not-an-id', '']) {
-          const missing = { videoId: id, runId: id, questionId: id };
+          const missing = {
+            videoId: id,
+            runId: id,
+            questionId: id,
+            teamId: id,
+            venueId: id,
+          };
           expect(await operation(missing, api.rivals)).toEqual(refusal);
           expect(await operation(missing)).toEqual(refusal);
         }

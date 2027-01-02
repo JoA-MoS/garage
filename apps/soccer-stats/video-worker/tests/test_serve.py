@@ -6,10 +6,12 @@ from itertools import pairwise
 from pathlib import Path
 
 import httpx
+import numpy as np
 import pytest
 from fake_api import TOKEN, FakeApi, FakeClock, Refused
 from fakes import GAME, settings, step, write
 
+from video_worker import pictures
 from video_worker import serve as serve_module
 from video_worker.api import WrongToken
 from video_worker.execute import StepJob
@@ -933,3 +935,111 @@ def test_two_games_have_a_workspace_each(world):
     assert [run.states() for run in runs] == [{"a": "DONE"}] * 2
     assert other.path("a/out.txt").read_text() == "made"
     assert other.busy() is None
+
+
+# --- pictures of results
+
+
+DRAWN = {"a": lambda source: [np.zeros((4, 4, 3), np.uint8)]}
+
+
+@pytest.fixture
+def draws(monkeypatch):
+    """Lets the step "a" be drawn, by this function if one is given."""
+
+    def let(drawer=DRAWN["a"]):
+        monkeypatch.setitem(pictures.DRAWERS, "a", drawer)
+
+    return let
+
+
+def slow(world, seconds):
+    class NeverCancelled:
+        def check_cancelled(self): ...
+
+    def drawer(source):
+        world.clock.work(NeverCancelled(), seconds)
+        return DRAWN["a"](source)
+
+    return drawer
+
+
+def test_draws_a_result_before_it_reports_it(world, draws):
+    draws()
+    first, second = world.api.start(settings()), world.api.start(settings())
+    world.serve(step("a"), step("b", ["a"]))
+    assert (first["a"].state, second["a"].state) == ("DONE", "REUSED")
+    for run in (first, second):
+        assert run["a"].result["pictures"] == ["pictures/1.jpg"]
+        assert run["a"].result["warnings"] == []
+        assert run["b"].result["pictures"] == []
+    assert world.storage.exists("a/pictures/1.jpg")
+    assert world.is_free()
+
+
+def test_goes_on_with_heartbeats_and_the_other_resource_while_it_draws(world, draws):
+    draws(slow(world, 25))
+    run = world.api.start(settings())
+    world.serve(step("a"), step("g", resource="gpu", run=world.takes(5)))
+    assert run.states() == {"a": "DONE", "g": "DONE"}
+    assert len(world.api.times("reportProgress", "a")) >= 2
+    assert world.api.times("completeStep", "g")[0] < world.api.times("completeStep", "a")[0]
+
+
+def test_reports_without_pictures_when_they_take_too_long(world, draws):
+    draws(slow(world, 3000))
+    run = world.api.start(settings())
+    world.serve(step("a"), step("b", ["a"]))
+    assert run.states() == {"a": "DONE", "b": "DONE"}
+    assert run["a"].result["pictures"] == []
+    assert run["a"].result["warnings"] == [pictures.NO_PICTURE]
+    assert world.api.times("completeStep", "a")[0] < 45
+    assert pictures.NO_PICTURE not in world.storage.path("a/done.json").read_text()
+    assert world.is_free()
+
+
+def test_a_picture_that_cannot_be_made_is_only_a_warning(world, draws):
+    draws(raises(RuntimeError("secret")))
+    run = world.api.start(settings())
+    world.serve(step("a"), step("b", ["a"]))
+    assert run.states() == {"a": "DONE", "b": "DONE"}
+    assert run["a"].result["warnings"] == [pictures.NO_PICTURE]
+
+
+def test_gives_a_step_back_that_is_cancelled_while_it_is_drawn(world, draws):
+    draws(slow(world, 25))
+    run = world.api.start(settings())
+    world.clock.at(8, lambda: world.api.cancel(run))
+    world.serve(step("a"))
+    assert run.states() == {"a": "CANCELLED"}
+    assert ("releaseStep", "a") in world.api.named("releaseStep")
+    assert world.storage.exists("a/done.json"), "the result counts for the next run"
+    assert world.is_free()
+
+
+def test_reports_a_result_when_it_is_stopped_while_it_draws(world, draws):
+    draws(slow(world, 25))
+    run = world.api.start(settings())
+    world.serve(step("a"), until=lambda: world.storage.exists("a/done.json"))
+    assert run["a"].state == "DONE"
+    assert run["a"].result["pictures"] == []
+    assert world.is_free()
+
+
+def test_a_lease_lost_while_it_draws_ends_only_that_step(world, draws):
+    draws(slow(world, 25))
+    run = world.api.start(settings())
+    real = world.api._reportProgress
+    lost = iter([True])
+
+    def once(**given):
+        if run["a"].lease == given["lease"] and next(lost, False):
+            run["a"].end_lease(state="READY")
+            raise Refused("LEASE_LOST")
+        return real(**given)
+
+    world.api._reportProgress = once
+    world.serve(step("a"))
+    assert run["a"].state in ("DONE", "REUSED")
+    assert run["a"].result["pictures"] == ["pictures/1.jpg"]
+    assert world.is_free()

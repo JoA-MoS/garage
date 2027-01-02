@@ -1,0 +1,8 @@
+/* As big as a finger needs. Not in Tailwind's classes: those go into the live
+   app's styles too, which has no film. */
+.satellite-map.leaflet-touch .leaflet-bar a,
+.satellite-map .leaflet-bar a {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+}

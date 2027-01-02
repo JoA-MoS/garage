@@ -40,8 +40,13 @@ pnpm nx serve soccer-stats-video-worker       # in another terminal, to process 
 | video API    | `CLERK_SECRET_KEY`, `MEDIA_SECRET`, `VIDEO_WORKER_TOKEN`, `GAME_FILM_DATA`, `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`, `STATS_API_URL`, `PORT` |
 | gateway      | `STATS_API_URL`, `VIDEO_API_URL`, `SUPERGRAPH`, `PORT`                                                                                                             |
 | video worker | `VIDEO_WORKER_TOKEN`, `VIDEO_API_URL`, `GAME_FILM_DATA`                                                                                                            |
+| UI           | `VITE_FILM`, `VITE_ESRI_KEY` (optional: to measure fields on satellite photos)                                                                                     |
 
 **The Film page**: open a game at <http://localhost:4200> as a coach or manager of a team in it, and choose the **Film** tab. Choose the video files there; processing begins when they have arrived. The page shows each step, asks its questions (the field's points, the kits, half-time), and lets you change an answer later: only the steps that depend on it run again.
+
+The worker draws pictures of what each step made, and keeps them in `<step>/pictures` beside the result, never among its `outputs`: a result counts without them. A film processed before there were any offers **Make the missing pictures**, which reuses every result and only draws.
+
+**Fields** are kept for each team, and picked by name for its next game. A game gets a copy of the size, so changing or deleting a field changes no game. **Measure a new field** looks up the field's address, shows Esri's satellite photos and needs a key; without one, type the size. To get a key: make a free account at <https://location.arcgis.com>, create an API key with only the **Basemaps** and **Geocoding (not stored)** privileges, limit it to the referrer `http://localhost:4200`, and put it in the git-ignored `apps/soccer-stats/ui/.env.local` as `VITE_ESRI_KEY`. Whoever opens the page can read the key, which is why it is limited. Esri sees the address that is looked up and the area that is looked at, and nothing of the game. The places clicked never leave the page. Do not store the photos or Esri's answers to an address, and keep the credit line visible.
 
 `pnpm nx test-page soccer-stats-gateway` takes a film through that page in a browser, with both real APIs, the gateway and a made-up worker. It needs Docker, ffmpeg and Playwright's Chromium (`pnpm exec playwright install chromium`), so it is not part of `test` and CI does not run it. Run it after a change to the page, to a film operation or to the queue.
 

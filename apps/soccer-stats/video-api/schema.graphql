@@ -203,6 +203,21 @@ type Mutation {
   Replaces whole sections, in the run and for later runs
   """
   saveRunSettings(lease: ID!, changes: JSON!): Boolean! @inaccessible
+  """
+  Refused with VENUE_NAME_TAKEN if another field of the team has this name. Games keep the sizes that they have.
+  """
+  saveVenue(
+    teamId: ID!
+    venue: VenueInput!
+    """
+    Of the one to change. Without it, a new one is made.
+    """
+    id: ID
+  ): Venue!
+  """
+  Games keep the sizes they have
+  """
+  deleteVenue(id: ID!): Boolean!
 }
 
 input NewQuestion @inaccessible {
@@ -248,6 +263,10 @@ directive @provides(fields: federation__FieldSet!) on FIELD_DEFINITION
 type Query {
   video(id: ID!): Video!
   run(id: ID!): Run!
+  """
+  By name
+  """
+  venues(teamId: ID!): [Venue!]!
 }
 
 extend type Query {
@@ -354,6 +373,10 @@ type RunStep {
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
+  """
+  Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet.
+  """
+  expectedSeconds: Float
 }
 
 directive @shareable repeatable on OBJECT | FIELD_DEFINITION
@@ -393,6 +416,10 @@ input StepResult @inaccessible {
   """
   measurements: JSON!
   warnings: [String!]!
+  """
+  Made to show the result, not among `outputs`: "pictures/<number>.jpg"
+  """
+  pictures: [String!]! = []
 }
 
 enum StepState {
@@ -416,6 +443,39 @@ type Subscription {
 directive @tag(
   name: String!
 ) repeatable on FIELD_DEFINITION | INTERFACE | OBJECT | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
+
+"""
+A field that a team plays on
+"""
+type Venue {
+  id: ID!
+  teamId: ID!
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+  """
+  In metres, as `field.boxes` in the settings. Null for the usual ones.
+  """
+  boxes: JSON
+  """
+  As `field.snap_lines`
+  """
+  snapLines: [String!]!
+}
+
+input VenueInput {
+  """
+  Up to 80 characters
+  """
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+  """
+  All six, or null
+  """
+  boxes: JSON
+  snapLines: [String!]!
+}
 
 """
 A game's film

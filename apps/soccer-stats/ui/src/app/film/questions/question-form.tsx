@@ -55,6 +55,7 @@ function OneQuestion({ question, video, onAnswer, onFilmFailed }: Props) {
         return (
           <FieldForm
             {...common}
+            teamId={video.teamId}
             question={question}
             settings={video.settings.document as Record<string, unknown>}
           />

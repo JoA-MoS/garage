@@ -51,9 +51,11 @@ describe('the schema', () => {
         'askAgain',
         'cancelRun',
         'createVideo',
+        'deleteVenue',
         'deleteVideo',
         'rerunFrom',
         'saveSettings',
+        'saveVenue',
         'startRun',
       ]);
     });

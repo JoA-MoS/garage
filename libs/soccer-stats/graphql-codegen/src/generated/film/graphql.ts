@@ -516,6 +516,8 @@ export type Mutation = {
   deletePositionSwap: Scalars['Boolean']['output'];
   deleteStarterEntry: Scalars['Boolean']['output'];
   deleteSubstitution: Scalars['Boolean']['output'];
+  /** Games keep the sizes they have */
+  deleteVenue: Scalars['Boolean']['output'];
   /** Removes the film and everything made from it, for good */
   deleteVideo: Scalars['Boolean']['output'];
   /** End a period by creating PERIOD_END event and SUB_OUT events for all on-field players. Queries current lineup from database. SUB_OUT events are created as children of the PERIOD_END event. */
@@ -544,6 +546,8 @@ export type Mutation = {
   resolveEventConflict: GameEvent;
   /** Replaces the whole document. Refused with SETTINGS_CHANGED if there is a newer version than the one it is based on. Runs keep their own copy. */
   saveSettings: VideoSettings;
+  /** Refused with VENUE_NAME_TAKEN if another field of the team has this name. Games keep the sizes that they have. */
+  saveVenue: Venue;
   seedGameFormats: Scalars['Boolean']['output'];
   /** Set the second half lineup during halftime. Subs everyone out and in with new positions. */
   setSecondHalfLineup: SecondHalfLineupResult;
@@ -669,6 +673,10 @@ export type MutationDeleteSubstitutionArgs = {
   gameEventId: Scalars['ID']['input'];
 };
 
+export type MutationDeleteVenueArgs = {
+  id: Scalars['ID']['input'];
+};
+
 export type MutationDeleteVideoArgs = {
   id: Scalars['ID']['input'];
 };
@@ -756,6 +764,12 @@ export type MutationSaveSettingsArgs = {
   basedOn: Scalars['Int']['input'];
   document: Scalars['JSON']['input'];
   videoId: Scalars['ID']['input'];
+};
+
+export type MutationSaveVenueArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  teamId: Scalars['ID']['input'];
+  venue: VenueInput;
 };
 
 export type MutationSetSecondHalfLineupArgs = {
@@ -1085,6 +1099,8 @@ export type Query = {
   users: Array<User>;
   usersByName: Array<User>;
   usersByTeam: Array<User>;
+  /** By name */
+  venues: Array<Venue>;
   video: Video;
 };
 
@@ -1221,6 +1237,10 @@ export type QueryUsersByNameArgs = {
 };
 
 export type QueryUsersByTeamArgs = {
+  teamId: Scalars['ID']['input'];
+};
+
+export type QueryVenuesArgs = {
   teamId: Scalars['ID']['input'];
 };
 
@@ -1375,6 +1395,8 @@ export type RunStep = {
   /** Seconds that its last try took, once it has ended */
   duration?: Maybe<Scalars['Float']['output']>;
   error?: Maybe<Scalars['String']['output']>;
+  /** Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet. */
+  expectedSeconds?: Maybe<Scalars['Float']['output']>;
   /** Of this step in this run */
   id: Scalars['ID']['output'];
   label: Scalars['String']['output'];
@@ -1855,6 +1877,30 @@ export type User = {
   updatedAt: Scalars['DateTime']['output'];
 };
 
+/** A field that a team plays on */
+export type Venue = {
+  __typename?: 'Venue';
+  /** In metres, as `field.boxes` in the settings. Null for the usual ones. */
+  boxes?: Maybe<Scalars['JSON']['output']>;
+  id: Scalars['ID']['output'];
+  lengthM: Scalars['Float']['output'];
+  name: Scalars['String']['output'];
+  /** As `field.snap_lines` */
+  snapLines: Array<Scalars['String']['output']>;
+  teamId: Scalars['ID']['output'];
+  widthM: Scalars['Float']['output'];
+};
+
+export type VenueInput = {
+  /** All six, or null */
+  boxes?: InputMaybe<Scalars['JSON']['input']>;
+  lengthM: Scalars['Float']['input'];
+  /** Up to 80 characters */
+  name: Scalars['String']['input'];
+  snapLines: Array<Scalars['String']['input']>;
+  widthM: Scalars['Float']['input'];
+};
+
 /** A game's film */
 export type Video = {
   __typename?: 'Video';
@@ -1912,6 +1958,7 @@ export type FilmStepFragment = {
   needs: Array<string>;
   state: StepState;
   duration?: number | null;
+  expectedSeconds?: number | null;
   warnings: Array<string>;
   error?: string | null;
   pictures: Array<string>;
@@ -1954,6 +2001,7 @@ export type FilmRunFragment = {
     needs: Array<string>;
     state: StepState;
     duration?: number | null;
+    expectedSeconds?: number | null;
     warnings: Array<string>;
     error?: string | null;
     pictures: Array<string>;
@@ -2129,6 +2177,7 @@ export type FilmRunQuery = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2179,6 +2228,7 @@ export type FilmRunUpdatedSubscription = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2203,6 +2253,61 @@ export type FilmRunUpdatedSubscription = {
       } | null;
     }>;
   };
+};
+
+export type FilmVenueFragment = {
+  __typename?: 'Venue';
+  id: string;
+  name: string;
+  lengthM: number;
+  widthM: number;
+  boxes?: any | null;
+  snapLines: Array<string>;
+};
+
+export type FilmVenuesQueryVariables = Exact<{
+  teamId: Scalars['ID']['input'];
+}>;
+
+export type FilmVenuesQuery = {
+  __typename?: 'Query';
+  venues: Array<{
+    __typename?: 'Venue';
+    id: string;
+    name: string;
+    lengthM: number;
+    widthM: number;
+    boxes?: any | null;
+    snapLines: Array<string>;
+  }>;
+};
+
+export type FilmSaveVenueMutationVariables = Exact<{
+  teamId: Scalars['ID']['input'];
+  venue: VenueInput;
+  id?: InputMaybe<Scalars['ID']['input']>;
+}>;
+
+export type FilmSaveVenueMutation = {
+  __typename?: 'Mutation';
+  saveVenue: {
+    __typename?: 'Venue';
+    id: string;
+    name: string;
+    lengthM: number;
+    widthM: number;
+    boxes?: any | null;
+    snapLines: Array<string>;
+  };
+};
+
+export type FilmDeleteVenueMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+export type FilmDeleteVenueMutation = {
+  __typename?: 'Mutation';
+  deleteVenue: boolean;
 };
 
 export type FilmCreateVideoMutationVariables = Exact<{
@@ -2292,6 +2397,7 @@ export type FilmStartRunMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2342,6 +2448,7 @@ export type FilmCancelRunMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2393,6 +2500,7 @@ export type FilmRerunFromMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2444,6 +2552,7 @@ export type FilmAskAgainMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2495,6 +2604,7 @@ export type FilmAnswerQuestionMutation = {
       needs: Array<string>;
       state: StepState;
       duration?: number | null;
+      expectedSeconds?: number | null;
       warnings: Array<string>;
       error?: string | null;
       pictures: Array<string>;
@@ -2580,6 +2690,7 @@ export const FilmStepFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -2711,6 +2822,7 @@ export const FilmRunFragmentDoc = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -2823,6 +2935,30 @@ export const FilmMembershipFragmentDoc = {
     },
   ],
 } as unknown as DocumentNode<FilmMembershipFragment, unknown>;
+export const FilmVenueFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'FilmVenue' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Venue' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'lengthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'widthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'boxes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'snapLines' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<FilmVenueFragment, unknown>;
 export const FilmPageDocument = {
   kind: 'Document',
   definitions: [
@@ -3261,6 +3397,7 @@ export const FilmRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -3413,6 +3550,7 @@ export const FilmRunUpdatedDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -3470,6 +3608,226 @@ export const FilmRunUpdatedDocument = {
 } as unknown as DocumentNode<
   FilmRunUpdatedSubscription,
   FilmRunUpdatedSubscriptionVariables
+>;
+export const FilmVenuesDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'FilmVenues' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'teamId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'venues' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'teamId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'teamId' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'FilmVenue' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'FilmVenue' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Venue' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'lengthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'widthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'boxes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'snapLines' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<FilmVenuesQuery, FilmVenuesQueryVariables>;
+export const FilmSaveVenueDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'FilmSaveVenue' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'teamId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'venue' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'VenueInput' },
+            },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'saveVenue' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'teamId' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'teamId' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'venue' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'venue' },
+                },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'FilmVenue' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'FilmVenue' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'Venue' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'lengthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'widthM' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'boxes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'snapLines' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  FilmSaveVenueMutation,
+  FilmSaveVenueMutationVariables
+>;
+export const FilmDeleteVenueDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'FilmDeleteVenue' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'deleteVenue' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'id' },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  FilmDeleteVenueMutation,
+  FilmDeleteVenueMutationVariables
 >;
 export const FilmCreateVideoDocument = {
   kind: 'Document',
@@ -3867,6 +4225,7 @@ export const FilmStartRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4022,6 +4381,7 @@ export const FilmCancelRunDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4199,6 +4559,7 @@ export const FilmRerunFromDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4376,6 +4737,7 @@ export const FilmAskAgainDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },
@@ -4550,6 +4912,7 @@ export const FilmAnswerQuestionDocument = {
             },
           },
           { kind: 'Field', name: { kind: 'Name', value: 'duration' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expectedSeconds' } },
           { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
           { kind: 'Field', name: { kind: 'Name', value: 'error' } },
           { kind: 'Field', name: { kind: 'Name', value: 'pictures' } },

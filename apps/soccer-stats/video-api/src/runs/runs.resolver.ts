@@ -2,6 +2,7 @@ import { UseGuards } from '@nestjs/common';
 import {
   Args,
   Context,
+  Float,
   ID,
   Mutation,
   Parent,
@@ -20,6 +21,7 @@ import { mediaLink } from '../media/signed-links';
 import { FilmLoaders } from '../videos/film-loaders';
 import { VideoType } from '../videos/video.types';
 
+import { filmMinutes, timingKey } from './expected-time';
 import { RunEvents } from './run-events';
 import { QuestionType, RunStepType, RunType } from './run.types';
 import { RunsService } from './runs.service';
@@ -126,7 +128,8 @@ export class RunsResolver {
   })
   async steps(@Parent() { id }: Run): Promise<RunStepType[]> {
     const steps = await this.loaders.steps.load(id);
-    return steps.map(describe);
+    const minutes = filmMinutes(steps);
+    return steps.map((step) => describe(step, minutes));
   }
 
   @ResolveField(() => Boolean, {
@@ -156,6 +159,20 @@ export class RunStepResolver {
     return { ...question, pictures, previous };
   }
 
+  @ResolveField(() => Float, {
+    nullable: true,
+    description:
+      'Seconds that it should take, by how long it took for other films. ' +
+      'Null if it has not run before, or the length of this film is not known yet.',
+  })
+  async expectedSeconds(
+    @Parent() { stepId, version, filmMinutes: minutes }: RunStepType,
+  ): Promise<number | null> {
+    if (minutes === null) return null;
+    const pace = await this.loaders.pace.load(timingKey(stepId, version));
+    return pace === null ? null : pace * minutes;
+  }
+
   /** Also when that run was cancelled, for the settings no longer have it. */
   private async previousAnswer({ videoId, stepId, runCreatedAt }: RunStepType) {
     const runs = await this.loaders.asksAgain.load(videoId);
@@ -179,7 +196,7 @@ export class VideoRunsResolver {
 }
 
 /** A step with what the list that its run began with says about it. */
-function describe(step: StepRun): RunStepType {
+function describe(step: StepRun, minutes: number | null): RunStepType {
   // Read together with the step, by the loader
   const { videoId, manifest, createdAt: runCreatedAt } = step.run as Run;
   const about = (manifest as Manifest).steps.find(
@@ -192,6 +209,8 @@ function describe(step: StepRun): RunStepType {
   return {
     videoId,
     runCreatedAt,
+    filmMinutes: minutes,
+    version: about.version,
     id: step.id,
     stepId: step.stepId,
     label: about.label,
@@ -222,12 +241,13 @@ function describe(step: StepRun): RunStepType {
 
 /** The names of those that a finished step has made. */
 function picturesOf(
-  { state, outputs }: StepRun,
+  { state, outputs, pictures: drawn }: StepRun,
   pictures: string[] = [],
 ): string[] {
   if (![StepState.DONE, StepState.REUSED].includes(state)) return [];
   const made = Array.isArray(outputs) ? outputs : [];
-  return pictures.filter((name) =>
-    made.some((output) => output?.name === name),
-  );
+  return [
+    ...pictures.filter((name) => made.some((output) => output?.name === name)),
+    ...drawn,
+  ];
 }

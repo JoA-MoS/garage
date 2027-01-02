@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { FieldChoice, LINES } from '../fields/field-choice';
 import type { FilmQuestion } from '../film-operations';
 import { Button } from '../parts';
 import { usePictureLink } from '../run/use-run';
@@ -8,23 +9,12 @@ import { useIsNarrow } from '../use-is-narrow';
 import { FieldDrawing } from './field-drawing';
 import { begin, mark, movable, skip } from './field-marks';
 import type { Marking, Marks } from './field-marks';
-import { beginSizes, readSizes, SizeInputs } from './field-sizes';
+import { beginSizes, readSizes } from './field-sizes';
 import type { FieldSizes } from './field-sizes';
 import { MarkingPicture } from './marking-picture';
 
 /** As many as the worker needs to place the field. */
 const ENOUGH = 6;
-
-const LINES = [
-  { name: 'touchlines', words: 'Touchlines', isUsual: true },
-  { name: 'goal_lines', words: 'Goal lines', isUsual: true },
-  { name: 'halfway', words: 'Halfway line', isUsual: true },
-  {
-    name: 'football_yards',
-    words: 'American football yard lines',
-    isUsual: false,
-  },
-];
 
 interface Details {
   /** The id of the panorama. Points on another one mean nothing. */
@@ -44,6 +34,8 @@ export type Field = Partial<FieldSizes> & {
 export type FieldAnswer = FieldSizes & { snap_lines: string[]; marks: Marks };
 
 interface Props {
+  /** Whose saved fields to offer. */
+  teamId: string;
   question: FilmQuestion;
   /** The video's settings. */
   settings: Record<string, unknown>;
@@ -74,7 +66,7 @@ export function FieldForm(props: Props) {
   );
 }
 
-function WideForm({ question, settings, onSend, isSent }: Props) {
+function WideForm({ teamId, question, settings, onSend, isSent }: Props) {
   const {
     panorama,
     marks: order,
@@ -106,10 +98,14 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
 
   return (
     <div className="space-y-5">
-      <SizeInputs
-        value={sizes}
+      <FieldChoice
+        teamId={teamId}
         players={typeof players === 'number' ? players : 9}
-        onChange={setSizes}
+        value={{ sizes, lines }}
+        onChange={(next) => {
+          setSizes(next.sizes);
+          setLines(next.lines);
+        }}
       />
 
       <div className="flex flex-wrap items-center gap-4">
@@ -175,30 +171,6 @@ function WideForm({ question, settings, onSend, isSent }: Props) {
           </li>
         ))}
       </ol>
-
-      <fieldset className="text-sm">
-        <legend className="font-medium">
-          Which lines are painted clearly?
-        </legend>
-        <div className="mt-1 flex flex-wrap gap-4">
-          {LINES.map(({ name, words }) => (
-            <label key={name} className="flex min-h-11 items-center gap-2">
-              <input
-                type="checkbox"
-                checked={lines.includes(name)}
-                onChange={({ target }) =>
-                  setLines(
-                    target.checked
-                      ? [...lines, name]
-                      : lines.filter((line) => line !== name),
-                  )
-                }
-              />
-              {words}
-            </label>
-          ))}
-        </div>
-      </fieldset>
 
       {problem && <p className="text-sm text-red-700">{problem}</p>}
       {!isSent && (

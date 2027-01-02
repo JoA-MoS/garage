@@ -16,6 +16,12 @@ export const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? 'api';
 export const isFilmEnabled = import.meta.env.VITE_FILM === 'true';
 
 /**
+ * The key for Esri's satellite photos, which the film page measures fields on.
+ * Empty: fields can't be measured there, only typed.
+ */
+export const getEsriKey = (): string => import.meta.env.VITE_ESRI_KEY ?? '';
+
+/**
  * Gets the API base URL.
  *
  * Priority:

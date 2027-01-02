@@ -74,6 +74,12 @@ export class RunStepType {
   /** Not a field: which earlier answers there were. */
   runCreatedAt: Date;
 
+  /** Not a field: how long the film is, once that is known. */
+  filmMinutes: number | null;
+
+  /** Not a field: with which earlier results it compares. */
+  version: number;
+
   @Field(() => ID, { description: 'Of this step in this run' })
   id: string;
 

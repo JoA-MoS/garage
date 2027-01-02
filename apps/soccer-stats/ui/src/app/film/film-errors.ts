@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string | null> = {
   RUN_IN_PROGRESS: 'This film is already being processed.',
   SETTINGS_CHANGED:
     'Something was changed meanwhile, perhaps in another window. Look again first.',
+  VENUE_NAME_TAKEN: 'You already have a field with that name.',
   QUESTION_CLOSED: 'This question was already answered.',
   FORBIDDEN: "Only the team's owners, managers and coaches can see its film.",
   SERVICE_UNAVAILABLE: UNREACHABLE,

@@ -373,6 +373,7 @@ class FakeApi:
 
     def _completeStep(self, lease, result):
         check(all(set(output) == {"name", "size"} for output in result["outputs"]))
+        check(all(re.fullmatch(r"pictures/[1-9]\d*\.jpg", name) for name in result["pictures"]))
         measured = result["measurements"]
         check(isinstance(measured, dict))
         check(all(value is None or type(value) in (int, float) for value in measured.values()))

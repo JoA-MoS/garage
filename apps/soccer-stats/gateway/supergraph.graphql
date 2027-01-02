@@ -592,6 +592,21 @@ type Mutation @join__type(graph: STATS) @join__type(graph: VIDEO) {
   saveRunSettings(lease: ID!, changes: JSON!): Boolean!
     @join__field(graph: VIDEO)
     @inaccessible
+  """
+  Refused with VENUE_NAME_TAKEN if another field of the team has this name. Games keep the sizes that they have.
+  """
+  saveVenue(
+    teamId: ID!
+    venue: VenueInput!
+    """
+    Of the one to change. Without it, a new one is made.
+    """
+    id: ID
+  ): Venue! @join__field(graph: VIDEO)
+  """
+  Games keep the sizes they have
+  """
+  deleteVenue(id: ID!): Boolean! @join__field(graph: VIDEO)
 }
 
 """
@@ -834,6 +849,10 @@ type Query @join__type(graph: STATS) @join__type(graph: VIDEO) {
   my: MyData @join__field(graph: STATS)
   video(id: ID!): Video! @join__field(graph: VIDEO)
   run(id: ID!): Run! @join__field(graph: VIDEO)
+  """
+  By name
+  """
+  venues(teamId: ID!): [Venue!]! @join__field(graph: VIDEO)
 }
 
 type RosterPlayer @join__type(graph: STATS) {
@@ -1208,6 +1227,10 @@ type RunStep @join__type(graph: VIDEO) {
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
+  """
+  Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet.
+  """
+  expectedSeconds: Float
 }
 
 type StepProgress @join__type(graph: VIDEO) {
@@ -1217,6 +1240,25 @@ type StepProgress @join__type(graph: VIDEO) {
   """
   total: Float
   note: String!
+}
+
+"""
+A field that a team plays on
+"""
+type Venue @join__type(graph: VIDEO) {
+  id: ID!
+  teamId: ID!
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+  """
+  In metres, as `field.boxes` in the settings. Null for the usual ones.
+  """
+  boxes: JSON
+  """
+  As `field.snap_lines`
+  """
+  snapLines: [String!]!
 }
 
 """
@@ -2197,4 +2239,22 @@ input StepResult @join__type(graph: VIDEO) @inaccessible {
   """
   measurements: JSON!
   warnings: [String!]!
+  """
+  Made to show the result, not among `outputs`: "pictures/<number>.jpg"
+  """
+  pictures: [String!]! = []
+}
+
+input VenueInput @join__type(graph: VIDEO) {
+  """
+  Up to 80 characters
+  """
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+  """
+  All six, or null
+  """
+  boxes: JSON
+  snapLines: [String!]!
 }

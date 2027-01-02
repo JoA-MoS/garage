@@ -1,7 +1,7 @@
 # Film Screens: Upload, Live Pipeline and Questions — Design
 
 **Date:** 2026-12-31
-**Status:** Approved 2026-12-31. Part 1 is built; part 2 (saved fields, the satellite photo, the other steps' pictures, time left) is not.
+**Status:** Approved 2026-12-31. Both parts are built.
 **Domain:** `soccer-stats`, milestone 3 of `2026-12-23-soccer-stats-video-design.md`, which stays the
 authority for everything not said here
 
@@ -24,7 +24,6 @@ a feature of the app: pick a game, upload its film, watch the pipeline work, and
 - Watching tracked players, clips and the map: milestone 4. A finished run ends with its steps' pictures.
 - Running film in the live app, or for other teams' coaches.
 - Editing the opponent's shirt numbers, field line colours or tuning values.
-- Searching for a field by address. The coach pastes coordinates or moves the map.
 
 ## Anti-goals
 
@@ -163,7 +162,7 @@ a sure pipeline would not ask.
 ### Measuring a field
 
 ```
- New field            [ 12.3456, 65.4321           ] [ Go ]
+ New field            [ Street and town            ] [ Go ]
  ┌──────────────────────────────────────────┐  Click two points on each line
  │                                          │   ✓ one goal line
  │        satellite photo, zoom and drag    │   ✓ the other goal line
@@ -173,6 +172,9 @@ a sure pipeline would not ask.
  73.0 × 48.2 m                     Name [ Home field, 9v9 ]   [ Save ]
 ```
 
+- The coach types the field's address, and never leaves the app _(asked for 2027-01-01; it was a non-goal before)_. The
+  photo shows the streets around it. Clicking the field goes closer, and only then are its lines asked for. Other
+  places with such an address are offered. Coordinates work in the same box.
 - The size shows as soon as it can, in metres and yards. Length and width are the mean distances between opposite
   lines. If the far touchline is hidden, the centre spot stands in: twice its distance to the near one.
 - It warns, without refusing, when opposite lines are more than 3° from parallel, when the corners are more than 3°
@@ -180,7 +182,7 @@ a sure pipeline would not ask.
 - Several fields painted on one turf are separate saved fields, so the name should say which.
 - **Type the size instead** is always there. It is the only way when no key is set.
 - The map is drawn with Leaflet (BSD-2), loaded with this screen only _(call)_.
-- Esri sees the area looked at and the computer's internet address. Nothing about the game or team is sent.
+- Esri sees the address that is looked up, the area looked at and the computer's internet address. Nothing about the game or team is sent.
 
 ## Changes behind the screens
 
@@ -205,7 +207,7 @@ a sure pipeline would not ask.
 
 **App:** `tus-js-client` and Leaflet, both only in the film chunk. Film is left out of the on-device offline cache.
 The Esri key is `VITE_ESRI_KEY` in the git-ignored `.env.local`. A browser key can be read by whoever opens the
-page, so the setup notes say to allow imagery only, and only for this app's local address.
+page, so the setup notes say to allow imagery and address search only, and only for this app's local address.
 
 ## What the coach does
 

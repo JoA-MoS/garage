@@ -8,7 +8,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FilmPage } from '../film-page';
-import type { FilmQuestion } from '../film-operations';
+import type { FilmQuestion, FilmVenue } from '../film-operations';
 import {
   aPage,
   aQuestion,
@@ -56,6 +56,7 @@ describe('marking the field', () => {
   let isNarrow: boolean;
   let onWidth: () => void;
   beforeEach(() => {
+    vi.stubEnv('VITE_ESRI_KEY', '');
     // The picture fits at half its size: a pixel on the screen is two of it
     frame = { width: 1000, height: 400 };
     isNarrow = false;
@@ -88,16 +89,23 @@ describe('marking the field', () => {
   const show = (
     settings: Record<string, unknown> = { field: { ...SIZES, marks: {} } },
     question = aFieldQuestion(),
+    venues: FilmVenue[] = [],
   ) => {
     const onSend = vi.fn();
     const form = (question: FilmQuestion) => (
-      <FieldForm question={question} settings={settings} onSend={onSend} />
+      <FieldForm
+        teamId="ours"
+        question={question}
+        settings={settings}
+        onSend={onSend}
+      />
     );
-    const { rerender } = render(form(question));
+    const api = fakeFilmApi({ FilmVenues: () => ({ venues }) });
+    const { rerender } = render(api.wrap(form(question)));
     if (!isNarrow) loaded();
     return {
       onSend,
-      update: (next: FilmQuestion) => rerender(form(next)),
+      update: (next: FilmQuestion) => rerender(api.wrap(form(next))),
       sent: () => {
         fireEvent.click(button('Done'));
         return onSend.mock.lastCall?.[0];
@@ -359,6 +367,30 @@ describe('marking the field', () => {
       ).toBeTruthy();
       expect(field('Goal width').closest('details')?.open).toBe(true);
     });
+  });
+
+  it('takes the size and lines of a saved field, and keeps the points', async () => {
+    const venue: FilmVenue = {
+      __typename: 'Venue',
+      id: 'north',
+      name: 'North Park',
+      lengthM: 72,
+      widthM: 48,
+      boxes: null,
+      snapLines: ['halfway'],
+    };
+    const { sent } = show({}, aFieldQuestion(), [venue]);
+    for (let i = 0; i < 6; i++) click(100 * i + 10, 300);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Use this field' }),
+    );
+    const answer = sent();
+    expect(answer).toMatchObject({
+      length_m: 72,
+      width_m: 48,
+      snap_lines: ['halfway'],
+    });
+    expect(Object.keys(answer.marks)).toHaveLength(6);
   });
 
   it('asks which lines are painted', () => {

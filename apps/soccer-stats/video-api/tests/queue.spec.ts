@@ -33,6 +33,7 @@ const RESULT = {
   outputs: [{ name: 'out.json', size: 3 }],
   measurements: { tracks: 2 },
   warnings: ['Few tracks'],
+  pictures: [],
 };
 const QUESTION = {
   kind: 'halves',

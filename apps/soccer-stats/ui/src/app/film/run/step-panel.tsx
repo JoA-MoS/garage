@@ -10,6 +10,7 @@ import { Button, Problem } from '../parts';
 import { Picture } from '../picture';
 
 import { STEP_LOOKS } from './states';
+import { timeLeft } from './time-left';
 import { hasEnded } from './use-run';
 
 /** All about one step. `children`: its question, or a way to change its answer. */
@@ -24,6 +25,7 @@ export function StepPanel({
 }) {
   const titleId = useId();
   const { state, progress, duration } = step;
+  const left = timeLeft(step);
   return (
     <section
       aria-labelledby={titleId}
@@ -37,6 +39,7 @@ export function StepPanel({
         <p className="text-sm text-gray-600">
           {STEP_LOOKS[state].word}
           {state === 'RUNNING' && progress?.note && ` · ${progress.note}`}
+          {left && ` · ${left}`}
           {state === 'DONE' &&
             typeof duration === 'number' &&
             ` · took ${formatDuration(duration)}`}

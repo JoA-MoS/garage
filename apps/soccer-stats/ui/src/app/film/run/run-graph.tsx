@@ -4,6 +4,7 @@ import { useIsNarrow } from '../use-is-narrow';
 
 import { layOut } from './graph-layout';
 import { STEP_LOOKS } from './states';
+import { timeLeft } from './time-left';
 
 const CARD = { width: 132, height: 84 };
 const GAP = { x: 22, y: 16 };
@@ -97,10 +98,12 @@ function placesOf(steps: FilmStep[], columns: string[][]) {
 }
 
 function StepCard({
-  step: { stepId, label, state, progress, warnings },
+  step,
   openId,
   onOpen,
 }: Omit<Props, 'steps'> & { step: FilmStep }) {
+  const { stepId, label, state, progress, warnings } = step;
+  const left = timeLeft(step);
   const { sign, word, color } = STEP_LOOKS[state];
   const isOpen = stepId === openId;
   const percent =
@@ -130,6 +133,7 @@ function StepCard({
         {state === 'RUNNING' && percent === null && progress?.note && (
           <span className="block truncate">{progress.note}</span>
         )}
+        {left && <span className="block truncate"> {left}</span>}
         {warnings.length > 0 && (
           <span className="text-amber-700">
             {' '}

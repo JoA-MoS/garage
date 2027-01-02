@@ -70,6 +70,11 @@ type Query {
   my: MyData
   video(id: ID!): Video!
   run(id: ID!): Run!
+
+  """
+  By name
+  """
+  venues(teamId: ID!): [Venue!]!
 }
 
 type Game {
@@ -655,6 +660,11 @@ type RunStep {
   The last one it asked. It needs an answer in NEEDS_INPUT.
   """
   question: Question
+
+  """
+  Seconds that it should take, by how long it took for other films. Null if it has not run before, or the length of this film is not known yet.
+  """
+  expectedSeconds: Float
 }
 
 enum Resource {
@@ -1014,6 +1024,27 @@ type MyData {
   liveGames: [Game!]!
 }
 
+"""
+A field that a team plays on
+"""
+type Venue {
+  id: ID!
+  teamId: ID!
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+
+  """
+  In metres, as `field.boxes` in the settings. Null for the usual ones.
+  """
+  boxes: JSON
+
+  """
+  As `field.snap_lines`
+  """
+  snapLines: [String!]!
+}
+
 type Mutation {
   createGame(createGameInput: CreateGameInput!): Game!
   updateGame(id: ID!, updateGameInput: UpdateGameInput!): Game!
@@ -1202,6 +1233,24 @@ type Mutation {
     stepId: ID!
   ): Run!
   answerQuestion(id: ID!, answer: JSON!): Run!
+
+  """
+  Refused with VENUE_NAME_TAKEN if another field of the team has this name. Games keep the sizes that they have.
+  """
+  saveVenue(
+    teamId: ID!
+    venue: VenueInput!
+
+    """
+    Of the one to change. Without it, a new one is made.
+    """
+    id: ID
+  ): Venue!
+
+  """
+  Games keep the sizes they have
+  """
+  deleteVenue(id: ID!): Boolean!
 }
 
 input CreateGameInput {
@@ -2111,6 +2160,21 @@ input NewVideoFile {
   mp4, mov or mkv
   """
   extension: String!
+}
+
+input VenueInput {
+  """
+  Up to 80 characters
+  """
+  name: String!
+  lengthM: Float!
+  widthM: Float!
+
+  """
+  All six, or null
+  """
+  boxes: JSON
+  snapLines: [String!]!
 }
 
 type Subscription {
