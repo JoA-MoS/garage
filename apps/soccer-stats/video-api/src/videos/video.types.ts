@@ -47,6 +47,20 @@ export class VideoType {
   files: VideoFileType[];
 }
 
+@ObjectType('VideoReplay', { description: 'What Replay shows beside the film' })
+export class VideoReplayType {
+  @Field({
+    description:
+      'A link to what holds for the whole game. Like all links here, it works for at least four hours.',
+  })
+  info: string;
+
+  @Field(() => [String], {
+    description: 'Links to the tracking, 30 seconds each, in order',
+  })
+  windows: string[];
+}
+
 @ObjectType('VideoSettings', {
   description:
     'What the coach has said about the game, as the pipeline reads it',

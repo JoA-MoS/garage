@@ -22,6 +22,7 @@ import { SettingsService } from './settings.service';
 import {
   CreatedVideo,
   NewVideoFile,
+  VideoReplayType,
   VideoSettingsType,
   VideoType,
 } from './video.types';
@@ -29,6 +30,10 @@ import { VideosService } from './videos.service';
 
 /** What the worker makes of the files, in playing order. */
 const FILM = 'prepare/video.mp4';
+/** The step that prepares Replay, and its files. */
+const REPLAY = 'replay';
+const REPLAY_INFO = 'replay.json';
+const WINDOW = /^window-\d{4}\.json\.gz$/;
 
 /**
  * `VideosService` checks the team of each video. Nothing checks it again for the
@@ -97,6 +102,19 @@ export class VideosResolver {
   })
   async film(@Parent() { id }: VideoType): Promise<string | null> {
     return (await this.files.find(id, FILM)) && mediaLink(id, FILM);
+  }
+
+  @ResolveField(() => VideoReplayType, {
+    nullable: true,
+    description:
+      'What Replay shows beside the film. Null until a run has prepared it.',
+  })
+  async replay(@Parent() { id }: VideoType): Promise<VideoReplayType | null> {
+    const names = await this.files.list(id, REPLAY);
+    const windows = names.filter((name) => WINDOW.test(name));
+    if (!names.includes(REPLAY_INFO) || !windows.length) return null;
+    const link = (name: string) => mediaLink(id, `${REPLAY}/${name}`);
+    return { info: link(REPLAY_INFO), windows: windows.map(link) };
   }
 
   @ResolveField('settings', () => VideoSettingsType)

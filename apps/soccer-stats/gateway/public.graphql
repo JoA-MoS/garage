@@ -546,6 +546,11 @@ type Video {
   A link to all files as one film, once they are joined. It works for at least four hours.
   """
   film: String
+
+  """
+  What Replay shows beside the film. Null until a run has prepared it.
+  """
+  replay: VideoReplay
   settings: VideoSettings!
 
   """
@@ -565,6 +570,21 @@ type VideoFile {
   """
   size: Float!
   uploaded: Boolean!
+}
+
+"""
+What Replay shows beside the film
+"""
+type VideoReplay {
+  """
+  A link to what holds for the whole game. Like all links here, it works for at least four hours.
+  """
+  info: String!
+
+  """
+  Links to the tracking, 30 seconds each, in order
+  """
+  windows: [String!]!
 }
 
 """

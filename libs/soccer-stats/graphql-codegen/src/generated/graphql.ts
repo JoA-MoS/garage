@@ -1938,6 +1938,8 @@ export type Video = {
   gameId: Scalars['ID']['output'];
   id: Scalars['ID']['output'];
   ownerId: Scalars['ID']['output'];
+  /** What Replay shows beside the film. Null until a run has prepared it. */
+  replay?: Maybe<VideoReplay>;
   /** The latest first */
   runs: Array<Run>;
   settings: VideoSettings;
@@ -1950,6 +1952,15 @@ export type VideoFile = {
   /** In bytes */
   size: Scalars['Float']['output'];
   uploaded: Scalars['Boolean']['output'];
+};
+
+/** What Replay shows beside the film */
+export type VideoReplay = {
+  __typename?: 'VideoReplay';
+  /** A link to what holds for the whole game. Like all links here, it works for at least four hours. */
+  info: Scalars['String']['output'];
+  /** Links to the tracking, 30 seconds each, in order */
+  windows: Array<Scalars['String']['output']>;
 };
 
 /** What the coach has said about the game, as the pipeline reads it */

@@ -5,6 +5,7 @@ import { get, IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
+import { gzipSync } from 'node:zlib';
 
 import { linkTo, mediaLink } from '../src/media/signed-links';
 
@@ -73,6 +74,20 @@ describe('media', () => {
     ]) {
       expect(await (await read(mediaLink(videoId, path))).text()).toBe(content);
     }
+  });
+
+  it('serves compressed tracking as the JSON that it holds', async () => {
+    const window = { made: 'abc', index: 0, frames: [] };
+    await writeFile(
+      join(step, 'window-0000.json.gz'),
+      gzipSync(JSON.stringify(window)),
+    );
+
+    const answer = await read(mediaLink(videoId, 'field/window-0000.json.gz'));
+
+    expect(answer.headers.get('content-type')).toMatch('application/json');
+    expect(answer.headers.get('content-encoding')).toBe('gzip');
+    expect(await answer.json()).toEqual(window);
   });
 
   it('serves a byte range', async () => {

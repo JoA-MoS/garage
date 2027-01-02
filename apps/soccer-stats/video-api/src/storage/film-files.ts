@@ -1,6 +1,7 @@
 import {
   mkdir,
   open,
+  readdir,
   realpath,
   rename,
   rm,
@@ -18,6 +19,7 @@ export const FILM_EXTENSIONS = ['mp4', 'mov', 'mkv'];
 const PART = new RegExp(`^part-[1-9]\\d*\\.(${FILM_EXTENSIONS.join('|')})$`);
 // The names that the worker allows for its steps and their files
 const RESULT = /^[a-z][a-z0-9_]*\/(question\/|pictures\/)?([\w-][\w.-]*)$/;
+const STEP = /^[a-z][a-z0-9_]*$/;
 /** The worker's own notes. An error text can quote a game's settings. */
 const NOTES = ['done.json', 'error.txt', 'question.json', 'made.json'];
 
@@ -71,6 +73,22 @@ export class FilmFiles implements OnModuleInit {
       return isItself && (await stat(file)).isFile() ? file : null;
     } catch (error) {
       if (isMissing(error)) return null;
+      throw error;
+    }
+  }
+
+  /** The names of a step's results, in order. They may be asked for as "<step>/<name>". */
+  async list(videoId: string, step: string): Promise<string[]> {
+    if (!isVideoId(videoId) || !STEP.test(step)) return [];
+    try {
+      const folder = join(this.folder, videoId, 'artifacts', step);
+      const found = await readdir(folder, { withFileTypes: true });
+      return found
+        .filter((one) => one.isFile() && placeOf(`${step}/${one.name}`))
+        .map(({ name }) => name)
+        .sort();
+    } catch (error) {
+      if (isMissing(error)) return [];
       throw error;
     }
   }

@@ -69,6 +69,32 @@ describe('FilmFiles.find', () => {
     expect(await files.find(video, path)).toBeNull();
   });
 
+  it('lists the files of a result in order, and nothing else', async () => {
+    for (const name of [
+      'window-0010.json.gz',
+      'window-0002.json.gz',
+      'replay.json',
+      'done.json',
+      'question/a.jpg',
+      '.hidden',
+    ]) {
+      await write(join(video, 'artifacts/replay', name));
+    }
+    await symlink(
+      join(folder, video, 'artifacts/replay/replay.json'),
+      join(folder, video, 'artifacts/replay/window-0003.json.gz'),
+    );
+
+    expect(await files.list(video, 'replay')).toEqual([
+      'replay.json',
+      'window-0002.json.gz',
+      'window-0010.json.gz',
+    ]);
+    expect(await files.list(video, 'field')).toEqual([]);
+    expect(await files.list(video, '../artifacts/replay')).toEqual([]);
+    expect(await files.list('not-an-id', 'replay')).toEqual([]);
+  });
+
   it('finds no folder, and nothing that is not there', async () => {
     await write(join(video, 'artifacts/field/question/check.jpg'));
 
