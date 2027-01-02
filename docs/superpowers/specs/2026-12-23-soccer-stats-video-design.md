@@ -345,6 +345,7 @@ Each ends with something that can be shown. Each gets its own implementation pla
 2. **Queue and worker.** Video API, database, uploads, worker loop, federation and gateway.
 3. **Pipeline screen.** Upload, live pipeline, questions (teams, halftime, field, venue).
 4. **Viewer.** Tracking viewer, clips, event markers. **The full demo works here.**
+   Designed anew as Replay in `2027-01-01-film-replay-design.md`; its part 1, Watch, is built.
 5. **Coach corrections and clip export.** Port the tagging, confirm-grid and appearance-training tools, and
    export clips. Telestration follows the 2026-12-14 design.
 6. **Goal detection.** See below. Needs its own design before it is built.

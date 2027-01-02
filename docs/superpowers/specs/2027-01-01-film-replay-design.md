@@ -1,7 +1,7 @@
 # Replay: Watching Film, What If, Clips and Reels — Design
 
 **Date:** 2027-01-01
-**Status:** Approved 2027-01-01, with the circle around a reel's player. Nothing is built.
+**Status:** Approved 2027-01-01, with the circle around a reel's player. Part 1, Watch, is built; part 2 is not.
 **Domain:** `soccer-stats`, milestone 4 of `2026-12-23-soccer-stats-video-design.md`, which stays the authority
 for everything not said here
 
