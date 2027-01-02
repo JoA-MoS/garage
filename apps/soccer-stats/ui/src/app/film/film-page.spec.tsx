@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FilmPage } from './film-page';
 import type { Answers } from './testing/fake-film';
-import { aPage, aVideo, fakeFilmApi, refusal } from './testing/fake-film';
+import { aPage, aRun, aVideo, fakeFilmApi, refusal } from './testing/fake-film';
 
 const Address = () => <output>{useLocation().search}</output>;
 const show = (answers: Answers, address?: string) => {
@@ -53,6 +53,37 @@ describe('FilmPage', () => {
       name: /^Film of/,
     });
     expect(early.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('leads to Replay once it is prepared, also during another run', async () => {
+    const replay = { __typename: 'VideoReplay' as const, info: '/info' };
+    show({
+      FilmPage: () =>
+        aPage({
+          videos: [
+            aVideo({
+              id: 'late',
+              replay,
+              runs: [
+                {
+                  __typename: 'Run',
+                  id: 'run',
+                  state: 'RUNNING',
+                  createdAt: '2030-01-05T10:00:00Z',
+                },
+              ],
+            }),
+            ...TWO.slice(1),
+          ],
+        }),
+      FilmRun: () => ({ run: aRun() }),
+    });
+    const link = await screen.findByRole('link', { name: 'Open Replay' });
+    expect(link.getAttribute('href')).toBe(
+      '/games/game/film/replay?video=late',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Not complete/ }));
+    expect(screen.queryByRole('link', { name: 'Open Replay' })).toBeNull();
   });
 
   it('offers an upload for a game without film', async () => {

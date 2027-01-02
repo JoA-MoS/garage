@@ -1,5 +1,5 @@
 import { useMutation } from '@apollo/client/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { filmMessage } from '../film-errors';
 import { CancelRun } from '../film-operations';
@@ -16,8 +16,16 @@ import { StepPanel } from './step-panel';
 import { hasEnded, useRun } from './use-run';
 
 /** The newest run of a video, live. */
-export function RunView({ runId }: { runId: string }) {
+export function RunView({
+  runId,
+  onDone,
+}: {
+  runId: string;
+  /** It was seen to finish. */
+  onDone?: () => void;
+}) {
   const { run, isSilent, error } = useRun(runId);
+  useFinish(run?.state, onDone);
   const [chosen, setChosen] = useState<string>();
 
   // The one that opened by itself stays until it is answered: another question
@@ -78,12 +86,18 @@ export function RunView({ runId }: { runId: string }) {
               )}
             </StepPanel>
           )}
-          {run.state === 'DONE' && !run.steps.some(hasDrawnPicture) && (
-            <StartProcessing
-              videoId={run.videoId}
-              label="Make the missing pictures"
-            />
-          )}
+          {/* The same run makes both, and reuses all that is there */}
+          {run.state === 'DONE' &&
+            (!run.steps.some(hasPreparedReplay) ? (
+              <StartProcessing videoId={run.videoId} label="Prepare Replay" />
+            ) : (
+              !run.steps.some(hasDrawnPicture) && (
+                <StartProcessing
+                  videoId={run.videoId}
+                  label="Make the missing pictures"
+                />
+              )
+            ))}
           {hasEnded(run) &&
             run.state !== 'DONE' &&
             !run.steps.some(({ state }) => state === 'FAILED') && (
@@ -101,6 +115,21 @@ export function RunView({ runId }: { runId: string }) {
  */
 const hasDrawnPicture = ({ stepId, pictures }: FilmStep): boolean =>
   pictures.some((link) => link.includes(`/${stepId}/pictures/`));
+
+/** Film from before Replay was there has no such step. */
+const hasPreparedReplay = ({ stepId, state }: FilmStep): boolean =>
+  stepId === 'replay' && (state === 'DONE' || state === 'REUSED');
+
+/** Calls `onDone` when the state changes to done, and not if it was so. */
+function useFinish(state?: FilmRun['state'], onDone?: () => void): void {
+  const before = useRef(state);
+  useEffect(() => {
+    if (before.current && before.current !== 'DONE' && state === 'DONE') {
+      onDone?.();
+    }
+    before.current = state;
+  }, [state, onDone]);
+}
 
 function headline({ state, startedAt, finishedAt }: FilmRun): string {
   const word = RUN_WORDS[state];

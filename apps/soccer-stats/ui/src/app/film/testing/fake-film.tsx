@@ -111,6 +111,7 @@ export const aVideo = (changes: Partial<FilmVideo> = {}): FilmVideo => ({
   state: 'READY',
   createdAt: '2030-01-02T10:00:00Z',
   film: null,
+  replay: null,
   files: [{ __typename: 'VideoFile', size: 1000, uploaded: true }],
   settings: { __typename: 'VideoSettings', version: 1, document: {} },
   runs: [],

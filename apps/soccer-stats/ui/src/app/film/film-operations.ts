@@ -66,6 +66,9 @@ export const FilmVideoFragment = graphql(`
     state
     createdAt
     film
+    replay {
+      info
+    }
     files {
       size
       uploaded
@@ -97,6 +100,33 @@ export const FilmPageQuery = graphql(`
       }
       videos {
         ...FilmVideo
+      }
+    }
+    myTeamMemberships {
+      ...FilmMembership
+    }
+  }
+`);
+
+export const ReplayPageQuery = graphql(`
+  query ReplayPage($gameId: ID!) {
+    game(id: $gameId) {
+      id
+      name
+      teams {
+        id
+        team {
+          id
+          name
+        }
+      }
+      videos {
+        id
+        film
+        replay {
+          info
+          windows
+        }
       }
     }
     myTeamMemberships {

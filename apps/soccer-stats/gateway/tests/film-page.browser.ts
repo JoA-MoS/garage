@@ -184,7 +184,7 @@ describe('the Film page in a browser', () => {
       const steps = await page
         .getByRole('button', { name: /^The / })
         .allTextContents();
-      return steps.length === 6 && steps.every((text) => name.test(text));
+      return steps.length === 7 && steps.every((text) => name.test(text));
     });
 
   /** The run begins by itself. */
@@ -393,20 +393,110 @@ describe('the Film page in a browser', () => {
     await button(/^The halves/).click();
     await page.getByText('Used: 0:31, left end first').waitFor();
     await button('Change').click();
-    await page.getByText(/so do these: The tracks\./).waitFor();
+    await page.getByText(/so do these: The tracks/).waitFor();
     await page.getByLabel('Half-time').fill('0:40');
     await button('Save and run again').click();
     await stepsDone(/Done|Reused/);
-    await until('the last step', () => worker.made.length >= before + 2);
+    await until('the last step', () => worker.made.length >= before + 3);
     expect(worker.made.slice(before).map(({ stepId }) => stepId)).toEqual([
       'halves',
       'tracks',
+      'replay',
     ]);
     await button(/^The halves/).click();
     await page.getByText('Used: 0:40, left end first').waitFor();
 
     expect(errors).toEqual([]);
   }, 180_000);
+
+  it('opens Replay, shows lanes and tries What if', async () => {
+    await page.getByRole('link', { name: 'Open Replay' }).click();
+    const player = page.locator('video');
+    const film = page.getByTestId('film-overlay');
+    const map = page.getByRole('group', { name: 'Map of the field' });
+    /** Where a piece of What if stands, in metres to the right. */
+    const placeOf = async (name: string) => {
+      const style = await map
+        .getByRole('button', { name })
+        .getAttribute('style');
+      return (
+        (Number(/left: ([\d.]+)%/.exec(style ?? '')?.[1]) / 100 - 0.5) * 78
+      );
+    };
+    /** Of the film's canvas, in the middle of the lane from 10 to 7. */
+    const laneColour = () =>
+      film.evaluate((canvas: HTMLCanvasElement) => {
+        const { width, height } = canvas;
+        const at = canvas
+          .getContext('2d')
+          ?.getImageData(width / 2, height / 2, 1, 1).data;
+        if (!at || !at[3]) return 'none';
+        return at[0] > at[1] ? 'red' : 'green';
+      });
+    await until('the tracking is there', async () =>
+      button('What if').isEnabled(),
+    );
+    expect(await tooSmall()).toEqual([]);
+
+    await page.keyboard.press('Space');
+    await until('it plays', () =>
+      player.evaluate((video: HTMLVideoElement) => video.currentTime > 1),
+    );
+    await page.keyboard.press('Space');
+    await button('Pause').waitFor({ state: 'hidden' });
+    const time = await player.evaluate(
+      (video: HTMLVideoElement) => video.currentTime,
+    );
+    expect(await laneColour()).toBe('none');
+    await page
+      .getByRole('checkbox', { name: 'Passing lanes on the video' })
+      .check();
+    await until('the lane', async () => (await laneColour()) === 'green');
+
+    await button('What if').click();
+    // The film has a picture for every 6 frames of the tracking
+    const frame = ((await placeOf('Official')) + 30) * 30;
+    expect(Math.abs(frame - time * 30)).toBeLessThanOrEqual(7);
+
+    const box = await map.boundingBox();
+    if (!box) throw new Error('There is no map');
+    const at = (x: number, y: number) =>
+      [
+        box.x + ((x + 39) / 78) * box.width,
+        box.y + ((29 - y) / 58) * box.height,
+      ] as const;
+    await page.mouse.move(...at(0, 12));
+    await page.mouse.down();
+    await page.mouse.move(...at(2, 5), { steps: 4 });
+    await page.mouse.move(...at(4, 0.5), { steps: 4 });
+    await page.mouse.up();
+    expect(await laneColour()).toBe('red');
+    expect(await placeOf('Opponent, number not known')).toBeCloseTo(4, 0);
+    await button('Put back').click();
+    expect(await laneColour()).toBe('green');
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(375);
+    const [filmBox, mapBox] = [
+      await player.boundingBox(),
+      await map.boundingBox(),
+    ];
+    expect(mapBox?.y).toBeGreaterThan((filmBox?.y ?? 0) + 100);
+    expect(await tooSmall()).toEqual([]);
+
+    // On its side, the film is as high as the screen
+    await page.setViewportSize({ width: 844, height: 390 });
+    await button('What if').click();
+    await button('Big video').click();
+    await until('the film is large', async () => {
+      const height = (await player.boundingBox())?.height ?? 0;
+      return height > 350 && height <= 390;
+    });
+
+    expect(errors).toEqual([]);
+  }, 60_000);
 
   it('knows the field and the usual times in the next game', async () => {
     await page.close();

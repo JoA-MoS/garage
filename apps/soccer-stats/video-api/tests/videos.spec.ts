@@ -492,6 +492,35 @@ describe('videos', () => {
     expect(await (await fetch(api.url + link)).text()).toBe('film');
   });
 
+  it('links to what Replay shows once all of it is there', async () => {
+    const id = await readyVideo();
+    const read = async () =>
+      (
+        await api.graphql(
+          `query ($id: ID!) { video(id: $id) { replay { info windows } } }`,
+          { id },
+        )
+      ).video.replay;
+    expect(await read()).toBeNull();
+
+    const folder = join(api.filmData, id, 'artifacts', 'replay');
+    await mkdir(folder, { recursive: true });
+    for (let index = 11; index >= 0; index--) {
+      const name = `window-${String(index).padStart(4, '0')}.json.gz`;
+      await writeFile(join(folder, name), 'window');
+    }
+    await writeFile(join(folder, 'people.parquet'), 'people');
+    await writeFile(join(folder, 'clip-first.json'), 'clip');
+    expect(await read()).toBeNull();
+
+    await writeFile(join(folder, 'replay.json'), 'info');
+    const { info, windows } = await read();
+    expect(await (await fetch(api.url + info)).text()).toBe('info');
+    expect(
+      windows.map((link: string) => /window-(\d+)/.exec(link)?.[1]),
+    ).toEqual(Array.from({ length: 12 }, (_, i) => String(i).padStart(4, '0')));
+  });
+
   it('shows a video to its own team', async () => {
     const id = await readyVideo();
 

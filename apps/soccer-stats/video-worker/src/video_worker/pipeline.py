@@ -3,8 +3,11 @@
 Heavy packages are imported inside the steps, so the list can be read without them.
 """
 
+import gzip
 import json
+import uuid
 from dataclasses import asdict, replace
+from itertools import islice
 from statistics import median
 
 import numpy as np
@@ -24,12 +27,19 @@ from film_core.field import Field
 from film_core.field_fit import FieldFit, FieldFitError, PanoMeta, fit_field
 from film_core.halves import HalvesGuess, find_halves
 from film_core.numbers import TEAM, TeamNumbers, score_numbers
+from film_core.replay_data import (
+    WINDOW_S,
+    clip_data,
+    frames_of,
+    game_info,
+    kit_colours,
+    players_shown,
+)
 from film_core.schema import BALL_SOURCES, DET, FPS, ROLES, TEAMS, TRACKS
 from film_core.settings import HalfSettings, LineColour
 from film_core.stitch import build_tracks
 from film_core.teams import assign_sides, keeper_presence, refine_roles
 from film_core.track_split import split_tracks
-from film_core.viewer_data import kit_colours, players_shown, viewer_window
 from film_vision.ball import find_ball
 from film_vision.camera_track import SMOOTHING, CameraSetup, CameraTrackError, track_camera
 from film_vision.colours import cut_out, sample_colours
@@ -453,41 +463,58 @@ def _run_ball_path(ctx: StepContext) -> None:
     ctx.measure(**{f"{src}_min": minutes.get(src, 0) for src in BALL_SOURCES})
 
 
-def _run_viewer(ctx: StepContext) -> None:
+def _run_replay(ctx: StepContext) -> None:
     given = ctx.settings
     tracks = pd.read_parquet(ctx.input("tracks.parquet"))
     boxes = tracks[["frame", "x1", "y1", "x2", "y2", "role"]]
     boxes.assign(num=tracks.num.fillna(0).astype("int64")).to_parquet(ctx.output("people.parquet"))
-    if not given.clips:
-        ctx.warn("The settings name no clips, so there is nothing to look at yet. Add one")
-        return
     cam = Camera.load(ctx.input("camera.npz"))
     shown = players_shown(tracks, cam, Field.of(given.field), given.players_on_field)
     ctx.check_cancelled()
     ball = pd.read_parquet(ctx.input("ball_path.parquet"))
-    colours = kit_colours(tracks, pd.read_parquet(ctx.input("colours.parquet")))
-    halves = HalvesGuess(**json.loads(ctx.input("halves.json").read_text(encoding="utf-8")))
-    film_s = json.loads(ctx.input("video.json").read_text(encoding="utf-8"))["frames"] / FPS
     earlier = ctx.earlier_warnings()
-    warnings = [
-        {"step": step.label, "text": text} for step in PIPELINE for text in earlier.get(step.id, ())
-    ]
+    about = {
+        "colours": kit_colours(tracks, pd.read_parquet(ctx.input("colours.parquet"))),
+        "halves": HalvesGuess(**json.loads(ctx.input("halves.json").read_text(encoding="utf-8"))),
+        "warnings": [
+            {"step": step.label, "text": text}
+            for step in PIPELINE
+            for text in earlier.get(step.id, ())
+        ],
+    }
+    count = json.loads(ctx.input("video.json").read_text(encoding="utf-8"))["frames"]
+    made = uuid.uuid4().hex
+    info = game_info(given, count=count, made=made, **about)
+    parts = info["windows"] + len(given.clips)
+    frames = frames_of(shown, ball, cam, given, 0, count)
+    for index in range(info["windows"]):
+        ctx.check_cancelled()
+        window = {"made": made, "index": index, "frames": list(islice(frames, WINDOW_S * FPS))}
+        packed = gzip.compress(_compact(window).encode(), compresslevel=6)
+        ctx.output(f"window-{index:04}.json.gz").write_bytes(packed)
+        ctx.progress(index + 1, parts)
+    ctx.output("replay.json").write_text(_compact(info), encoding="utf-8")
     for number, clip in enumerate(given.clips, 1):
         ctx.check_cancelled()
-        length = min(clip.length_s, film_s - clip.start_s)
+        length = min(clip.length_s, count / FPS - clip.start_s)
         if length * FPS < 1:
             ctx.warn(f"Clip {number} in the settings starts after the end of the film")
         else:
             if length < clip.length_s - 1:
                 ctx.warn(f"Clip {number} in the settings goes on after the end of the film")
-            view = viewer_window(
-                shown, ball, cam, given, clip.start_s, length,
-                colours=colours, halves=halves, warnings=warnings,
-            )  # fmt: skip
-            text = json.dumps(view, separators=(",", ":"), allow_nan=False)
-            ctx.output(f"{clip.id}.json").write_text(text, encoding="utf-8")
-        ctx.progress(number, len(given.clips))
-    ctx.measure(clips=len(given.clips), warnings=len(warnings))
+            view = clip_data(shown, ball, cam, given, clip.start_s, length, **about)
+            ctx.output(f"clip-{clip.id}.json").write_text(_compact(view), encoding="utf-8")
+        ctx.progress(info["windows"] + number, parts)
+    ctx.measure(
+        windows=info["windows"],
+        camera_lost_pct=100 * float(cam.lost_at(np.arange(count) / FPS).mean()) if count else 0,
+        clips=len(given.clips),
+        warnings=len(about["warnings"]),
+    )
+
+
+def _compact(data: dict) -> str:
+    return json.dumps(data, separators=(",", ":"), allow_nan=False)
 
 
 def _reporter(ctx: StepContext):
@@ -685,22 +712,22 @@ BALL_PATH_STEP = Step(
     run=_run_ball_path,
 )
 
-BEFORE_VIEWER: tuple[Step, ...] = (
+BEFORE_REPLAY: tuple[Step, ...] = (
     PREPARE, PEOPLE, PANORAMA, FIELD, CAMERA, COLOURS, GROUPS, TEAMS_STEP, HALVES,
     READ_NUMBERS, SCORE_NUMBERS, TRACKS_STEP, BALL, BALL_PATH_STEP,
 )  # fmt: skip
 
-VIEWER = Step(
-    id="viewer",
-    label="Prepare the pages",
-    description="Writes what the player page shows of each clip.",
-    needs=tuple(step.id for step in BEFORE_VIEWER),  # all, for it shows the warnings of all
-    outputs=("people.parquet", "*.json"),
+REPLAY = Step(
+    id="replay",
+    label="Prepare Replay",
+    description="Writes what Replay shows beside the film, for the whole game.",
+    needs=tuple(step.id for step in BEFORE_REPLAY),  # all, for it shows the warnings of all
+    outputs=("replay.json", "window-*.json.gz", "people.parquet", "clip-*.json"),
     settings=("us", "them", "field", "players_on_field", "clips"),
     resource="cpu",
     version=1,
-    run=_run_viewer,
+    run=_run_replay,
     reads_warnings=True,
 )
 
-PIPELINE: tuple[Step, ...] = (*BEFORE_VIEWER, VIEWER)
+PIPELINE: tuple[Step, ...] = (*BEFORE_REPLAY, REPLAY)

@@ -235,19 +235,19 @@ def schema() -> None:
     typer.echo(json.dumps(json_schema(), indent=2))
 
 
-def _check_viewer(settings: GameSettings, storage: LocalStorage) -> None:
-    """Stop unless the viewer step's files are what a run with these settings would give."""
-    if cache.load_record(storage, "viewer") is None:
-        _stop("the viewer step has not finished for this game; use `film run` first")
-    if runner.status(pipeline.PIPELINE, settings, storage).get("viewer") is not State.DONE:
-        _stop("the viewer step's files are out of date; use `film run` again")
+def _check_replay(settings: GameSettings, storage: LocalStorage) -> None:
+    """Stop unless the replay step's files are what a run with these settings would give."""
+    if cache.load_record(storage, "replay") is None:
+        _stop("the replay step has not finished for this game; use `film run` first")
+    if runner.status(pipeline.PIPELINE, settings, storage).get("replay") is not State.DONE:
+        _stop("the replay step's files are out of date; use `film run` again")
 
 
-def _viewer_file(storage: LocalStorage, name: str, what: str) -> Path:
-    record = cache.load_record(storage, "viewer")
+def _replay_file(storage: LocalStorage, name: str, what: str) -> Path:
+    record = cache.load_record(storage, "replay")
     if name not in record.outputs:
-        _stop(f"the viewer step made no {what}; use `film run` again")
-    return storage.path(f"viewer/{name}")
+        _stop(f"the replay step made no {what}; use `film run` again")
+    return storage.path(f"replay/{name}")
 
 
 def _baseline(path: Path, *block: str) -> dict[str, float | None]:
@@ -293,19 +293,19 @@ def score(
         Path | None, typer.Option(metavar="FILE", help="Boxes labelled by eye (parquet or CSV).")
     ] = None,
 ) -> None:
-    """Score the first clip's viewer file. Exits 1 if anything is worse than the baseline."""
+    """Score the first clip's file. Exits 1 if anything is worse than the baseline."""
     settings = _load(settings_file)
     storage = LocalStorage.for_game(settings.game_id)
     if not settings.clips:
         _stop("the settings have no clip to score")
-    _check_viewer(settings, storage)
-    viewer = _viewer_file(storage, f"{settings.clips[0].id}.json", "file for the first clip")
-    people = _viewer_file(storage, "people.parquet", "people.parquet") if truth else None
+    _check_replay(settings, storage)
+    clip = _replay_file(storage, f"clip-{settings.clips[0].id}.json", "file for the first clip")
+    people = _replay_file(storage, "people.parquet", "people.parquet") if truth else None
     expected = _baseline(baseline, "scores") if baseline else {}
     expected_accuracy = _baseline(baseline, "accuracy", "all") if baseline and truth else {}
     labelled = _truth(truth) if truth else None
 
-    scores = scoring.score(json.loads(viewer.read_text()))
+    scores = scoring.score(json.loads(clip.read_text()))
     accuracy = scoring.role_accuracy(pd.read_parquet(people), labelled) if truth else {}
     _print_scores(scores | accuracy)
     worse = scoring.compare(scores, expected)

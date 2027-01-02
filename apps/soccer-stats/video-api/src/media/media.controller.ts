@@ -50,6 +50,10 @@ export class MediaController {
         headers: {
           // Express would call it application/mp4
           ...(extname(file) === '.mp4' && { 'Content-Type': 'video/mp4' }),
+          ...(file.endsWith('.json.gz') && {
+            'Content-Type': 'application/json',
+            'Content-Encoding': 'gzip',
+          }),
           // The worker may make the file anew at the same address
           'Cache-Control': 'private, no-cache',
           'X-Content-Type-Options': 'nosniff',

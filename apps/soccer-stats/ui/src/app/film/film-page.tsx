@@ -114,7 +114,7 @@ export function FilmPage({
               key={selected.id}
               video={selected}
               userId={userId}
-              onDeleted={() => void refetch()}
+              onChanged={() => void refetch()}
             />
           ) : (
             <Card>
@@ -171,20 +171,29 @@ function VideoButton({
 function OpenVideo({
   video,
   userId,
-  onDeleted,
+  onChanged,
 }: {
   video: FilmVideo;
   userId: string;
-  onDeleted: () => void;
+  /** It is gone, or has new results. */
+  onChanged: () => void;
 }) {
-  const { id, gameId, state, runs } = video;
+  const { id, gameId, state, runs, replay } = video;
   return (
     <Card>
       <div className="space-y-6">
+        {replay && (
+          <Link
+            to={`/games/${gameId}/film/replay?video=${id}`}
+            className="inline-flex min-h-11 items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Open Replay
+          </Link>
+        )}
         {state === 'UPLOADING' ? (
           <UploadStatus videoId={id} gameId={gameId} userId={userId} />
         ) : runs.length ? (
-          <RunView key={runs[0].id} runId={runs[0].id} />
+          <RunView key={runs[0].id} runId={runs[0].id} onDone={onChanged} />
         ) : (
           <div className="space-y-3">
             <p>The film has arrived.</p>
@@ -195,7 +204,7 @@ function OpenVideo({
           videoId={id}
           onDeleted={() => {
             uploads.forget(userId, id);
-            onDeleted();
+            onChanged();
           }}
         />
       </div>

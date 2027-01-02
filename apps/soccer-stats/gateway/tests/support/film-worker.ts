@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
-import { mkdir, utimes } from 'node:fs/promises';
+import { mkdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { gzipSync } from 'node:zlib';
 
 // The video API's own copy of what its worker sends
 /* eslint-disable @nx/enforce-module-boundaries */
@@ -39,7 +40,52 @@ const STEPS = [
   { ...step('ball', ['prepare']), settings: [] },
   { ...step('halves', ['field', 'groups']), settings: ['halves'] },
   { ...step('tracks', ['ball', 'halves']), settings: [] },
+  { ...step('replay', ['tracks']), settings: [] },
 ];
+
+/** As the real worker writes them, for a minute of a made-up game. */
+const REPLAY = {
+  info: {
+    made: 'made-up',
+    fps: 30,
+    n: 1800,
+    window_s: 30,
+    windows: 2,
+    field: {
+      ...{ HX: 35, HY: 25, CIRCLE_R: 7, PEN_W: 30, PEN_D: 12 },
+      ...{ GOAL_W: 6, GA_W: 14, GA_D: 4.5 },
+    },
+    teams: { us: 'Zebras', them: 'Yaks' },
+    colors_rgb: {
+      us: [200, 200, 255],
+      them: [40, 40, 120],
+      us_gk: [255, 200, 0],
+      them_gk: [0, 200, 200],
+      official: [20, 20, 20],
+      unknown: [128, 128, 128],
+    },
+    attack: { us: [[0, 1]], them: [[0, -1]] },
+    warnings: [],
+  },
+  window: (index: number) => ({
+    made: 'made-up',
+    index,
+    frames: Array.from({ length: 900 }, (_, i) => ({
+      p: [
+        [-10, 0, 0, 10, 1, 0, 0, 1], // has the ball
+        [10, 0, 0, 7, 2, 0, 0, 2],
+        [0, 12, 1, 0, 3, 0, 0, 3],
+        // A metre a second, so the place tells the frame
+        [(index * 900 + i) / 30 - 30, -18, 4, 0, 4, 0, 0, 4],
+      ],
+      b: [-9.5, 0],
+      b_src: 'det',
+      g: [],
+      // From straight above, 20 pixels a metre
+      H: [20, 0, 960, 0, -20, 540, 0, 0, 1],
+    })),
+  }),
+};
 
 /**
  * A worker that asks all that the real one can ask, and keeps its results as
@@ -193,6 +239,18 @@ export async function startFilmWorker(system: WholeSystem) {
       return true;
     },
     tracks: async () => true,
+    async replay({ videoId }) {
+      const folder = join(system.filmData, videoId, 'artifacts', 'replay');
+      await mkdir(folder, { recursive: true });
+      for (const index of [0, 1]) {
+        await writeFile(
+          join(folder, `window-000${index}.json.gz`),
+          gzipSync(JSON.stringify(REPLAY.window(index))),
+        );
+      }
+      await writeFile(join(folder, 'replay.json'), JSON.stringify(REPLAY.info));
+      return true;
+    },
   };
 
   const work = async (claim: Claim) => {

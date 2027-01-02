@@ -118,7 +118,7 @@ def test_draws_each_step_beside_its_result(game, tmp_path, id, count):
 
 
 def test_a_step_without_pictures_has_none_and_no_warning(storage, tmp_path):
-    assert draw(storage, "viewer", tmp_path) == ([], None)
+    assert draw(storage, "replay", tmp_path) == ([], None)
     assert not files(storage)
 
 

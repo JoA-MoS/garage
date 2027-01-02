@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { FilmStep } from '../film-operations';
 import {
@@ -59,5 +59,65 @@ describe('the step that is open by itself', () => {
     expect(panel('Field')).not.toBeNull();
     await api.update(inRun(runs('field', 'Field'), asks('groups', 'Kits')));
     expect(panel('Field')).not.toBeNull();
+  });
+});
+
+describe('Replay', () => {
+  const drawn = ['/media/video/tracks/pictures/1.jpg'];
+  const show = async (...steps: FilmStep[]) => {
+    const onDone = vi.fn();
+    const run = aRun({ state: 'DONE', steps });
+    const api = fakeFilmApi({ FilmRun: () => ({ run }) });
+    api.render(<RunView runId="run" onDone={onDone} />);
+    await screen.findByText(/^Done · took/);
+    return { api, run, onDone };
+  };
+  const offers = () =>
+    ['Prepare Replay', 'Make the missing pictures'].filter((name) =>
+      screen.queryByRole('button', { name }),
+    );
+
+  it('can be prepared for film from before it was there', async () => {
+    await show(
+      aStep('tracks', { state: 'DONE', pictures: [] }),
+      aStep('viewer', { state: 'DONE' }),
+    );
+    expect(offers()).toEqual(['Prepare Replay']);
+  });
+
+  it.each(['DONE', 'REUSED'] as const)(
+    'is not offered again once its step is %s',
+    async (state) => {
+      await show(
+        aStep('tracks', { state: 'DONE', pictures: drawn }),
+        aStep('replay', { state }),
+      );
+      expect(offers()).toEqual([]);
+    },
+  );
+
+  it('leaves the offer of pictures as it was', async () => {
+    await show(
+      aStep('tracks', { state: 'DONE' }),
+      aStep('replay', { state: 'DONE' }),
+    );
+    expect(offers()).toEqual(['Make the missing pictures']);
+  });
+
+  it('tells when a run that is watched is done, and not before', async () => {
+    const onDone = vi.fn();
+    const api = fakeFilmApi({ FilmRun: () => ({ run: aRun() }) });
+    api.render(<RunView runId="run" onDone={onDone} />);
+    await screen.findByText(/^Running/);
+    expect(onDone).not.toHaveBeenCalled();
+    const done = aRun({ state: 'DONE' });
+    await api.update(done);
+    await api.update(done);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not tell it of a run that was done before', async () => {
+    const { onDone } = await show(aStep('replay', { state: 'DONE' }));
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

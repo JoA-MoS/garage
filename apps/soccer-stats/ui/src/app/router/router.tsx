@@ -58,7 +58,13 @@ export const router = createBrowserRouter([
           },
           // Loaded when opened. The live app has no film, and no such address.
           ...(isFilmEnabled
-            ? [{ path: 'film', lazy: () => import('../film/film-route') }]
+            ? [
+                { path: 'film', lazy: () => import('../film/film-route') },
+                {
+                  path: 'film/replay',
+                  lazy: () => import('../film/replay/replay-route'),
+                },
+              ]
             : []),
         ],
       },

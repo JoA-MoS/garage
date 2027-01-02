@@ -1912,6 +1912,8 @@ export type Video = {
   gameId: Scalars['ID']['output'];
   id: Scalars['ID']['output'];
   ownerId: Scalars['ID']['output'];
+  /** What Replay shows beside the film. Null until a run has prepared it. */
+  replay?: Maybe<VideoReplay>;
   /** The latest first */
   runs: Array<Run>;
   settings: VideoSettings;
@@ -1924,6 +1926,15 @@ export type VideoFile = {
   /** In bytes */
   size: Scalars['Float']['output'];
   uploaded: Scalars['Boolean']['output'];
+};
+
+/** What Replay shows beside the film */
+export type VideoReplay = {
+  __typename?: 'VideoReplay';
+  /** A link to what holds for the whole game. Like all links here, it works for at least four hours. */
+  info: Scalars['String']['output'];
+  /** Links to the tracking, 30 seconds each, in order */
+  windows: Array<Scalars['String']['output']>;
 };
 
 /** What the coach has said about the game, as the pipeline reads it */
@@ -2035,6 +2046,7 @@ export type FilmVideoFragment = {
   state: VideoState;
   createdAt: any;
   film?: string | null;
+  replay?: { __typename?: 'VideoReplay'; info: string } | null;
   files: Array<{ __typename?: 'VideoFile'; size: number; uploaded: boolean }>;
   settings: { __typename?: 'VideoSettings'; version: number; document: any };
   runs: Array<{
@@ -2068,6 +2080,7 @@ export type FilmPageQuery = {
       state: VideoState;
       createdAt: any;
       film?: string | null;
+      replay?: { __typename?: 'VideoReplay'; info: string } | null;
       files: Array<{
         __typename?: 'VideoFile';
         size: number;
@@ -2084,6 +2097,45 @@ export type FilmPageQuery = {
         state: RunState;
         createdAt: any;
       }>;
+    }> | null;
+  };
+  myTeamMemberships: Array<{
+    __typename?: 'TeamMember';
+    id: string;
+    teamId: string;
+    isActive: boolean;
+    roles?: Array<{
+      __typename?: 'TeamMemberRole';
+      id: string;
+      role: TeamRole;
+    }> | null;
+  }>;
+};
+
+export type ReplayPageQueryVariables = Exact<{
+  gameId: Scalars['ID']['input'];
+}>;
+
+export type ReplayPageQuery = {
+  __typename?: 'Query';
+  game: {
+    __typename?: 'Game';
+    id: string;
+    name?: string | null;
+    teams?: Array<{
+      __typename?: 'GameTeam';
+      id: string;
+      team: { __typename?: 'Team'; id: string; name: string };
+    }> | null;
+    videos?: Array<{
+      __typename?: 'Video';
+      id: string;
+      film?: string | null;
+      replay?: {
+        __typename?: 'VideoReplay';
+        info: string;
+        windows: Array<string>;
+      } | null;
     }> | null;
   };
   myTeamMemberships: Array<{
@@ -2142,6 +2194,7 @@ export type FilmVideoQuery = {
     state: VideoState;
     createdAt: any;
     film?: string | null;
+    replay?: { __typename?: 'VideoReplay'; info: string } | null;
     files: Array<{ __typename?: 'VideoFile'; size: number; uploaded: boolean }>;
     settings: { __typename?: 'VideoSettings'; version: number; document: any };
     runs: Array<{
@@ -2329,6 +2382,7 @@ export type FilmCreateVideoMutation = {
       state: VideoState;
       createdAt: any;
       film?: string | null;
+      replay?: { __typename?: 'VideoReplay'; info: string } | null;
       files: Array<{
         __typename?: 'VideoFile';
         size: number;
@@ -2866,6 +2920,16 @@ export const FilmVideoFragmentDoc = {
           { kind: 'Field', name: { kind: 'Name', value: 'film' } },
           {
             kind: 'Field',
+            name: { kind: 'Name', value: 'replay' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'info' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
             name: { kind: 'Name', value: 'files' },
             selectionSet: {
               kind: 'SelectionSet',
@@ -3077,6 +3141,16 @@ export const FilmPageDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'film' } },
           {
             kind: 'Field',
+            name: { kind: 'Name', value: 'replay' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'info' } },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
             name: { kind: 'Name', value: 'files' },
             selectionSet: {
               kind: 'SelectionSet',
@@ -3141,6 +3215,150 @@ export const FilmPageDocument = {
     },
   ],
 } as unknown as DocumentNode<FilmPageQuery, FilmPageQueryVariables>;
+export const ReplayPageDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ReplayPage' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: {
+            kind: 'Variable',
+            name: { kind: 'Name', value: 'gameId' },
+          },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'game' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: {
+                  kind: 'Variable',
+                  name: { kind: 'Name', value: 'gameId' },
+                },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'teams' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'team' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'id' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'name' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'videos' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'film' } },
+                      {
+                        kind: 'Field',
+                        name: { kind: 'Name', value: 'replay' },
+                        selectionSet: {
+                          kind: 'SelectionSet',
+                          selections: [
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'info' },
+                            },
+                            {
+                              kind: 'Field',
+                              name: { kind: 'Name', value: 'windows' },
+                            },
+                          ],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'myTeamMemberships' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'FilmMembership' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'FilmMembership' },
+      typeCondition: {
+        kind: 'NamedType',
+        name: { kind: 'Name', value: 'TeamMember' },
+      },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'teamId' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'isActive' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'roles' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'role' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ReplayPageQuery, ReplayPageQueryVariables>;
 export const FilmMembershipsDocument = {
   kind: 'Document',
   definitions: [
@@ -3261,6 +3479,16 @@ export const FilmVideoDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'state' } },
           { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
           { kind: 'Field', name: { kind: 'Name', value: 'film' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'replay' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'info' } },
+              ],
+            },
+          },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'files' },
@@ -3951,6 +4179,16 @@ export const FilmCreateVideoDocument = {
           { kind: 'Field', name: { kind: 'Name', value: 'state' } },
           { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
           { kind: 'Field', name: { kind: 'Name', value: 'film' } },
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'replay' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'info' } },
+              ],
+            },
+          },
           {
             kind: 'Field',
             name: { kind: 'Name', value: 'files' },

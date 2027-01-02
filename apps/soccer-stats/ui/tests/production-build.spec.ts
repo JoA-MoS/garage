@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 const TRACES = [
   'askAgain',
   'FilmPage',
+  'ReplayPage',
   'upload-offset',
   'leaflet',
   'ibasemaps-api',

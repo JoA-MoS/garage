@@ -37,7 +37,7 @@ def test_every_kind_of_line_is_named(kind):
 
 def test_no_output_of_the_pipeline_can_be_committed():
     blocked_paths = runpy.run_path(str(CHECK))["blocked_paths"]
-    names = {name for step in PIPELINE for name in step.outputs if "*" not in name}
+    names = {name.replace("*", "0001") for step in PIPELINE for name in step.outputs}
     names |= {"done.json", "error.txt", "question.json"}
     assert set(blocked_paths(sorted(names))) == names
 

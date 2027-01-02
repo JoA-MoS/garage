@@ -159,7 +159,7 @@ def test_manifest_and_schema_are_json(film):
 
 # --- score
 
-VIEWER = {
+CLIP = {
     "fps": 30,
     "frames": [
         {"p": [[0, 0, 0, 7, 1, 0, 0, 1], [5, 5, 1, 0, 2, 0, 0, 2]], "b": [0, 0]},
@@ -168,9 +168,9 @@ VIEWER = {
 }
 
 
-def viewer(ctx):
-    ctx.output("first.json").write_text(json.dumps(VIEWER))
-    ctx.output("second.json").write_text("{}")
+def last_step(ctx):
+    ctx.output("clip-first.json").write_text(json.dumps(CLIP))
+    ctx.output("clip-second.json").write_text("{}")
     boxes = {"frame": [1, 1], "x1": [0, 50], "y1": [0, 0], "x2": [10, 60], "y2": [20, 20]}
     people = pd.DataFrame(boxes | {"role": ["us", "them"], "num": [7, 0]})
     people.to_parquet(ctx.output("people.parquet"))
@@ -178,7 +178,7 @@ def viewer(ctx):
 
 @pytest.fixture
 def scored(film):
-    made = step("viewer", outputs=("*.json", "people.parquet"), run=viewer)
+    made = step("replay", outputs=("clip-*.json", "people.parquet"), run=last_step)
     assert film("run", pipeline=[made]).exit_code == 0
     return functools.partial(film, pipeline=[made])
 
@@ -241,7 +241,7 @@ def test_truth_is_compared_with_the_accuracy_of_the_baseline(scored, tmp_path):
         baseline.write_text(json.dumps(blocks))
         return scored("score", "--truth", truth, "--baseline", baseline)
 
-    # The viewer measures have some slack (50 against 52 passes); accuracy has none.
+    # The measures of a clip have some slack (50 against 52 passes); accuracy has none.
     assert against({"role_pct": 50, "num_pct": 100, "n": 9, "num_visible": 4}).exit_code == 0
     result = against({"role_pct": 51, "num_pct": 100})
     assert result.exit_code == 1 and "worse: role_pct 50 vs 51" in result.stdout
@@ -252,15 +252,17 @@ def test_truth_is_compared_with_the_accuracy_of_the_baseline(scored, tmp_path):
     assert scored("score", "--baseline", baseline).exit_code == 0
 
 
-def test_score_without_a_viewer_file_says_so(film, storage):
+def test_score_without_a_clip_file_says_so(film, storage):
     result = film("score")
     assert result.exit_code == 1
-    assert "viewer step has not finished" in result.stderr
+    assert "replay step has not finished" in result.stderr
     assert not storage.root.exists()
 
 
 def test_score_refuses_files_made_with_other_settings(film):
-    made = step("viewer", outputs=("*.json", "people.parquet"), run=viewer, settings=["clips"])
+    made = step(
+        "replay", outputs=("clip-*.json", "people.parquet"), run=last_step, settings=["clips"]
+    )
     assert film("run", pipeline=[made]).exit_code == 0
     assert film("score", pipeline=[made]).exit_code == 0
     longer = clip("first") | {"length_s": 2}
@@ -279,9 +281,9 @@ def test_score_needs_a_clip(film, tmp_path):
 
 def test_score_truth_needs_the_people_table(film, tmp_path):
     only_clip = step(
-        "viewer",
-        outputs=("*.json",),
-        run=lambda ctx: ctx.output("first.json").write_text(json.dumps(VIEWER)),
+        "replay",
+        outputs=("clip-*.json",),
+        run=lambda ctx: ctx.output("clip-first.json").write_text(json.dumps(CLIP)),
     )
     film("run", pipeline=[only_clip])
     result = film("score", "--truth", tmp_path / "t.csv", pipeline=[only_clip])

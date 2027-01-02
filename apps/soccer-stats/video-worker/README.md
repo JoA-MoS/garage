@@ -183,11 +183,17 @@ with Ctrl-C.
 
 ## What the pages read
 
-The last step, `viewer`, writes to `artifacts/viewer`:
+The last step, `replay`, writes to `artifacts/replay`:
 
-- `<clip id>.json`, one for each clip in the settings. Every frame has people (`p`: X, Y, role,
-  number, track, speed in X and Y, stretch), the ball (`b`), people last seen where the camera no
-  longer looks (`g`) and the homography from metres to pixels (`H`).
+- `replay.json`: what holds for the whole game. The field, team names, colours, direction of attack,
+  warnings, and the number of windows.
+- `window-0000.json.gz` and so on: the game in pieces of 30 seconds. Every frame has people (`p`: X,
+  Y, role, number, track, speed in X and Y, stretch), the ball (`b`), people last seen where the
+  camera no longer looks (`g`) and the homography from metres to pixels (`H`), which is null where
+  the camera's place was lost. All windows have the `made` of `replay.json`; if not, the step was
+  run again in between.
+- `clip-<clip id>.json`, one for each clip in the settings, with the same frames. `score` reads the
+  first.
 - `people.parquet`: the box, role and number of everybody in the whole game.
 
 Three things to know:

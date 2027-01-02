@@ -44,7 +44,7 @@ RESULTS = {
     "tracks": (("tracks.parquet",), 4),
     "ball": (("candidates.parquet",), 2),
     "ball_path": (("ball_path.parquet",), 2),
-    "viewer": (("people.parquet", "*.json"), 1),
+    "replay": (("replay.json", "window-*.json.gz", "people.parquet", "clip-*.json"), 1),
 }
 
 

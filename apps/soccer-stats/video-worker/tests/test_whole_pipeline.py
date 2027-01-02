@@ -227,7 +227,7 @@ def states(output):
     }
 
 
-def test_from_video_to_viewer_with_one_command(film, storage):
+def test_from_video_to_replay_with_one_command(film, storage):
     every_step = {step.id for step in pipeline.PIPELINE}
 
     code, output = film("run")
@@ -252,7 +252,7 @@ def test_from_video_to_viewer_with_one_command(film, storage):
     code, output = film("run")
     assert code == 0 and states(output) == dict.fromkeys(every_step, "REUSED")
 
-    view = json.loads(storage.path("viewer/all.json").read_text())
+    view = json.loads(storage.path("replay/clip-all.json").read_text())
     check_places(view)
     code, output = film("score")
     assert code == 0, output

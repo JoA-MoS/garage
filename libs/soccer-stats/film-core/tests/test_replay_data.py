@@ -1,4 +1,4 @@
-"""What the player page gets, from made-up tracks."""
+"""What Replay gets, from made-up tracks."""
 
 import json
 
@@ -11,9 +11,16 @@ from film_core import scoring
 from film_core.camera import Camera
 from film_core.field import Field
 from film_core.halves import HalvesGuess
+from film_core.replay_data import (
+    DRAWN,
+    clip_data,
+    frames_of,
+    game_info,
+    kit_colours,
+    players_shown,
+)
 from film_core.schema import BALL_PATH, COLOURS
 from film_core.settings import GameSettings
-from film_core.viewer_data import DRAWN, kit_colours, players_shown, viewer_window
 
 SETTINGS = GameSettings.model_validate(
     {
@@ -46,7 +53,7 @@ def shown(*stretches, per_side=7):
 
 def window(players, ball=NO_BALL, start_s=0, length_s=1, halves=HALVES, **more):
     colours = {role: list(colour) for role, colour in DRAWN.items()}
-    return viewer_window(
+    return clip_data(
         players, ball, CAM, SETTINGS, start_s, length_s, colours=colours, halves=halves, **more
     )
 
@@ -200,6 +207,39 @@ def test_who_leaves_the_picture_is_shown_as_last_seen():
     X, Y, code, age, track = view["frames"][0]["g"][0]
     assert (X, Y, code, track) == (-30, -22, 0, 4)
     assert age == pytest.approx(1.0, abs=0.1)
+
+
+def test_a_game_in_chunks_is_the_same_as_in_one_go():
+    # Somebody leaves the picture at 29 s, and is still last seen there after the first chunk.
+    gone = stretch(range(870), X=-30.0, Y=-22.0, frag=4)
+    players = shown(gone, stretch(range(1950), X=5.0, Y=10.0, frag=5, num=25))
+    ball = ball_at((899, 1, 2, "det"), (900, 1.1, 2, "interp"))
+    whole = list(frames_of(players, ball, CAM, SETTINGS, 0, 1950))
+    assert len(whole) == 1950
+    assert whole[895]["g"] and whole[905]["g"]
+    assert [f["b"] for f in whole[898:902]] == [None, [1, 2], [1.1, 2], None]
+    assert whole[600:660] == window(players, ball, start_s=20, length_s=2)["frames"]
+    assert whole[890:950] == window(players, ball, start_s=890 / 30, length_s=2)["frames"]
+    assert list(frames_of(players, ball, CAM, SETTINGS, 0, 0)) == []
+
+
+def test_there_is_no_way_to_the_picture_where_the_camera_is_lost():
+    cam = Camera(range(5), [DOWN] * 5, [600] * 5, [1, 1, 3, 3, 1], (0, -32, 4))
+    made = list(frames_of(shown(stretch(range(9))), NO_BALL, cam, SETTINGS, 0, 150))
+    assert [f["H"] is None for f in made[::30]] == [False, False, True, True, False]
+
+
+def test_what_holds_for_the_whole_game():
+    warning = {"step": "Follow the camera", "text": "Look at minute 3."}
+    info = game_info(
+        SETTINGS, colours={"us": [1, 2, 3]}, halves=HALVES, count=1801, made="abc",
+        warnings=[warning],
+    )  # fmt: skip
+    assert (info["n"], info["windows"], info["window_s"], info["made"]) == (1801, 3, 30, "abc")
+    assert (info["fps"], info["warnings"]) == (30, [warning])
+    assert info["teams"] == {"us": "Zebras", "them": "Yaks"}
+    assert info["field"]["HX"] == 35 and info["attack"]["us"] == [[0, 1]]
+    json.dumps(info, allow_nan=False)
 
 
 def lab_samples(role_colours):
