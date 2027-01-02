@@ -141,6 +141,37 @@ describe('ReplayScreen', () => {
       }
     });
 
+    it('has blue and pink for space, or the shirts’ colours', async () => {
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(780);
+      vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(439);
+      const { unmount } = await ready();
+      const colours = () =>
+        (['film-overlay', 'field-map'] as const).map((where) =>
+          // Near the one of ours who stands alone on the right
+          canvas.pictureOn(where)?.(0.65, 0.55).slice(0, 3),
+        );
+      const key = () => screen.queryByRole('list', { name: 'Space' });
+      expect(key()).toBeNull();
+      expect(
+        screen.queryByRole('button', { name: 'Shirt colours' }),
+      ).toBeNull();
+
+      click('Space');
+      expect(key()?.textContent).toMatch(/Ours.*Theirs|Zebras.*Yaks/);
+      expect(isOn('Shirt colours')).toBe(false);
+      for (const [red, , blue] of colours() as number[][]) {
+        expect(blue).toBeGreaterThan(red + 50);
+      }
+      const before = colours();
+      click('Shirt colours');
+      expect(isOn('Shirt colours')).toBe(true);
+      expect(colours()).not.toEqual(before);
+      unmount();
+
+      await ready();
+      expect(isOn('Shirt colours')).toBe(true);
+    });
+
     it('shows who is off camera as a ring, on the map only', async () => {
       await ready();
       const arcs = (where: 'film-overlay' | 'field-map') =>

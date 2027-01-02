@@ -8,8 +8,13 @@ import { shapesOf } from './analysis/shapes';
 import type { Overlay } from './analysis/shapes';
 import { FieldMap } from './field-map';
 import { FilmOverlay } from './film-overlay';
-import type { Moment, Place } from './moment';
-import { keepChoice, readChoice } from './overlay-choice';
+import type { GameInfo, Moment, Place, Side } from './moment';
+import {
+  keepChoice,
+  keepSpaceInShirts,
+  readChoice,
+  readSpaceInShirts,
+} from './overlay-choice';
 import type { TrackingLinks } from './tracking';
 import { useTracking } from './use-tracking';
 import { VideoPlayer } from './video-player';
@@ -24,6 +29,11 @@ const NAMES: [Overlay, string][] = [
   ['space', 'Space'],
   ['offside', 'Offside line'],
 ];
+/** Blue and pink. They differ from each other and the grass, as shirts may not. */
+const SPACE: Record<Side, string> = {
+  us: 'rgb(40, 150, 235)',
+  them: 'rgb(235, 60, 175)',
+};
 const NOWHERE: Earlier = () => null;
 
 /** The film, the map beside it, and what is drawn on both. */
@@ -42,11 +52,13 @@ export function ReplayScreen({
   const [frame, setFrame] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [chosen, setChosen] = useState(readChoice);
+  const [isSpaceInShirts, setIsSpaceInShirts] = useState(readSpaceInShirts);
   const { box, isLarge, setIsLarge } = useLarge();
 
   useEffect(() => tracking?.want(frame), [tracking, frame]);
 
   const game = tracking?.info ?? null;
+  const spaceColours = (isSpaceInShirts && game?.colours) || SPACE;
   const found = tracking?.at(frame) ?? 'loading';
   // Without the camera's place, the others aren't known either
   const filmed = typeof found !== 'string' && found.toFilm ? found : null;
@@ -158,6 +170,7 @@ export function ReplayScreen({
             moment={moment}
             shapes={shapes}
             game={game}
+            spaceColours={spaceColours}
             moved={whatIf?.now.people.filter(({ trackId }) =>
               whatIf.moved.has(trackId),
             )}
@@ -172,6 +185,7 @@ export function ReplayScreen({
                 moment={moment}
                 shapes={shapes}
                 game={game}
+                spaceColours={spaceColours}
                 onTouchPerson={isPlaying ? undefined : start}
                 whatIf={
                   whatIf
@@ -220,19 +234,7 @@ export function ReplayScreen({
                   <Button onClick={() => tracking?.retry()}>Try again</Button>
                 </div>
               )}
-              {game && (
-                <ul className="flex flex-wrap gap-x-4 text-sm text-gray-700 dark:text-slate-300">
-                  {(['us', 'them'] as const).map((side) => (
-                    <li key={side} className="flex items-center gap-1.5">
-                      <span
-                        className="h-3 w-3 rounded-full border border-gray-400 dark:border-slate-500"
-                        style={{ background: game.colours[side] }}
-                      />
-                      {game.teams[side]}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {game && <Teams game={game} colours={game.colours} />}
               <div
                 role="group"
                 aria-label="Show"
@@ -249,6 +251,21 @@ export function ReplayScreen({
                   </Button>
                 ))}
               </div>
+              {game && on.has('space') && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <Teams game={game} colours={spaceColours} of="Space" />
+                  <Button
+                    aria-pressed={isSpaceInShirts}
+                    look={isSpaceInShirts ? 'main' : 'plain'}
+                    onClick={() => {
+                      setIsSpaceInShirts(!isSpaceInShirts);
+                      keepSpaceInShirts(!isSpaceInShirts);
+                    }}
+                  >
+                    Shirt colours
+                  </Button>
+                </div>
+              )}
             </>
           )}
           <div className="flex flex-wrap gap-2">
@@ -326,6 +343,34 @@ const placeOfPiece = ({ now }: WhatIf, piece: Piece): Place | null =>
     : ([...now.people, ...now.lastSeen].find(
         ({ trackId }) => trackId === piece,
       ) ?? null);
+
+/** Which colour is which team's. */
+const Teams = ({
+  game,
+  colours,
+  of,
+}: {
+  game: GameInfo;
+  colours: Record<Side, string>;
+  /** What has these colours, if not the players. */
+  of?: string;
+}) => (
+  <ul
+    aria-label={of ?? 'Teams'}
+    className="flex flex-wrap gap-x-4 text-sm text-gray-700 dark:text-slate-300"
+  >
+    {(['us', 'them'] as const).map((side) => (
+      <li key={side} className="flex items-center gap-1.5">
+        <span
+          className={`h-3 w-3 border border-gray-400 dark:border-slate-500 ${of ? '' : 'rounded-full'}`}
+          style={{ background: colours[side] }}
+        />
+        {game.teams[side]}
+        {of && ` ${of.toLowerCase()}`}
+      </li>
+    ))}
+  </ul>
+);
 
 const WhatIfLabel = () => (
   <span className="pointer-events-none absolute left-2 top-2 rounded bg-amber-300 px-2 py-0.5 text-sm font-bold text-black">

@@ -11,6 +11,7 @@ import type {
   Moment,
   Person,
   Place,
+  Side,
 } from './moment';
 import { paint, paintMoved, textOn } from './paint';
 import type { View } from './paint';
@@ -47,6 +48,7 @@ export function FieldMap({
   moment,
   shapes,
   game,
+  spaceColours,
   whatIf,
   onTouchPerson,
   children,
@@ -54,6 +56,7 @@ export function FieldMap({
   moment: Moment | null;
   shapes: Shape[];
   game: GameInfo | null;
+  spaceColours: Record<Side, string>;
   whatIf?: WhatIfControls;
   /** Somebody or the ball was touched, and What if isn't on. */
   onTouchPerson?: () => void;
@@ -77,6 +80,7 @@ export function FieldMap({
     const view: View = {
       on: 'map',
       game,
+      spaceColours,
       toScreen,
       toField: ({ x, y }) => ({
         x: x / scale - size.width / 2,

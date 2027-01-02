@@ -23,6 +23,7 @@ describe('painting shapes', () => {
       size: { width: 200, height: 50 },
       textSize: 10,
       game: aGame(),
+      spaceColours: { us: 'rgb(1, 2, 3)', them: 'rgb(201, 102, 53)' },
       ...changes,
     });
     return canvas.on('film-overlay');
@@ -81,20 +82,18 @@ describe('painting shapes', () => {
       if (!picture) throw new Error('There is no picture');
       return picture;
     };
-    const rgb = (colour: string) => (colour.match(/\d+/g) ?? []).map(Number);
 
-    it('has the teams’ colours, and goes from one to the other smoothly', () => {
+    it('has the colours for it, and goes from one to the other smoothly', () => {
       const at = spread();
-      const { us: ours, them: theirs } = aGame().colours;
-      expect(at(0.05, 0.5).slice(0, 3)).toEqual(rgb(ours));
-      expect(at(0.95, 0.5).slice(0, 3)).toEqual(rgb(theirs));
+      expect(at(0.05, 0.5).slice(0, 3)).toEqual([1, 2, 3]);
+      expect(at(0.95, 0.5).slice(0, 3)).toEqual([201, 102, 53]);
       const between = Array.from(
         { length: 9 },
         (_, i) => at(0.4 + i / 40, 0.5)[0],
       );
       expect(new Set(between).size).toBe(9);
       const sorted = [...between].sort((a, b) => a - b);
-      expect([sorted, sorted.reverse()]).toContainEqual(between);
+      expect(between).toEqual(sorted);
     });
 
     it('is as strong everywhere, and lets more of the film through', () => {

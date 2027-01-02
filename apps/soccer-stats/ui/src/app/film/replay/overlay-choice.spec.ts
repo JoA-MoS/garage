@@ -1,4 +1,9 @@
-import { keepChoice, readChoice } from './overlay-choice';
+import {
+  keepChoice,
+  keepSpaceInShirts,
+  readChoice,
+  readSpaceInShirts,
+} from './overlay-choice';
 
 describe('the choice of overlays', () => {
   beforeEach(() => localStorage.clear());
@@ -33,5 +38,15 @@ describe('the choice of overlays', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     expect([...readChoice()]).toEqual(['numbers']);
     expect(() => keepChoice(new Set(['shot']))).not.toThrow();
+    expect(readSpaceInShirts()).toBe(false);
+    expect(() => keepSpaceInShirts(true)).not.toThrow();
+  });
+
+  it('remembers whether space has the colours of the shirts', () => {
+    expect(readSpaceInShirts()).toBe(false);
+    keepSpaceInShirts(true);
+    expect(readSpaceInShirts()).toBe(true);
+    keepSpaceInShirts(false);
+    expect(readSpaceInShirts()).toBe(false);
   });
 });

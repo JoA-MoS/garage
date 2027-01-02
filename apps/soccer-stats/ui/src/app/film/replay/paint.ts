@@ -1,7 +1,7 @@
 import type { Shape } from './analysis/shapes';
 import type { Space } from './analysis/space';
 import { colourOf } from './moment';
-import type { GameInfo, Place } from './moment';
+import type { GameInfo, Place, Side } from './moment';
 
 /** How to draw on one of the two canvases. */
 export interface View {
@@ -15,6 +15,7 @@ export interface View {
   /** Of the text of a shirt number, in pixels of the screen. */
   textSize: number;
   game: GameInfo;
+  spaceColours: Record<Side, string>;
 }
 
 const TONES = { open: 'rgb(60, 200, 80)', blocked: 'rgb(235, 60, 60)' };
@@ -132,7 +133,7 @@ let scratch: HTMLCanvasElement | undefined;
 function paintSpace(
   context: CanvasRenderingContext2D,
   space: Space,
-  { on, size, toField, game }: View,
+  { on, size, toField, spaceColours }: View,
 ): void {
   const zoom = Math.min(1, SPACE_WIDTH / size.width);
   const width = Math.round(size.width * zoom);
@@ -144,8 +145,8 @@ function paintSpace(
   if (scratch.height !== height) scratch.height = height;
 
   const image = small.createImageData(width, height);
-  const us = partsOf(game.colours.us);
-  const them = partsOf(game.colours.them);
+  const us = partsOf(spaceColours.us);
+  const them = partsOf(spaceColours.them);
   const halfLength = space.columns / 2;
   const halfWidth = space.rows / 2;
   for (let row = 0, at = 0; row < height; row++) {
