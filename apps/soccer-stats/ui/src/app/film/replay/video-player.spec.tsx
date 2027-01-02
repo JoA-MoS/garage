@@ -66,6 +66,20 @@ describe('VideoPlayer', () => {
     expect(onPlayingChange).toHaveBeenLastCalledWith(true);
   });
 
+  it('takes the arrows also after a box was ticked, and leaves it space', () => {
+    show();
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    document.body.append(box);
+    press('ArrowRight', box);
+    press(' ', box);
+    box.type = 'text';
+    press('ArrowRight', box);
+    box.remove();
+    expect(time()).toBeCloseTo(1.5 / 30);
+    expect(onPlayingChange).not.toHaveBeenCalled();
+  });
+
   it('shows at once where it jumps to', () => {
     video.remove();
     video = fakeVideo({ duration: 4000, isQuick: false });

@@ -63,6 +63,20 @@ describe('ReplayScreen', () => {
   const click = (name: string | RegExp) => fireEvent.click(button(name));
   const isOn = (name: string) =>
     button(name).getAttribute('aria-pressed') === 'true';
+  /** The boxes of an overlay, for the video and the map, or the one named. */
+  const boxes = (name: string) =>
+    (/ on the |colours/.test(name)
+      ? [name]
+      : [`${name} on the video`, `${name} on the map`]
+    ).map((each) =>
+      screen.getByRole<HTMLInputElement>('checkbox', { name: each }),
+    );
+  const tick = (name: string) =>
+    boxes(name).forEach((box) => fireEvent.click(box));
+  const isTicked = (name: string) => {
+    const ticked = boxes(name).map(({ checked }) => checked);
+    return ticked.every((each) => each === ticked[0]) ? ticked[0] : 'mixed';
+  };
   const fillsOn = (where: 'film-overlay' | 'field-map') =>
     canvas
       .on(where)
@@ -98,14 +112,14 @@ describe('ReplayScreen', () => {
   describe('the overlays', () => {
     it('shows the map and shirt numbers at first, on film and map', async () => {
       await ready();
-      expect(isOn('Shirt numbers')).toBe(true);
+      expect(isTicked('Shirt numbers')).toBe(true);
       for (const name of [
         'Passing lanes',
         'Shooting window',
         'Space',
         'Offside line',
       ]) {
-        expect(isOn(name)).toBe(false);
+        expect(isTicked(name)).toBe(false);
       }
       expect(canvas.texts('film-overlay')).toEqual(['10', '7', '9']);
       expect(canvas.texts('field-map')).toEqual(['10', '7', '9']);
@@ -114,23 +128,23 @@ describe('ReplayScreen', () => {
     it('draws what is turned on on both, and remembers it', async () => {
       const { unmount } = await ready();
       expect(fillsOn('film-overlay')).toHaveLength(0);
-      click('Passing lanes');
+      tick('Passing lanes');
       expect(fillsOn('film-overlay')).toHaveLength(2);
       expect(fillsOn('field-map')).toHaveLength(2);
-      click('Shirt numbers');
+      tick('Shirt numbers');
       expect(canvas.texts('film-overlay')).toEqual([]);
       unmount();
 
       await ready();
-      expect(isOn('Passing lanes')).toBe(true);
-      expect(isOn('Shirt numbers')).toBe(false);
+      expect(isTicked('Passing lanes')).toBe(true);
+      expect(isTicked('Shirt numbers')).toBe(false);
     });
 
     it('spreads the space over film and map alike', async () => {
       vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(780);
       vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(439);
       await ready();
-      click('Space');
+      tick('Space');
       for (const where of ['film-overlay', 'field-map'] as const) {
         const at = canvas.pictureOn(where);
         // Theirs is in the middle of the far half, and ours in the near one
@@ -153,59 +167,46 @@ describe('ReplayScreen', () => {
       const key = () => screen.queryByRole('list', { name: 'Space' });
       expect(key()).toBeNull();
       expect(
-        screen.queryByRole('button', { name: 'Shirt colours' }),
+        screen.queryByRole('checkbox', { name: 'Shirt colours' }),
       ).toBeNull();
 
-      click('Space');
+      tick('Space');
       expect(key()?.textContent).toMatch(/Ours.*Theirs|Zebras.*Yaks/);
-      expect(isOn('Shirt colours')).toBe(false);
+      expect(isTicked('Shirt colours')).toBe(false);
       for (const [red, , blue] of colours() as number[][]) {
         expect(blue).toBeGreaterThan(red + 50);
       }
       const before = colours();
-      click('Shirt colours');
-      expect(isOn('Shirt colours')).toBe(true);
+      tick('Shirt colours');
+      expect(isTicked('Shirt colours')).toBe(true);
       expect(colours()).not.toEqual(before);
       unmount();
 
       await ready();
-      expect(isOn('Shirt colours')).toBe(true);
+      expect(isTicked('Shirt colours')).toBe(true);
     });
 
     it('can be on for the map alone, or for the video alone', async () => {
       const { unmount } = await ready();
-      click('Space on the map');
-      click('Passing lanes on the video');
+      tick('Space on the map');
+      tick('Passing lanes on the video');
       const has = (where: 'film-overlay' | 'field-map') => ({
         space: canvas.on(where).some(({ did }) => did === 'drawImage'),
         lanes: fillsOn(where).length > 0,
       });
       vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(780);
       vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(439);
-      click('Shirt numbers on the map');
+      tick('Shirt numbers on the map');
       expect(has('film-overlay')).toEqual({ space: false, lanes: true });
       expect(has('field-map')).toEqual({ space: true, lanes: false });
       expect(canvas.texts('film-overlay')).toHaveLength(3);
       expect(canvas.texts('field-map')).toHaveLength(0);
-      expect(button('Space').getAttribute('aria-pressed')).toBe('mixed');
       unmount();
 
       await ready();
-      expect(isOn('Space on the map')).toBe(true);
-      expect(isOn('Space on the video')).toBe(false);
-      expect(isOn('Passing lanes on the video')).toBe(true);
-    });
-
-    it('turns both on or off by the name', async () => {
-      await ready();
-      const both = () => [isOn('Space on the video'), isOn('Space on the map')];
-      click('Space');
-      expect(both()).toEqual([true, true]);
-      click('Space');
-      expect(both()).toEqual([false, false]);
-      click('Space on the map');
-      click('Space'); // the rest of it
-      expect(both()).toEqual([true, true]);
+      expect(isTicked('Space on the map')).toBe(true);
+      expect(isTicked('Space on the video')).toBe(false);
+      expect(isTicked('Passing lanes on the video')).toBe(true);
     });
 
     it('shows who is off camera as a ring, on the map only', async () => {
@@ -245,10 +246,10 @@ describe('ReplayScreen', () => {
       frame.b = null;
       await ready();
       expect(screen.queryByText('Ball not found here')).toBeNull();
-      click('Passing lanes');
+      tick('Passing lanes');
       expect(screen.getByText('Ball not found here')).toBeTruthy();
-      click('Passing lanes');
-      click('Shooting window');
+      tick('Passing lanes');
+      tick('Shooting window');
       expect(screen.getByText('Ball not found here')).toBeTruthy();
     });
 
@@ -278,7 +279,7 @@ describe('ReplayScreen', () => {
       await ready();
       click('Big video');
       expect(screen.queryByTestId('field-map')).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Space' })).toBeNull();
+      expect(screen.queryByRole('table', { name: 'Show' })).toBeNull();
       expect(screen.getByTestId('film-overlay')).toBeTruthy();
       fireEvent.keyDown(document.body, { key: 'Escape' });
       expect(screen.getByTestId('field-map')).toBeTruthy();
@@ -324,22 +325,22 @@ describe('ReplayScreen', () => {
       click('Play');
       click('What if');
       expect(button('Play')).toBeTruthy();
-      expect(isOn('Passing lanes')).toBe(true);
+      expect(isTicked('Passing lanes')).toBe(true);
       expect(screen.getAllByText('What if')).toHaveLength(3); // film, map, button
       click('What if');
       expect(screen.getAllByText('What if')).toHaveLength(1);
-      expect(isOn('Passing lanes')).toBe(false);
+      expect(isTicked('Passing lanes')).toBe(false);
       expect(localStorage.getItem('film.replay.overlays')).toBeNull();
     });
 
     it('can have its lanes on the map alone, and keeps that to itself', async () => {
       await ready();
       click('What if');
-      click('Passing lanes on the video');
+      tick('Passing lanes on the video');
       expect(fillsOn('film-overlay')).toHaveLength(0);
       expect(fillsOn('field-map')).toHaveLength(2);
       click('What if');
-      expect(isOn('Passing lanes on the map')).toBe(false);
+      expect(isTicked('Passing lanes on the map')).toBe(false);
     });
 
     it('names everybody, and has a handle for each', async () => {
@@ -407,7 +408,7 @@ describe('ReplayScreen', () => {
       };
       await ready();
       video.show(10);
-      click('Passing lanes');
+      tick('Passing lanes');
       expect(fillsOn('field-map')).toHaveLength(2);
       click('What if');
       expect(fillsOn('field-map')).toHaveLength(2);

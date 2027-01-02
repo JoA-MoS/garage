@@ -448,7 +448,9 @@ describe('the Film page in a browser', () => {
       (video: HTMLVideoElement) => video.currentTime,
     );
     expect(await laneColour()).toBe('none');
-    await button('Passing lanes').click();
+    await page
+      .getByRole('checkbox', { name: 'Passing lanes on the video' })
+      .check();
     await until('the lane', async () => (await laneColour()) === 'green');
 
     await button('What if').click();

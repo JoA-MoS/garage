@@ -146,19 +146,14 @@ export function ReplayScreen({
   const say = (after: WhatIf | null | undefined) => {
     if (after && game) setSpoken(describePasses(after, game));
   };
-  const turn = (
-    overlay: Overlay,
-    places: readonly OverlayPlace[],
-    isOn: boolean,
-  ) => {
-    const next = { film: new Set(chosen.film), map: new Set(chosen.map) };
-    for (const place of places) {
-      if (isOn) next[place].add(overlay);
-      else next[place].delete(overlay);
-    }
+  const turn = (overlay: Overlay, place: OverlayPlace, isOn: boolean) => {
+    const overlays = new Set(chosen[place]);
+    if (isOn) overlays.add(overlay);
+    else overlays.delete(overlay);
     if (overlay === 'lanes') {
-      setLanesAnyway(lanesAnyway.filter((place) => !places.includes(place)));
+      setLanesAnyway(lanesAnyway.filter((each) => each !== place));
     }
+    const next = { ...chosen, [place]: overlays };
     setChosen(next);
     keepChoice(next);
   };
@@ -257,36 +252,22 @@ export function ReplayScreen({
                 </div>
               )}
               {game && <Teams game={game} colours={game.colours} />}
-              <div
-                role="group"
-                aria-label="Show"
-                className="grid max-w-md grid-cols-[minmax(0,1fr)_auto_auto] gap-1"
-              >
-                {NAMES.map(([overlay, name]) => (
-                  <OverlaySwitches
-                    key={overlay}
-                    name={name}
-                    isOn={{
-                      film: on.film.has(overlay),
-                      map: on.map.has(overlay),
-                    }}
-                    onTurn={(places, isOn) => turn(overlay, places, isOn)}
-                  />
-                ))}
-              </div>
+              <OverlayTable on={on} onTurn={turn} />
               {game && isOnAnywhere('space') && (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Teams game={game} colours={spaceColours} of="Space" />
-                  <Button
-                    aria-pressed={isSpaceInShirts}
-                    look={isSpaceInShirts ? 'main' : 'plain'}
-                    onClick={() => {
-                      setIsSpaceInShirts(!isSpaceInShirts);
-                      keepSpaceInShirts(!isSpaceInShirts);
-                    }}
-                  >
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="h-5 w-5"
+                      checked={isSpaceInShirts}
+                      onChange={({ target }) => {
+                        setIsSpaceInShirts(target.checked);
+                        keepSpaceInShirts(target.checked);
+                      }}
+                    />
                     Shirt colours
-                  </Button>
+                  </label>
                 </div>
               )}
             </>
@@ -369,41 +350,54 @@ const placeOfPiece = ({ now }: WhatIf, piece: Piece): Place | null =>
 
 const PLACE_NAMES = { film: 'Video', map: 'Map' };
 
-/** One overlay: its name, for both places at once, and one for each. */
-const OverlaySwitches = ({
-  name,
-  isOn,
+/** A box for each overlay in each place. All of its cell can be touched. */
+const OverlayTable = ({
+  on,
   onTurn,
 }: {
-  name: string;
-  isOn: Record<OverlayPlace, boolean>;
-  onTurn: (places: readonly OverlayPlace[], isOn: boolean) => void;
-}) => {
-  const isOnInBoth = isOn.film && isOn.map;
-  return (
-    <>
-      <Button
-        aria-pressed={isOnInBoth || (isOn.film || isOn.map ? 'mixed' : false)}
-        look={isOnInBoth ? 'main' : 'plain'}
-        className="text-left"
-        onClick={() => onTurn(PLACES, !isOnInBoth)}
-      >
-        {name}
-      </Button>
-      {PLACES.map((place) => (
-        <Button
-          key={place}
-          aria-label={`${name} on the ${PLACE_NAMES[place].toLowerCase()}`}
-          aria-pressed={isOn[place]}
-          look={isOn[place] ? 'main' : 'plain'}
-          onClick={() => onTurn([place], !isOn[place])}
+  on: Choice;
+  onTurn: (overlay: Overlay, place: OverlayPlace, isOn: boolean) => void;
+}) => (
+  <table aria-label="Show" className="w-full max-w-sm text-sm">
+    <thead>
+      <tr>
+        <td />
+        {PLACES.map((place) => (
+          <th key={place} scope="col" className="w-16 font-medium">
+            {PLACE_NAMES[place]}
+          </th>
+        ))}
+      </tr>
+    </thead>
+    <tbody>
+      {NAMES.map(([overlay, name]) => (
+        <tr
+          key={overlay}
+          className="border-t border-gray-200 dark:border-slate-700"
         >
-          {PLACE_NAMES[place]}
-        </Button>
+          <th scope="row" className="text-left font-normal">
+            {name}
+          </th>
+          {PLACES.map((place) => (
+            <td key={place} className="p-0">
+              <label className="flex min-h-11 cursor-pointer items-center justify-center">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5"
+                  aria-label={`${name} on the ${PLACE_NAMES[place].toLowerCase()}`}
+                  checked={on[place].has(overlay)}
+                  onChange={({ target }) =>
+                    onTurn(overlay, place, target.checked)
+                  }
+                />
+              </label>
+            </td>
+          ))}
+        </tr>
       ))}
-    </>
-  );
-};
+    </tbody>
+  </table>
+);
 
 /** Which colour is which team's. */
 const Teams = ({

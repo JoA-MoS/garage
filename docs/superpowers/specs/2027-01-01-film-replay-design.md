@@ -123,7 +123,7 @@ The rules and values come from the prototype, which was tried on real games:
 | **Space**            | The colour of the team that could be there first, going smoothly from one to the other. Blue for us and pink for them, or the colours of the shirts if the coach chooses so. Players count from where they will be in 0.7 s, and players off camera count for less the longer ago they were seen |
 | **Offside line**     | Level with the second-last defender, the ball or the halfway line, whichever is furthest forward. Dashed when a quarter or more of the ground behind it is out of the picture, or the defender or keeper isn't seen. It marks a place; it never says "offside"                                   |
 
-Each overlay can be on for the video, for the map, or for both. Its name turns both on or off. What was chosen is remembered in the browser.
+Each overlay can be on for the video, for the map, or for both. There is a checkbox for each. What was chosen is remembered in the browser.
 
 - Red and green also differ without colour: a blocked lane has a dashed edge _(call)_.
 - **Players off camera** are hollow rings on the map, where they were last seen. This is always on.

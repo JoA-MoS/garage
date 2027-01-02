@@ -149,10 +149,17 @@ export const VideoPlayer = forwardRef<
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || hasModifier(event)) return;
       const target = event.target instanceof Element ? event.target : null;
-      // The slider keeps the focus after it was used, and needs none of these
-      if (target?.closest('input:not([type=range]), select, textarea')) return;
+      // A slider or box keeps the focus after it was used. The slider needs none
+      // of these, and the box only space
+      const isTicking = target?.matches('input[type=checkbox]');
+      if (
+        !isTicking &&
+        target?.closest('input:not([type=range]), select, textarea')
+      ) {
+        return;
+      }
       if (event.key === ' ') {
-        if (target?.closest('button, a, summary')) return;
+        if (isTicking || target?.closest('button, a, summary')) return;
         toggle();
       } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         const way = event.key === 'ArrowLeft' ? -1 : 1;
